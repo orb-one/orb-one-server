@@ -1,4 +1,4 @@
-package com.orbone.server.auth.config;
+package com.orbone.server.global.config;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
