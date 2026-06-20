@@ -1,10 +1,20 @@
 package com.orbone.server.auth.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+
+@Schema(description = "로그인 요청")
 public class LoginRequest {
 
+    @NotBlank
+    @Email
+    @Schema(description = "로그인 식별자로 사용하는 이메일", example = "user@example.com")
     private String email;
+
+    @NotBlank
+    @Schema(description = "비밀번호", example = "password123!")
     private String password;
-    private String nickName;
 
     public String getEmail() {
         return email;
@@ -12,14 +22,6 @@ public class LoginRequest {
 
     public void setEmail(String email) {
         this.email = email;
-    }
-    
-    public String getNickName() {
-    	return nickName;
-    }
-    
-    public void setNickName(String nickName) {
-    	this.nickName = nickName;
     }
 
     public String getPassword() {
