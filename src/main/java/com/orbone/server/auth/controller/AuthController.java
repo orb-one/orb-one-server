@@ -31,7 +31,10 @@ import jakarta.validation.Valid;
 @Tag(name = "Auth", description = "회원가입, 로그인, 토큰 갱신 및 로그아웃 API")
 public class AuthController {
 
-    @Operation(summary = "회원가입")
+    @Operation(
+        summary = "[Mock] 회원가입",
+        description = "실제 회원내역 저장 없이 고정응답을 반환합니다."
+    )
     @ApiResponses({
             @ApiResponse(
                     responseCode = "201",
@@ -47,18 +50,19 @@ public class AuthController {
                     responseCode = "409",
                     description = "이미 가입된 이메일",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
-            @ApiResponse(responseCode = "501", description = "아직 구현되지 않은 API")
+            )
     })
     @PostMapping("/register")
     public ResponseEntity<MessageResponse> register(
             @Valid @RequestBody RegisterRequest request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        MessageResponse response =
+                new MessageResponse("Registration successful");
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @Operation(
-            summary = "로그인",
-            description = "인증 성공 시 Access Token과 Refresh Token을 HttpOnly Cookie로 발급합니다."
+            summary = "[Mock] 로그인",
+            description = "실제 사용자 검증 및 Cookie 발급 없이 고정된 성공 응답을 반환합니다."
     )
     @ApiResponses({
             @ApiResponse(
@@ -75,18 +79,21 @@ public class AuthController {
                     responseCode = "401",
                     description = "로그인 실패",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
-            @ApiResponse(responseCode = "501", description = "아직 구현되지 않은 API")
+            )
     })
     @PostMapping("/login")
     public ResponseEntity<MessageResponse> login(
             @Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+
+        MessageResponse response =
+                new MessageResponse("Login successful");
+
+        return ResponseEntity.ok(response);
     }
 
     @Operation(
-            summary = "토큰 갱신",
-            description = "Refresh Token Cookie를 검증하고 Access/Refresh Token Cookie를 회전 발급합니다."
+            summary = "[Mock] 토큰 갱신",
+            description = "Refresh Token Cookie의 검증과 Access/Refresh Token Cookie의 재발급 없이 고정응답을 반환합니다."
     )
     @SecurityRequirement(name = "refreshCookie")
     @ApiResponses({
@@ -99,17 +106,20 @@ public class AuthController {
                     responseCode = "401",
                     description = "Refresh Token이 없거나 유효하지 않음",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
-            @ApiResponse(responseCode = "501", description = "아직 구현되지 않은 API")
+            )
     })
     @PostMapping("/refresh")
     public ResponseEntity<MessageResponse> refresh() {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+
+        MessageResponse response =
+                new MessageResponse("Token refreshed");
+
+        return ResponseEntity.ok(response);
     }
 
     @Operation(
-            summary = "로그아웃",
-            description = "현재 세션의 Refresh Token을 폐기하고 인증 Cookie를 삭제합니다."
+            summary = "[Mock] 로그아웃",
+            description = "현재 세션의 Refresh Token 폐기 과정과 인증 Cookie의 삭제 없이 고정 응답을 반환합니다."
     )
     @SecurityRequirement(name = "accessCookie")
     @ApiResponses({
@@ -122,12 +132,15 @@ public class AuthController {
                     responseCode = "401",
                     description = "인증 실패",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
-            @ApiResponse(responseCode = "501", description = "아직 구현되지 않은 API")
+            )
     })
     @PostMapping("/logout")
     public ResponseEntity<MessageResponse> logout() {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+
+        MessageResponse response =
+                new MessageResponse("Logout successful");
+
+        return ResponseEntity.ok(response);
     }
 
     @Hidden
