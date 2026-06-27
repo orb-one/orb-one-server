@@ -14,8 +14,8 @@ Java 17, Spring Boot 기반 backend 프로젝트입니다.
   - Spring Validation
   - Springdoc OpenAPI / Swagger UI
 - JWT(JSON Web Token) library: JJWT
-- 예정 DB: MariaDB 10.11
-- 예정 migration: Flyway
+- DB: MariaDB 10.11
+- Migration: Flyway
 
 ## 시작하기
 
@@ -82,6 +82,9 @@ cp .env.example .env
 
 ```txt
 APP_CORS_ALLOWED_ORIGINS=http://localhost:5173
+DB_URL=jdbc:mariadb://localhost:3306/orbone
+DB_USERNAME=orbone
+DB_PASSWORD=orbone_password
 ```
 
 주의:
@@ -170,7 +173,7 @@ curl -i -X POST http://localhost:8080/auth/register \
 spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
 ```
 
-향후 MariaDB 10.11과 Flyway를 사용해 DB 스키마를 관리할 예정입니다.
+MariaDB 10.11과 Flyway를 이용해 DB를 관리합니다.
 
 ## Testing
 
