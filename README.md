@@ -1,0 +1,183 @@
+# Orb One Server
+
+Java 17, Spring Boot 기반 backend 프로젝트입니다.
+
+현재 인증 API 계약, Swagger/OpenAPI 문서, Mock 응답 기반 API가 구성되어 있습니다.
+
+## 기술 스택
+
+- Java 17
+- Spring Boot 3.5.14
+  - Spring Web
+  - Spring Security
+  - Spring Data JPA
+  - Spring Validation
+  - Springdoc OpenAPI / Swagger UI
+- JWT(JSON Web Token) library: JJWT
+- 예정 DB: MariaDB 10.11
+- 예정 migration: Flyway
+
+## 시작하기
+
+Java 17이 필요합니다.
+빌드와 실행은 Maven Wrapper를 사용합니다.
+
+```bash
+./mvnw spring-boot:run
+```
+
+Windows PowerShell 또는 CMD에서는 다음 명령을 사용할 수 있습니다.
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+## Scripts
+
+```bash
+./mvnw spring-boot:run   # Spring Boot dev server 실행
+./mvnw test              # test 실행
+./mvnw clean package     # test 후 jar build
+./mvnw clean             # build output 삭제
+```
+
+Windows에서는 `./mvnw` 대신 `.\mvnw.cmd`를 사용합니다.
+
+PR 전에는 최소한 아래 명령이 통과해야 합니다.
+
+```bash
+./mvnw test
+```
+
+## Project Structure
+
+```txt
+src/main/java/com/orbone/server/
+  auth/        인증/인가 API, DTO, JWT 관련 코드
+  global/      전역 설정
+  user/        사용자 API
+  group/       그룹 도메인
+  practice/    연습 도메인
+  problemset/  문제집 도메인
+  solution/    풀이 도메인
+```
+
+주요 파일:
+
+- `src/main/java/com/orbone/server/auth/controller/AuthController.java`: 인증 API controller
+- `src/main/java/com/orbone/server/auth/config/SecurityConfig.java`: Spring Security 설정
+- `src/main/java/com/orbone/server/global/config/SwaggerConfig.java`: Swagger/OpenAPI 설정
+- `src/main/java/com/orbone/server/user/controller/UserController.java`: 사용자 API controller
+- `src/main/resources/application.properties`: Spring Boot 설정
+
+## Environment Variables
+
+로컬 환경 파일은 `.env.example`을 참고해서 만듭니다.
+
+```bash
+cp .env.example .env
+```
+
+현재 사용하는 환경변수:
+
+```txt
+APP_CORS_ALLOWED_ORIGINS=http://localhost:5173
+```
+
+주의:
+
+- `.env`는 로컬 전용 파일이며 커밋하지 않습니다.
+- 공유 가능한 예시는 `.env.example`에만 작성합니다.
+- Spring Boot는 `.env` 파일을 자동으로 읽지 않습니다.
+- 실제 실행 환경에서는 OS 환경변수, systemd EnvironmentFile, Docker 환경변수, 또는 Spring 설정 파일을 통해 값을 주입해야 합니다.
+
+## API Documentation
+
+로컬 실행 후 Swagger UI는 다음 주소에서 확인할 수 있습니다.
+
+```txt
+http://localhost:8080/swagger-ui.html
+```
+
+포트를 `8083`으로 실행했다면 다음 주소를 사용합니다.
+
+```txt
+http://localhost:8083/swagger-ui.html
+```
+
+OpenAPI JSON은 다음 주소에서 확인할 수 있습니다.
+
+```txt
+http://localhost:8080/v3/api-docs
+```
+
+## API Status
+
+### Auth
+
+| Method | Path | Status |
+| --- | --- | --- |
+| POST | `/auth/register` | Mock |
+| POST | `/auth/login` | Mock |
+| POST | `/auth/refresh` | Mock |
+| POST | `/auth/logout` | Mock |
+
+### User
+
+| Method | Path | Status |
+| --- | --- | --- |
+| GET | `/users/me` | Contract only |
+
+## Mock API
+
+### Login
+
+```bash
+curl -i -X POST http://localhost:8080/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"password"}'
+```
+
+응답 예시:
+
+```json
+{
+  "message": "Login successful"
+}
+```
+
+### Register
+
+```bash
+curl -i -X POST http://localhost:8080/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"password123!","nickname":"tester"}'
+```
+
+응답 예시:
+
+```json
+{
+  "message": "Registration successful"
+}
+```
+
+## Database / Migration
+
+현재는 DB 연결 없이 Mock API를 실행할 수 있도록 DataSource 자동 설정을 제외하고 있습니다.
+
+```properties
+spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+```
+
+향후 MariaDB 10.11과 Flyway를 사용해 DB 스키마를 관리할 예정입니다.
+
+## Testing
+
+테스트는 Spring Boot Test 기반으로 실행합니다.
+
+```bash
+./mvnw test
+```
+
+API 변경 시 controller/service test 추가를 고려합니다.
