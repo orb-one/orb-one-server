@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.orbone.server.auth.cookie.AuthCookieService;
 import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.auth.dto.LoginRequest;
 import com.orbone.server.auth.dto.MessageResponse;
@@ -23,6 +24,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 @RestController
@@ -30,6 +32,15 @@ import jakarta.validation.Valid;
 @Validated
 @Tag(name = "Auth", description = "회원가입, 로그인, 토큰 갱신 및 로그아웃 API")
 public class AuthController {
+
+    private static final String MOCK_ACCESS_TOKEN = "mock-access-token";
+    private static final String MOCK_REFRESH_TOKEN = "mock-refresh-token";
+
+    private final AuthCookieService authCookieService;
+
+    public AuthController(AuthCookieService authCookieService) {
+        this.authCookieService = authCookieService;
+    }
 
     @Operation(
         summary = "[Mock] 회원가입",
@@ -62,7 +73,7 @@ public class AuthController {
 
     @Operation(
             summary = "[Mock] 로그인",
-            description = "실제 사용자 검증 및 Cookie 발급 없이 고정된 성공 응답을 반환합니다."
+            description = "실제 사용자 검증 없이 Mock 인증 Cookie와 고정된 성공 응답을 반환합니다."
     )
     @ApiResponses({
             @ApiResponse(
@@ -83,17 +94,23 @@ public class AuthController {
     })
     @PostMapping("/login")
     public ResponseEntity<MessageResponse> login(
-            @Valid @RequestBody LoginRequest request) {
+            @Valid @RequestBody LoginRequest request,
+            HttpServletResponse servletResponse) {
 
         MessageResponse response =
                 new MessageResponse("Login successful");
+
+        authCookieService.addAuthCookies(
+                servletResponse,
+                MOCK_ACCESS_TOKEN,
+                MOCK_REFRESH_TOKEN);
 
         return ResponseEntity.ok(response);
     }
 
     @Operation(
             summary = "[Mock] 토큰 갱신",
-            description = "Refresh Token Cookie의 검증과 Access/Refresh Token Cookie의 재발급 없이 고정응답을 반환합니다."
+            description = "Refresh Token Cookie 검증 없이 Mock 인증 Cookie와 고정응답을 반환합니다."
     )
     @SecurityRequirement(name = "refreshCookie")
     @ApiResponses({
@@ -109,17 +126,23 @@ public class AuthController {
             )
     })
     @PostMapping("/refresh")
-    public ResponseEntity<MessageResponse> refresh() {
+    public ResponseEntity<MessageResponse> refresh(
+            HttpServletResponse servletResponse) {
 
         MessageResponse response =
                 new MessageResponse("Token refreshed");
+
+        authCookieService.addAuthCookies(
+                servletResponse,
+                MOCK_ACCESS_TOKEN,
+                MOCK_REFRESH_TOKEN);
 
         return ResponseEntity.ok(response);
     }
 
     @Operation(
             summary = "[Mock] 로그아웃",
-            description = "현재 세션의 Refresh Token 폐기 과정과 인증 Cookie의 삭제 없이 고정 응답을 반환합니다."
+            description = "현재 세션의 Refresh Token 폐기 없이 인증 Cookie 삭제 응답과 고정 응답을 반환합니다."
     )
     @SecurityRequirement(name = "accessCookie")
     @ApiResponses({
@@ -135,10 +158,13 @@ public class AuthController {
             )
     })
     @PostMapping("/logout")
-    public ResponseEntity<MessageResponse> logout() {
+    public ResponseEntity<MessageResponse> logout(
+            HttpServletResponse servletResponse) {
 
         MessageResponse response =
                 new MessageResponse("Logout successful");
+
+        authCookieService.clearAuthCookies(servletResponse);
 
         return ResponseEntity.ok(response);
     }
