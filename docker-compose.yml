@@ -1,0 +1,38 @@
+services:
+  orbone-server:
+    build:
+      context: .
+    container_name: orbone-server
+    depends_on:
+      orbone-mariadb:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: db
+      SERVER_PORT: 8083
+      DB_URL: jdbc:mariadb://orbone-mariadb:3306/orbone
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+    ports:
+      - "8083:8083"
+    restart: unless-stopped
+
+  orbone-mariadb:
+    image: mariadb:10.11
+    container_name: orbone-mariadb
+    environment:
+      MARIADB_DATABASE: orbone
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - orbone_mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  orbone_mariadb_data:
