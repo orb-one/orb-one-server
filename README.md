@@ -64,7 +64,7 @@ cp .env.docker.example .env.docker
 ```
 
 `.env.docker`의 DB 계정 정보와 비밀번호를 실제 서버 로컬 값으로 변경한 뒤 실행합니다.
-이 파일은 커밋하지 않습니다.
+이 파일은 커밋되지 않습니다.
 
 ```bash
 docker compose --env-file .env.docker up -d --build
@@ -131,8 +131,8 @@ DB_PASSWORD=change_this_db_password
 
 주의:
 
-- `.env`는 로컬 전용 파일이며 커밋하지 않습니다.
-- `.env.docker`는 Docker Compose 실행용 로컬 파일이며 커밋하지 않습니다.
+- `.env`는 로컬 전용 파일이며 커밋되지 않습니다.
+- `.env.docker`는 Docker Compose 실행용 로컬 파일이며 커밋되지 않습니다.
 - 공유 가능한 예시는 `.env.example`에만 작성합니다.
 - Spring Boot는 `.env` 파일을 자동으로 읽지 않습니다.
 - 실제 실행 환경에서는 OS 환경변수, systemd EnvironmentFile, Docker 환경변수, 또는 Spring 설정 파일을 통해 값을 주입해야 합니다.
