@@ -15,17 +15,17 @@ import jakarta.persistence.Table;
 public class RefreshToken {
 
     @Id
-    @Column(length = 36, nullable = false)
+    @Column(length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
+    @JoinColumn(name = "user_id", nullable = false, columnDefinition = "CHAR(36)")
     private UserAccount user;
 
     @Column(name = "token_hash", length = 255, nullable = false, unique = true)
     private String tokenHash;
 
-    @Column(name = "token_family_id", length = 36, nullable = false)
+    @Column(name = "token_family_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String tokenFamilyId;
 
     @Column(name = "expires_at", nullable = false)
