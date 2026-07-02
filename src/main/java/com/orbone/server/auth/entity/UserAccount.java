@@ -1,0 +1,74 @@
+package com.orbone.server.auth.entity;
+
+import java.time.LocalDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "`user`")
+public class UserAccount {
+
+    @Id
+    @Column(length = 36, nullable = false)
+    private String id;
+
+    @Column(length = 255, nullable = false, unique = true)
+    private String username;
+
+    @Column(length = 50)
+    private String nickname;
+
+    @Column(name = "hashed_passphrase", length = 100, nullable = false)
+    private String hashedPassphrase;
+
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    protected UserAccount() {
+    }
+
+    public UserAccount(
+            String id,
+            String username,
+            String nickname,
+            String hashedPassphrase,
+            LocalDateTime createdAt,
+            LocalDateTime updatedAt) {
+        this.id = id;
+        this.username = username;
+        this.nickname = nickname;
+        this.hashedPassphrase = hashedPassphrase;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public String getNickname() {
+        return nickname;
+    }
+
+    public String getHashedPassphrase() {
+        return hashedPassphrase;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+}
