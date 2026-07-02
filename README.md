@@ -2,7 +2,7 @@
 
 Java 17, Spring Boot 기반 backend 프로젝트입니다.
 
-현재 인증 API 계약, Swagger/OpenAPI 문서, Mock 응답 기반 API가 구성되어 있습니다.
+현재 인증 API 계약, Swagger/OpenAPI 문서, Mock 응답 기반 API, MariaDB/Flyway 기반 DB 실행 구성이 준비되어 있습니다.
 
 ## 기술 스택
 
@@ -21,6 +21,7 @@ Java 17, Spring Boot 기반 backend 프로젝트입니다.
 
 Java 17이 필요합니다.
 빌드와 실행은 Maven Wrapper를 사용합니다.
+기본 실행은 `mock` profile이며 DB 연결 없이 Mock API를 실행합니다.
 
 ```bash
 ./mvnw spring-boot:run
@@ -52,6 +53,7 @@ PR 전에는 최소한 아래 명령이 통과해야 합니다.
 ## Docker
 
 Docker Compose로 Spring Boot 서버와 MariaDB 10.11을 함께 실행할 수 있습니다.
+Docker 실행은 `db` profile을 사용하며, 서버 포트는 `8083`입니다.
 
 ```bash
 ./mvnw clean package
@@ -61,7 +63,8 @@ Docker Compose로 Spring Boot 서버와 MariaDB 10.11을 함께 실행할 수 �
 cp .env.docker.example .env.docker
 ```
 
-`.env.docker`의 DB 비밀번호를 변경한 뒤 실행합니다.
+`.env.docker`의 DB 계정 정보와 비밀번호를 실제 서버 로컬 값으로 변경한 뒤 실행합니다.
+이 파일은 커밋하지 않습니다.
 
 ```bash
 docker compose --env-file .env.docker up -d --build
@@ -105,6 +108,9 @@ src/main/java/com/orbone/server/
 - `src/main/java/com/orbone/server/global/config/SwaggerConfig.java`: Swagger/OpenAPI 설정
 - `src/main/java/com/orbone/server/user/controller/UserController.java`: 사용자 API controller
 - `src/main/resources/application.properties`: Spring Boot 설정
+- `src/main/resources/application-mock.properties`: Mock profile 설정
+- `src/main/resources/application-db.properties`: DB profile 설정
+- `src/main/resources/db/migration/`: Flyway migration SQL
 
 ## Environment Variables
 
@@ -119,13 +125,14 @@ cp .env.example .env
 ```txt
 APP_CORS_ALLOWED_ORIGINS=http://localhost:5173
 DB_URL=jdbc:mariadb://localhost:3306/orbone
-DB_USERNAME=orbone
-DB_PASSWORD=orbone_password
+DB_USERNAME=change_this_db_username
+DB_PASSWORD=change_this_db_password
 ```
 
 주의:
 
 - `.env`는 로컬 전용 파일이며 커밋하지 않습니다.
+- `.env.docker`는 Docker Compose 실행용 로컬 파일이며 커밋하지 않습니다.
 - 공유 가능한 예시는 `.env.example`에만 작성합니다.
 - Spring Boot는 `.env` 파일을 자동으로 읽지 않습니다.
 - 실제 실행 환경에서는 OS 환경변수, systemd EnvironmentFile, Docker 환경변수, 또는 Spring 설정 파일을 통해 값을 주입해야 합니다.
@@ -203,13 +210,24 @@ curl -i -X POST http://localhost:8080/auth/register \
 
 ## Database / Migration
 
-현재는 DB 연결 없이 Mock API를 실행할 수 있도록 DataSource 자동 설정을 제외하고 있습니다.
+기본 profile은 `mock`이며, DB 연결 없이 Mock API를 실행할 수 있도록 DataSource 자동 설정을 제외합니다.
 
 ```properties
 spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
 ```
 
-MariaDB 10.11과 Flyway를 이용해 DB를 관리합니다.
+DB를 사용하는 실행은 `db` profile을 사용합니다.
+
+```bash
+SPRING_PROFILES_ACTIVE=db ./mvnw spring-boot:run
+```
+
+`db` profile에서는 MariaDB 10.11과 Flyway를 이용해 DB schema를 관리합니다.
+현재 migration은 인증/인가 구현을 위한 `user`, `refresh_token` 테이블을 생성합니다.
+
+```txt
+src/main/resources/db/migration/V1__create_auth_tables.sql
+```
 
 ## Testing
 
