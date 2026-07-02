@@ -1,0 +1,17 @@
+.git
+.gitignore
+.vscode
+.env
+.env.*
+!.env.example
+!.env.docker.example
+
+HELP.md
+README.md
+mvnw
+mvnw.cmd
+.mvn
+src
+
+target/*
+!target/*.jar
