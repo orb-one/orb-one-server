@@ -49,6 +49,42 @@ PR 전에는 최소한 아래 명령이 통과해야 합니다.
 ./mvnw test
 ```
 
+## Docker
+
+Docker Compose로 Spring Boot 서버와 MariaDB 10.11을 함께 실행할 수 있습니다.
+
+```bash
+./mvnw clean package
+```
+
+```bash
+cp .env.docker.example .env.docker
+```
+
+`.env.docker`의 DB 비밀번호를 변경한 뒤 실행합니다.
+
+```bash
+docker compose --env-file .env.docker up -d --build
+```
+
+상태 확인:
+
+```bash
+docker compose ps
+```
+
+Swagger UI:
+
+```txt
+http://localhost:8083/swagger-ui.html
+```
+
+종료:
+
+```bash
+docker compose down
+```
+
 ## Project Structure
 
 ```txt
