@@ -10,6 +10,9 @@ target/
 !.env.example
 !.env.docker.example
 
+### Agent Instructions ###
+AGENTS.local.md
+
 ### STS ###
 .apt_generated
 .classpath
