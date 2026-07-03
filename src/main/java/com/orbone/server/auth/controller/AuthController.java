@@ -1,5 +1,6 @@
 package com.orbone.server.auth.controller;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -15,6 +16,7 @@ import com.orbone.server.auth.dto.LoginRequest;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.dto.RegisterRequest;
 import com.orbone.server.auth.jwt.JwtProvider;
+import com.orbone.server.auth.service.RegisterService;
 
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
@@ -37,14 +39,18 @@ public class AuthController {
     private static final String MOCK_REFRESH_TOKEN = "mock-refresh-token";
 
     private final AuthCookieService authCookieService;
+    private final ObjectProvider<RegisterService> registerServiceProvider;
 
-    public AuthController(AuthCookieService authCookieService) {
+    public AuthController(
+            AuthCookieService authCookieService,
+            ObjectProvider<RegisterService> registerServiceProvider) {
         this.authCookieService = authCookieService;
+        this.registerServiceProvider = registerServiceProvider;
     }
 
     @Operation(
-        summary = "[Mock] 회원가입",
-        description = "실제 회원내역 저장 없이 고정응답을 반환합니다."
+        summary = "회원가입",
+        description = "db profile에서는 회원 정보를 저장하고, mock profile에서는 고정응답을 반환합니다."
     )
     @ApiResponses({
             @ApiResponse(
@@ -66,6 +72,9 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<MessageResponse> register(
             @Valid @RequestBody RegisterRequest request) {
+        registerServiceProvider.ifAvailable(registerService ->
+                registerService.register(request));
+
         MessageResponse response =
                 new MessageResponse("Registration successful");
         return ResponseEntity.status(HttpStatus.CREATED).body(response);

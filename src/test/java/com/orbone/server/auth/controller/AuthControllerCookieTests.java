@@ -2,6 +2,7 @@ package com.orbone.server.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
@@ -20,6 +21,22 @@ class AuthControllerCookieTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Test
+    void registerReturnsMockSuccessResponse() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "test@example.com",
+                                  "password": "password123!",
+                                  "nickname": "tester"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.message")
+                        .value("Registration successful"));
+    }
 
     @Test
     void loginSetsAuthCookies() throws Exception {
