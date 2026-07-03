@@ -11,7 +11,7 @@ target/
 !.env.docker.example
 
 ### Agent Instructions ###
-AGENTS.md
+AGENTS.local.md
 
 ### STS ###
 .apt_generated
