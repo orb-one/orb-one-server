@@ -50,6 +50,18 @@ PR 전에는 최소한 아래 명령이 통과해야 합니다.
 ./mvnw test
 ```
 
+## AI 사용 규칙
+
+AI agent가 작업할 때는 [AGENTS.md](./AGENTS.md)의 팀 공통 규칙을 따릅니다.
+
+개인별 또는 환경별 추가 규칙은 `AGENTS.local.md`에 작성합니다.
+`AGENTS.local.md`는 git에 포함하지 않습니다.
+
+정리:
+
+- `AGENTS.md`: 팀 공통 AI agent 규칙, repository에 포함
+- `AGENTS.local.md`: 개인별 추가 규칙, repository에 미포함
+
 ## Docker
 
 Docker Compose로 Spring Boot 서버와 MariaDB 10.11을 함께 실행할 수 있습니다.
