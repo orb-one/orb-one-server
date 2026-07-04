@@ -47,7 +47,9 @@ class AuthControllerLoginTests {
         when(loginServiceProvider.getIfAvailable())
                 .thenReturn(loginService);
         when(loginService.login(request))
-                .thenReturn(new LoginResult("real-jwt-access-token"));
+                .thenReturn(new LoginResult(
+                        "real-jwt-access-token",
+                        "real-refresh-token"));
 
         ResponseEntity<MessageResponse> response =
                 authController.login(request, servletResponse);
@@ -65,8 +67,8 @@ class AuthControllerLoginTests {
             assertThat(cookie).contains("Max-Age=1800");
         });
         assertThat(cookies).anySatisfy(cookie -> {
-            assertThat(cookie).contains("refresh_token=mock-refresh-token");
-            assertThat(cookie).contains("Max-Age=1209600");
+            assertThat(cookie).contains("refresh_token=real-refresh-token");
+            assertThat(cookie).contains("Max-Age=604800");
         });
     }
 
@@ -80,7 +82,7 @@ class AuthControllerLoginTests {
     private static AuthCookieProperties authCookieProperties() {
         AuthCookieProperties properties = new AuthCookieProperties();
         properties.setAccessMaxAge(Duration.ofMinutes(30));
-        properties.setRefreshMaxAge(Duration.ofDays(14));
+        properties.setRefreshMaxAge(Duration.ofDays(7));
         return properties;
     }
 }
