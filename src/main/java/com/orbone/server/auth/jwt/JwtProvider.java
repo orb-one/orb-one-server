@@ -1,78 +1,87 @@
 package com.orbone.server.auth.jwt;
 
 import java.nio.charset.StandardCharsets;
-import java.security.Key;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 
-import javax.crypto.SecretKey;
-
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
 @Component
 public class JwtProvider {
-	/*
-	 * TODO: 해당 키는 application으로 이동 예정 (현재는 테스트)
-	 */
-	private final String secretKey =
-            "orbone-secret-key-orbone-secret-key";
-	
-	
-	/*
-	 * 토큰 유효성 검사
-	 */
-    public boolean validateToken(String token)  {
-    	try {
 
-            Key key = Keys.hmacShaKeyFor(
-                    secretKey.getBytes(StandardCharsets.UTF_8));
+    private final JwtProperties properties;
+    private final Clock clock;
 
-            Jwts.parser()
-                    .verifyWith((SecretKey) key)
-                    .build()
-                    .parseSignedClaims(token);
+    @Autowired
+    public JwtProvider(JwtProperties properties) {
+        this(properties, Clock.systemUTC());
+    }
 
+    JwtProvider(JwtProperties properties, Clock clock) {
+        this.properties = properties;
+        this.clock = clock;
+    }
+
+    public String createAccessToken(String userId) {
+        Instant issuedAt = Instant.now(clock);
+        Instant expiresAt = issuedAt.plus(properties.getAccessTokenTtl());
+
+        return Jwts.builder()
+                .issuer(properties.getIssuer())
+                .subject(userId)
+                .audience()
+                .add(properties.getAudience())
+                .and()
+                .id(UUID.randomUUID().toString())
+                .issuedAt(Date.from(issuedAt))
+                .expiration(Date.from(expiresAt))
+                .signWith(Keys.hmacShaKeyFor(secretBytes()))
+                .compact();
+    }
+
+    public boolean validateToken(String token) {
+        try {
+            parseClaims(token);
             return true;
-
         } catch (Exception e) {
-
             return false;
         }
     }
-    
-    /*
-     * JWT 안에 저장된 email 꺼내기
-     */
-    public String getEmail(String token) {
-    	Key key = Keys.hmacShaKeyFor(
-                secretKey.getBytes(StandardCharsets.UTF_8));
 
+    public JwtClaims parseAccessToken(String token) {
+        Claims claims = parseClaims(token);
+        return new JwtClaims(
+                claims.getSubject(),
+                claims.getIssuer(),
+                claims.getAudience().stream().findFirst().orElse(null),
+                claims.getId(),
+                claims.getIssuedAt().toInstant(),
+                claims.getExpiration().toInstant());
+    }
+
+    public String getSubject(String token) {
+        return parseClaims(token).getSubject();
+    }
+
+    private Claims parseClaims(String token) {
         return Jwts.parser()
-                .verifyWith((SecretKey) key)
+                .verifyWith(Keys.hmacShaKeyFor(secretBytes()))
+                .clock(() -> Date.from(Instant.now(clock)))
+                .requireIssuer(properties.getIssuer())
+                .requireAudience(properties.getAudience())
                 .build()
                 .parseSignedClaims(token)
-                .getPayload()
-                .getSubject();
+                .getPayload();
     }
 
-    public String createToken(String email) {
-
-        Key key = Keys.hmacShaKeyFor(
-                secretKey.getBytes(StandardCharsets.UTF_8));
-
-        return Jwts.builder()
-                .subject(email)
-                .issuedAt(new Date())
-                .expiration(
-                        new Date(System.currentTimeMillis() + 1000 * 60 * 60)
-                )
-                .signWith(key)
-                .compact();
+    private byte[] secretBytes() {
+        return properties.getSecret().getBytes(StandardCharsets.UTF_8);
     }
-    
-
-    
-    
 }
