@@ -111,4 +111,17 @@ public class RefreshToken {
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
     }
+
+    public boolean isRevoked() {
+        return revokedAt != null;
+    }
+
+    public boolean isExpired(LocalDateTime now) {
+        return !expiresAt.isAfter(now);
+    }
+
+    public void revoke(LocalDateTime revokedAt) {
+        this.revokedAt = revokedAt;
+        this.updatedAt = revokedAt;
+    }
 }

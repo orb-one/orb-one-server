@@ -1,12 +1,17 @@
 package com.orbone.server.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -73,6 +78,108 @@ class RefreshTokenServiceTests {
         RefreshTokenResult second = refreshTokenService.issue(userAccount());
 
         assertThat(first.token()).isNotEqualTo(second.token());
+    }
+
+    @Test
+    void rotateRevokesCurrentTokenAndStoresNewTokenInSameFamily() {
+        UserAccount userAccount = userAccount();
+        String currentRawToken = "current-refresh-token";
+        RefreshToken currentRefreshToken = refreshToken(
+                userAccount,
+                refreshTokenService.hash(currentRawToken),
+                "11111111-1111-1111-1111-111111111111",
+                LocalDateTime.now().plusDays(1),
+                null);
+
+        when(refreshTokenRepository.findByTokenHash(
+                refreshTokenService.hash(currentRawToken)))
+                .thenReturn(Optional.of(currentRefreshToken));
+
+        RefreshTokenResult result =
+                refreshTokenService.rotate(currentRawToken);
+
+        ArgumentCaptor<RefreshToken> captor =
+                ArgumentCaptor.forClass(RefreshToken.class);
+        verify(refreshTokenRepository, times(2)).save(captor.capture());
+        List<RefreshToken> savedTokens = captor.getAllValues();
+        RefreshToken revokedToken = savedTokens.get(0);
+        RefreshToken newToken = savedTokens.get(1);
+
+        assertThat(result.token()).isNotBlank();
+        assertThat(result.userId()).isEqualTo(userAccount.getId());
+        assertThat(revokedToken.getRevokedAt()).isNotNull();
+        assertThat(newToken.getTokenHash())
+                .isEqualTo(refreshTokenService.hash(result.token()));
+        assertThat(newToken.getTokenHash()).isNotEqualTo(currentRawToken);
+        assertThat(newToken.getTokenFamilyId())
+                .isEqualTo(currentRefreshToken.getTokenFamilyId());
+        assertThat(newToken.getUser()).isEqualTo(userAccount);
+        assertThat(newToken.getRevokedAt()).isNull();
+    }
+
+    @Test
+    void rotateRejectsMissingRefreshToken() {
+        when(refreshTokenRepository.findByTokenHash(
+                refreshTokenService.hash("missing-refresh-token")))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() ->
+                refreshTokenService.rotate("missing-refresh-token"))
+                .isInstanceOf(InvalidRefreshTokenException.class);
+    }
+
+    @Test
+    void rotateRejectsExpiredRefreshToken() {
+        String currentRawToken = "expired-refresh-token";
+        RefreshToken expiredRefreshToken = refreshToken(
+                userAccount(),
+                refreshTokenService.hash(currentRawToken),
+                "11111111-1111-1111-1111-111111111111",
+                LocalDateTime.now().minusSeconds(1),
+                null);
+
+        when(refreshTokenRepository.findByTokenHash(
+                refreshTokenService.hash(currentRawToken)))
+                .thenReturn(Optional.of(expiredRefreshToken));
+
+        assertThatThrownBy(() -> refreshTokenService.rotate(currentRawToken))
+                .isInstanceOf(InvalidRefreshTokenException.class);
+    }
+
+    @Test
+    void rotateRejectsRevokedRefreshToken() {
+        String currentRawToken = "revoked-refresh-token";
+        RefreshToken revokedRefreshToken = refreshToken(
+                userAccount(),
+                refreshTokenService.hash(currentRawToken),
+                "11111111-1111-1111-1111-111111111111",
+                LocalDateTime.now().plusDays(1),
+                LocalDateTime.now());
+
+        when(refreshTokenRepository.findByTokenHash(
+                refreshTokenService.hash(currentRawToken)))
+                .thenReturn(Optional.of(revokedRefreshToken));
+
+        assertThatThrownBy(() -> refreshTokenService.rotate(currentRawToken))
+                .isInstanceOf(InvalidRefreshTokenException.class);
+    }
+
+    private static RefreshToken refreshToken(
+            UserAccount userAccount,
+            String tokenHash,
+            String tokenFamilyId,
+            LocalDateTime expiresAt,
+            LocalDateTime revokedAt) {
+        LocalDateTime now = LocalDateTime.now();
+        return new RefreshToken(
+                "22222222-2222-2222-2222-222222222222",
+                userAccount,
+                tokenHash,
+                tokenFamilyId,
+                expiresAt,
+                revokedAt,
+                now,
+                now);
     }
 
     private static UserAccount userAccount() {

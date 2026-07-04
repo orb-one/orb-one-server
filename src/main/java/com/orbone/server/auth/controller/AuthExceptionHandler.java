@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.auth.service.DuplicateEmailException;
 import com.orbone.server.auth.service.InvalidLoginException;
+import com.orbone.server.auth.service.InvalidRefreshTokenException;
 
 @RestControllerAdvice
 public class AuthExceptionHandler {
@@ -29,6 +30,16 @@ public class AuthExceptionHandler {
         ErrorResponse response = new ErrorResponse(
                 "INVALID_CREDENTIALS",
                 "이메일 또는 비밀번호가 올바르지 않습니다.",
+                Instant.now());
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+    }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidRefreshToken() {
+        ErrorResponse response = new ErrorResponse(
+                "INVALID_REFRESH_TOKEN",
+                "Refresh Token이 유효하지 않습니다.",
                 Instant.now());
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
