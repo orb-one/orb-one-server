@@ -16,6 +16,7 @@ import com.orbone.server.auth.dto.LoginRequest;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.dto.RegisterRequest;
 import com.orbone.server.auth.jwt.JwtProvider;
+import com.orbone.server.auth.service.LoginService;
 import com.orbone.server.auth.service.RegisterService;
 
 import io.swagger.v3.oas.annotations.Hidden;
@@ -40,14 +41,17 @@ public class AuthController {
 
     private final AuthCookieService authCookieService;
     private final JwtProvider jwtProvider;
+    private final ObjectProvider<LoginService> loginServiceProvider;
     private final ObjectProvider<RegisterService> registerServiceProvider;
 
     public AuthController(
             AuthCookieService authCookieService,
             JwtProvider jwtProvider,
+            ObjectProvider<LoginService> loginServiceProvider,
             ObjectProvider<RegisterService> registerServiceProvider) {
         this.authCookieService = authCookieService;
         this.jwtProvider = jwtProvider;
+        this.loginServiceProvider = loginServiceProvider;
         this.registerServiceProvider = registerServiceProvider;
     }
 
@@ -84,8 +88,8 @@ public class AuthController {
     }
 
     @Operation(
-            summary = "[Mock] 로그인",
-            description = "실제 사용자 검증 없이 Mock 인증 Cookie와 고정된 성공 응답을 반환합니다."
+            summary = "로그인",
+            description = "db profile에서는 사용자 검증 후 실제 Access Token Cookie를 발급하고, mock profile에서는 Mock 인증 Cookie를 반환합니다. Refresh Token은 아직 Mock 값을 사용합니다."
     )
     @ApiResponses({
             @ApiResponse(
@@ -109,12 +113,17 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request,
             HttpServletResponse servletResponse) {
 
+        LoginService loginService = loginServiceProvider.getIfAvailable();
+        String accessToken = loginService == null
+                ? MOCK_ACCESS_TOKEN
+                : loginService.login(request).accessToken();
+
         MessageResponse response =
                 new MessageResponse("Login successful");
 
         authCookieService.addAuthCookies(
                 servletResponse,
-                MOCK_ACCESS_TOKEN,
+                accessToken,
                 MOCK_REFRESH_TOKEN);
 
         return ResponseEntity.ok(response);
