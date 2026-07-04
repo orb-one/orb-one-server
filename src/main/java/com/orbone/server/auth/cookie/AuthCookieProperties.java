@@ -17,7 +17,7 @@ public class AuthCookieProperties {
     private boolean httpOnly = true;
     private boolean secure = false;
     private Duration accessMaxAge = Duration.ofMinutes(30);
-    private Duration refreshMaxAge = Duration.ofDays(14);
+    private Duration refreshMaxAge = Duration.ofDays(7);
 
     public String getAccessName() {
         return accessName;

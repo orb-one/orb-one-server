@@ -17,17 +17,20 @@ public class LoginService {
     private final UserAccountRepository userAccountRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
+    private final RefreshTokenService refreshTokenService;
 
     public LoginService(
             UserAccountRepository userAccountRepository,
             PasswordEncoder passwordEncoder,
-            JwtProvider jwtProvider) {
+            JwtProvider jwtProvider,
+            RefreshTokenService refreshTokenService) {
         this.userAccountRepository = userAccountRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtProvider = jwtProvider;
+        this.refreshTokenService = refreshTokenService;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResult login(LoginRequest request) {
         UserAccount userAccount = userAccountRepository
                 .findByUsername(request.getEmail())
@@ -41,7 +44,9 @@ public class LoginService {
 
         String accessToken =
                 jwtProvider.createAccessToken(userAccount.getId());
+        RefreshTokenResult refreshToken =
+                refreshTokenService.issue(userAccount);
 
-        return new LoginResult(accessToken);
+        return new LoginResult(accessToken, refreshToken.token());
     }
 }

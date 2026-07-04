@@ -1,6 +1,7 @@
 package com.orbone.server.auth.entity;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -41,6 +42,23 @@ public class RefreshToken {
     private LocalDateTime updatedAt;
 
     protected RefreshToken() {
+    }
+
+    public static RefreshToken create(
+            UserAccount user,
+            String tokenHash,
+            String tokenFamilyId,
+            LocalDateTime expiresAt) {
+        LocalDateTime now = LocalDateTime.now();
+        return new RefreshToken(
+                UUID.randomUUID().toString(),
+                user,
+                tokenHash,
+                tokenFamilyId,
+                expiresAt,
+                null,
+                now,
+                now);
     }
 
     public RefreshToken(
