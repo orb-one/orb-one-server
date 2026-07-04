@@ -2,7 +2,9 @@ package com.orbone.server.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -162,6 +164,60 @@ class RefreshTokenServiceTests {
 
         assertThatThrownBy(() -> refreshTokenService.rotate(currentRawToken))
                 .isInstanceOf(InvalidRefreshTokenException.class);
+    }
+
+    @Test
+    void revokeIfPresentRevokesActiveRefreshToken() {
+        String currentRawToken = "current-refresh-token";
+        RefreshToken refreshToken = refreshToken(
+                userAccount(),
+                refreshTokenService.hash(currentRawToken),
+                "11111111-1111-1111-1111-111111111111",
+                LocalDateTime.now().plusDays(1),
+                null);
+
+        when(refreshTokenRepository.findByTokenHash(
+                refreshTokenService.hash(currentRawToken)))
+                .thenReturn(Optional.of(refreshToken));
+
+        refreshTokenService.revokeIfPresent(currentRawToken);
+
+        ArgumentCaptor<RefreshToken> captor =
+                ArgumentCaptor.forClass(RefreshToken.class);
+        verify(refreshTokenRepository).save(captor.capture());
+        assertThat(captor.getValue().getRevokedAt()).isNotNull();
+    }
+
+    @Test
+    void revokeIfPresentDoesNothingWhenRefreshTokenIsMissing() {
+        String currentRawToken = "missing-refresh-token";
+
+        when(refreshTokenRepository.findByTokenHash(
+                refreshTokenService.hash(currentRawToken)))
+                .thenReturn(Optional.empty());
+
+        refreshTokenService.revokeIfPresent(currentRawToken);
+
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void revokeIfPresentDoesNothingWhenRefreshTokenIsAlreadyRevoked() {
+        String currentRawToken = "revoked-refresh-token";
+        RefreshToken revokedRefreshToken = refreshToken(
+                userAccount(),
+                refreshTokenService.hash(currentRawToken),
+                "11111111-1111-1111-1111-111111111111",
+                LocalDateTime.now().plusDays(1),
+                LocalDateTime.now());
+
+        when(refreshTokenRepository.findByTokenHash(
+                refreshTokenService.hash(currentRawToken)))
+                .thenReturn(Optional.of(revokedRefreshToken));
+
+        refreshTokenService.revokeIfPresent(currentRawToken);
+
+        verify(refreshTokenRepository, never()).save(any());
     }
 
     private static RefreshToken refreshToken(
