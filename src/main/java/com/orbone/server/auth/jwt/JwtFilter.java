@@ -46,9 +46,9 @@ public class JwtFilter extends OncePerRequestFilter {
     	    if (jwtProvider.validateToken(token)) {
     	    	System.out.println("JwtFilter 실행");
     	    	
-    	    	String email = jwtProvider.getEmail(token);
+    	    	String subject = jwtProvider.getSubject(token);
 
-    	    	System.out.println(email);
+    	    	System.out.println(subject);
     	    }
 
     	}

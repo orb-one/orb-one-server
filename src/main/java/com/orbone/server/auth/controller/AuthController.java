@@ -39,12 +39,15 @@ public class AuthController {
     private static final String MOCK_REFRESH_TOKEN = "mock-refresh-token";
 
     private final AuthCookieService authCookieService;
+    private final JwtProvider jwtProvider;
     private final ObjectProvider<RegisterService> registerServiceProvider;
 
     public AuthController(
             AuthCookieService authCookieService,
+            JwtProvider jwtProvider,
             ObjectProvider<RegisterService> registerServiceProvider) {
         this.authCookieService = authCookieService;
+        this.jwtProvider = jwtProvider;
         this.registerServiceProvider = registerServiceProvider;
     }
 
@@ -181,8 +184,8 @@ public class AuthController {
     @Hidden
     @GetMapping("/token")
     public String token() {
-        JwtProvider jwtProvider = new JwtProvider();
-        return jwtProvider.createToken("test@test.com");
+        return jwtProvider.createAccessToken(
+                "00000000-0000-0000-0000-000000000000");
     }
 
     @Hidden
