@@ -18,6 +18,7 @@ import com.orbone.server.auth.dto.RegisterRequest;
 import com.orbone.server.auth.jwt.JwtProvider;
 import com.orbone.server.auth.service.LoginResult;
 import com.orbone.server.auth.service.LoginService;
+import com.orbone.server.auth.service.LogoutService;
 import com.orbone.server.auth.service.RegisterService;
 import com.orbone.server.auth.service.TokenRefreshService;
 
@@ -47,18 +48,21 @@ public class AuthController {
     private final ObjectProvider<LoginService> loginServiceProvider;
     private final ObjectProvider<RegisterService> registerServiceProvider;
     private final ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider;
+    private final ObjectProvider<LogoutService> logoutServiceProvider;
 
     public AuthController(
             AuthCookieService authCookieService,
             JwtProvider jwtProvider,
             ObjectProvider<LoginService> loginServiceProvider,
             ObjectProvider<RegisterService> registerServiceProvider,
-            ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider) {
+            ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider,
+            ObjectProvider<LogoutService> logoutServiceProvider) {
         this.authCookieService = authCookieService;
         this.jwtProvider = jwtProvider;
         this.loginServiceProvider = loginServiceProvider;
         this.registerServiceProvider = registerServiceProvider;
         this.tokenRefreshServiceProvider = tokenRefreshServiceProvider;
+        this.logoutServiceProvider = logoutServiceProvider;
     }
 
     @Operation(
@@ -176,8 +180,8 @@ public class AuthController {
     }
 
     @Operation(
-            summary = "[Mock] 로그아웃",
-            description = "현재 세션의 Refresh Token 폐기 없이 인증 Cookie 삭제 응답과 고정 응답을 반환합니다."
+            summary = "로그아웃",
+            description = "db profile에서는 현재 Refresh Token을 폐기하고 인증 Cookie 삭제 응답을 반환합니다. mock profile에서는 Cookie 삭제 응답만 반환합니다."
     )
     @SecurityRequirement(name = "accessCookie")
     @ApiResponses({
@@ -185,16 +189,18 @@ public class AuthController {
                     responseCode = "200",
                     description = "로그아웃 성공",
                     content = @Content(schema = @Schema(implementation = MessageResponse.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
             )
     })
     @PostMapping("/logout")
     public ResponseEntity<MessageResponse> logout(
+            HttpServletRequest servletRequest,
             HttpServletResponse servletResponse) {
+
+        LogoutService logoutService = logoutServiceProvider.getIfAvailable();
+        if (logoutService != null) {
+            logoutService.logout(
+                    authCookieService.getRefreshToken(servletRequest));
+        }
 
         MessageResponse response =
                 new MessageResponse("Logout successful");

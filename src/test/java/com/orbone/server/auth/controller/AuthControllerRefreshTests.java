@@ -20,6 +20,7 @@ import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.jwt.JwtProvider;
 import com.orbone.server.auth.service.LoginResult;
 import com.orbone.server.auth.service.LoginService;
+import com.orbone.server.auth.service.LogoutService;
 import com.orbone.server.auth.service.RegisterService;
 import com.orbone.server.auth.service.TokenRefreshService;
 
@@ -39,6 +40,8 @@ class AuthControllerRefreshTests {
                 mock(ObjectProvider.class);
         ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider =
                 mock(ObjectProvider.class);
+        ObjectProvider<LogoutService> logoutServiceProvider =
+                mock(ObjectProvider.class);
         TokenRefreshService tokenRefreshService =
                 mock(TokenRefreshService.class);
         AuthController authController = new AuthController(
@@ -46,7 +49,8 @@ class AuthControllerRefreshTests {
                 jwtProvider,
                 loginServiceProvider,
                 registerServiceProvider,
-                tokenRefreshServiceProvider);
+                tokenRefreshServiceProvider,
+                logoutServiceProvider);
         MockHttpServletRequest servletRequest =
                 new MockHttpServletRequest();
         MockHttpServletResponse servletResponse =
