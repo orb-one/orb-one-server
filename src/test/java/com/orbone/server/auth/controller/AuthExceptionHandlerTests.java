@@ -25,4 +25,17 @@ class AuthExceptionHandlerTests {
                 .isEqualTo("이미 가입된 이메일입니다.");
         assertThat(response.getBody().timestamp()).isNotNull();
     }
+
+    @Test
+    void handleInvalidLoginReturnsUnauthorizedResponse() {
+        ResponseEntity<ErrorResponse> response =
+                authExceptionHandler.handleInvalidLogin();
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().code()).isEqualTo("INVALID_CREDENTIALS");
+        assertThat(response.getBody().message())
+                .isEqualTo("이메일 또는 비밀번호가 올바르지 않습니다.");
+        assertThat(response.getBody().timestamp()).isNotNull();
+    }
 }

@@ -42,7 +42,7 @@ public class JwtProvider {
                 .id(UUID.randomUUID().toString())
                 .issuedAt(Date.from(issuedAt))
                 .expiration(Date.from(expiresAt))
-                .signWith(Keys.hmacShaKeyFor(secretBytes()))
+                .signWith(Keys.hmacShaKeyFor(secretBytes()), Jwts.SIG.HS256)
                 .compact();
     }
 
