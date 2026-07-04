@@ -49,7 +49,9 @@ class LoginServiceTests {
         when(userAccountRepository.findByUsername(request.getEmail()))
                 .thenReturn(Optional.of(userAccount));
         when(refreshTokenService.issue(userAccount))
-                .thenReturn(new RefreshTokenResult("real-refresh-token"));
+                .thenReturn(new RefreshTokenResult(
+                        "real-refresh-token",
+                        USER_ID));
 
         LoginResult result = loginService.login(request);
 
