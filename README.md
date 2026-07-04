@@ -78,6 +78,10 @@ cp .env.docker.example .env.docker
 `.env.docker`의 DB 계정 정보와 비밀번호를 실제 서버 로컬 값으로 변경한 뒤 실행합니다.
 이 파일은 커밋되지 않습니다.
 
+`AUTH_JWT_SECRET`은 반드시 실제 실행 환경에서 설정해야 합니다.
+빈 값이거나 32자 미만이면 서버가 시작되지 않습니다.
+개발용 예시는 `.env.docker.example`에만 두고, 실제 값은 공유하지 않습니다.
+
 ```bash
 docker compose --env-file .env.docker up -d --build
 ```
@@ -85,7 +89,13 @@ docker compose --env-file .env.docker up -d --build
 상태 확인:
 
 ```bash
-docker compose ps
+docker compose --env-file .env.docker ps
+```
+
+로그 확인:
+
+```bash
+docker compose --env-file .env.docker logs -f orbone-server
 ```
 
 Swagger UI:
@@ -97,7 +107,7 @@ http://localhost:8083/swagger-ui.html
 종료:
 
 ```bash
-docker compose down
+docker compose --env-file .env.docker down
 ```
 
 ## Project Structure
@@ -139,13 +149,19 @@ APP_CORS_ALLOWED_ORIGINS=http://localhost:5173
 DB_URL=jdbc:mariadb://localhost:3306/orbone
 DB_USERNAME=change_this_db_username
 DB_PASSWORD=change_this_db_password
+DB_ROOT_PASSWORD=change_this_root_password
+AUTH_JWT_SECRET=change_this_jwt_secret_at_least_32_chars
+AUTH_JWT_ISSUER=orbone
+AUTH_JWT_AUDIENCE=orbone-web
+AUTH_JWT_ACCESS_TOKEN_TTL=PT30M
 ```
 
 주의:
 
 - `.env`는 로컬 전용 파일이며 커밋되지 않습니다.
 - `.env.docker`는 Docker Compose 실행용 로컬 파일이며 커밋되지 않습니다.
-- 공유 가능한 예시는 `.env.example`에만 작성합니다.
+- 공유 가능한 예시는 `.env.example`, `.env.docker.example`에만 작성합니다.
+- `AUTH_JWT_SECRET`은 32자 이상이어야 하며 실제 서비스 값은 repository, Jira, PR, 채팅에 공유하지 않습니다.
 - Spring Boot는 `.env` 파일을 자동으로 읽지 않습니다.
 - 실제 실행 환경에서는 OS 환경변수, systemd EnvironmentFile, Docker 환경변수, 또는 Spring 설정 파일을 통해 값을 주입해야 합니다.
 
@@ -175,8 +191,8 @@ http://localhost:8080/v3/api-docs
 
 | Method | Path | Status |
 | --- | --- | --- |
-| POST | `/auth/register` | Mock |
-| POST | `/auth/login` | Mock |
+| POST | `/auth/register` | Mock / DB implemented |
+| POST | `/auth/login` | Mock / DB implemented |
 | POST | `/auth/refresh` | Mock |
 | POST | `/auth/logout` | Mock |
 
