@@ -3,10 +3,12 @@ package com.orbone.server.auth.jwt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Base64;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +29,7 @@ class JwtProviderTests {
 
         JwtClaims claims = jwtProvider.parseAccessToken(token);
 
+        assertThat(decodedHeader(token)).contains("\"alg\":\"HS256\"");
         assertThat(claims.subject())
                 .isEqualTo("00000000-0000-0000-0000-000000000001");
         assertThat(claims.issuer()).isEqualTo("orbone");
@@ -103,5 +106,11 @@ class JwtProviderTests {
         JwtProperties properties = jwtProperties(Duration.ofMinutes(30));
         properties.setAudience(audience);
         return properties;
+    }
+
+    private static String decodedHeader(String token) {
+        String encodedHeader = token.split("\\.")[0];
+        byte[] decodedHeader = Base64.getUrlDecoder().decode(encodedHeader);
+        return new String(decodedHeader, StandardCharsets.UTF_8);
     }
 }
