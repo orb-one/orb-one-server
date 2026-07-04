@@ -7,6 +7,8 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 @Service
@@ -41,6 +43,27 @@ public class AuthCookieService {
                 properties.getRefreshName(),
                 "",
                 Duration.ZERO));
+    }
+
+    public String getRefreshToken(HttpServletRequest request) {
+        return getCookieValue(request, properties.getRefreshName());
+    }
+
+    private String getCookieValue(
+            HttpServletRequest request,
+            String name) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return null;
+        }
+
+        for (Cookie cookie : cookies) {
+            if (name.equals(cookie.getName())) {
+                return cookie.getValue();
+            }
+        }
+
+        return null;
     }
 
     private ResponseCookie createCookie(

@@ -21,6 +21,7 @@ import com.orbone.server.auth.jwt.JwtProvider;
 import com.orbone.server.auth.service.LoginResult;
 import com.orbone.server.auth.service.LoginService;
 import com.orbone.server.auth.service.RegisterService;
+import com.orbone.server.auth.service.TokenRefreshService;
 
 class AuthControllerLoginTests {
 
@@ -35,11 +36,14 @@ class AuthControllerLoginTests {
                 mock(ObjectProvider.class);
         ObjectProvider<RegisterService> registerServiceProvider =
                 mock(ObjectProvider.class);
+        ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider =
+                mock(ObjectProvider.class);
         AuthController authController = new AuthController(
                 authCookieService,
                 jwtProvider,
                 loginServiceProvider,
-                registerServiceProvider);
+                registerServiceProvider,
+                tokenRefreshServiceProvider);
         LoginRequest request = loginRequest();
         MockHttpServletResponse servletResponse =
                 new MockHttpServletResponse();

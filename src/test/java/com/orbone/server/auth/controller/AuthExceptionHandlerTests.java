@@ -38,4 +38,18 @@ class AuthExceptionHandlerTests {
                 .isEqualTo("이메일 또는 비밀번호가 올바르지 않습니다.");
         assertThat(response.getBody().timestamp()).isNotNull();
     }
+
+    @Test
+    void handleInvalidRefreshTokenReturnsUnauthorizedResponse() {
+        ResponseEntity<ErrorResponse> response =
+                authExceptionHandler.handleInvalidRefreshToken();
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().code())
+                .isEqualTo("INVALID_REFRESH_TOKEN");
+        assertThat(response.getBody().message())
+                .isEqualTo("Refresh Token이 유효하지 않습니다.");
+        assertThat(response.getBody().timestamp()).isNotNull();
+    }
 }

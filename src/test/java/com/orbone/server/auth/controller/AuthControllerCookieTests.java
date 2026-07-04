@@ -71,6 +71,32 @@ class AuthControllerCookieTests {
     }
 
     @Test
+    void refreshSetsMockAuthCookies() throws Exception {
+        List<String> cookies = mockMvc.perform(post("/auth/refresh"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Token refreshed"))
+                .andReturn()
+                .getResponse()
+                .getHeaders(HttpHeaders.SET_COOKIE);
+
+        assertThat(cookies).hasSize(2);
+        assertThat(cookies).anySatisfy(cookie -> {
+            assertThat(cookie).contains("access_token=mock-access-token");
+            assertThat(cookie).contains("Path=/");
+            assertThat(cookie).contains("Max-Age=1800");
+            assertThat(cookie).contains("HttpOnly");
+            assertThat(cookie).contains("SameSite=Lax");
+        });
+        assertThat(cookies).anySatisfy(cookie -> {
+            assertThat(cookie).contains("refresh_token=mock-refresh-token");
+            assertThat(cookie).contains("Path=/");
+            assertThat(cookie).contains("Max-Age=604800");
+            assertThat(cookie).contains("HttpOnly");
+            assertThat(cookie).contains("SameSite=Lax");
+        });
+    }
+
+    @Test
     void logoutClearsAuthCookies() throws Exception {
         List<String> cookies = mockMvc.perform(post("/auth/logout"))
                 .andExpect(status().isOk())
