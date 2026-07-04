@@ -16,6 +16,7 @@ import com.orbone.server.auth.dto.LoginRequest;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.dto.RegisterRequest;
 import com.orbone.server.auth.jwt.JwtProvider;
+import com.orbone.server.auth.service.LoginResult;
 import com.orbone.server.auth.service.LoginService;
 import com.orbone.server.auth.service.RegisterService;
 
@@ -114,17 +115,17 @@ public class AuthController {
             HttpServletResponse servletResponse) {
 
         LoginService loginService = loginServiceProvider.getIfAvailable();
-        String accessToken = loginService == null
-                ? MOCK_ACCESS_TOKEN
-                : loginService.login(request).accessToken();
+        LoginResult loginResult = loginService == null
+                ? new LoginResult(MOCK_ACCESS_TOKEN, MOCK_REFRESH_TOKEN)
+                : loginService.login(request);
 
         MessageResponse response =
                 new MessageResponse("Login successful");
 
         authCookieService.addAuthCookies(
                 servletResponse,
-                accessToken,
-                MOCK_REFRESH_TOKEN);
+                loginResult.accessToken(),
+                loginResult.refreshToken());
 
         return ResponseEntity.ok(response);
     }

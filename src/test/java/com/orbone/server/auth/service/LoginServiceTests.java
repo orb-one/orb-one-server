@@ -29,10 +29,13 @@ class LoginServiceTests {
             new BCryptPasswordEncoder();
     private final JwtProvider jwtProvider =
             new JwtProvider(jwtProperties());
+    private final RefreshTokenService refreshTokenService =
+            mock(RefreshTokenService.class);
     private final LoginService loginService = new LoginService(
             userAccountRepository,
             passwordEncoder,
-            jwtProvider);
+            jwtProvider,
+            refreshTokenService);
 
     @Test
     void loginReturnsAccessTokenForValidCredentials() {
@@ -45,10 +48,13 @@ class LoginServiceTests {
 
         when(userAccountRepository.findByUsername(request.getEmail()))
                 .thenReturn(Optional.of(userAccount));
+        when(refreshTokenService.issue(userAccount))
+                .thenReturn(new RefreshTokenResult("real-refresh-token"));
 
         LoginResult result = loginService.login(request);
 
         assertThat(result.accessToken()).isNotBlank();
+        assertThat(result.refreshToken()).isEqualTo("real-refresh-token");
         assertThat(jwtProvider.parseAccessToken(result.accessToken()).subject())
                 .isEqualTo(USER_ID);
     }

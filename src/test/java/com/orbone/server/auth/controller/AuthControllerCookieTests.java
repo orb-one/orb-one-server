@@ -64,7 +64,7 @@ class AuthControllerCookieTests {
         assertThat(cookies).anySatisfy(cookie -> {
             assertThat(cookie).contains("refresh_token=mock-refresh-token");
             assertThat(cookie).contains("Path=/");
-            assertThat(cookie).contains("Max-Age=1209600");
+            assertThat(cookie).contains("Max-Age=604800");
             assertThat(cookie).contains("HttpOnly");
             assertThat(cookie).contains("SameSite=Lax");
         });
