@@ -50,17 +50,40 @@ public class RefreshTokenService {
 
     @Transactional
     public RefreshTokenResult issue(UserAccount userAccount) {
+        return issue(userAccount, UUID.randomUUID().toString());
+    }
+
+    @Transactional
+    public RefreshTokenResult rotate(String token) {
+        LocalDateTime now = LocalDateTime.now();
+        RefreshToken currentToken = refreshTokenRepository
+                .findByTokenHash(hash(token))
+                .orElseThrow(InvalidRefreshTokenException::new);
+
+        if (currentToken.isRevoked() || currentToken.isExpired(now)) {
+            throw new InvalidRefreshTokenException();
+        }
+
+        currentToken.revoke(now);
+        refreshTokenRepository.save(currentToken);
+
+        return issue(currentToken.getUser(), currentToken.getTokenFamilyId());
+    }
+
+    private RefreshTokenResult issue(
+            UserAccount userAccount,
+            String tokenFamilyId) {
         String token = generateToken();
         String tokenHash = hash(token);
         RefreshToken refreshToken = RefreshToken.create(
                 userAccount,
                 tokenHash,
-                UUID.randomUUID().toString(),
+                tokenFamilyId,
                 LocalDateTime.now().plus(refreshTokenTtl));
 
         refreshTokenRepository.save(refreshToken);
 
-        return new RefreshTokenResult(token);
+        return new RefreshTokenResult(token, userAccount.getId());
     }
 
     String hash(String token) {

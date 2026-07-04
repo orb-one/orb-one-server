@@ -19,6 +19,7 @@ import com.orbone.server.auth.jwt.JwtProvider;
 import com.orbone.server.auth.service.LoginResult;
 import com.orbone.server.auth.service.LoginService;
 import com.orbone.server.auth.service.RegisterService;
+import com.orbone.server.auth.service.TokenRefreshService;
 
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,6 +29,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
@@ -44,16 +46,19 @@ public class AuthController {
     private final JwtProvider jwtProvider;
     private final ObjectProvider<LoginService> loginServiceProvider;
     private final ObjectProvider<RegisterService> registerServiceProvider;
+    private final ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider;
 
     public AuthController(
             AuthCookieService authCookieService,
             JwtProvider jwtProvider,
             ObjectProvider<LoginService> loginServiceProvider,
-            ObjectProvider<RegisterService> registerServiceProvider) {
+            ObjectProvider<RegisterService> registerServiceProvider,
+            ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider) {
         this.authCookieService = authCookieService;
         this.jwtProvider = jwtProvider;
         this.loginServiceProvider = loginServiceProvider;
         this.registerServiceProvider = registerServiceProvider;
+        this.tokenRefreshServiceProvider = tokenRefreshServiceProvider;
     }
 
     @Operation(
@@ -90,7 +95,7 @@ public class AuthController {
 
     @Operation(
             summary = "로그인",
-            description = "db profile에서는 사용자 검증 후 실제 Access Token Cookie를 발급하고, mock profile에서는 Mock 인증 Cookie를 반환합니다. Refresh Token은 아직 Mock 값을 사용합니다."
+            description = "db profile에서는 사용자 검증 후 실제 인증 Cookie를 발급하고, mock profile에서는 Mock 인증 Cookie를 반환합니다."
     )
     @ApiResponses({
             @ApiResponse(
@@ -131,8 +136,8 @@ public class AuthController {
     }
 
     @Operation(
-            summary = "[Mock] 토큰 갱신",
-            description = "Refresh Token Cookie 검증 없이 Mock 인증 Cookie와 고정응답을 반환합니다."
+            summary = "토큰 갱신",
+            description = "db profile에서는 Refresh Token Cookie 검증 후 Access Token과 Refresh Token을 함께 재발급하고, mock profile에서는 Mock 인증 Cookie를 반환합니다."
     )
     @SecurityRequirement(name = "refreshCookie")
     @ApiResponses({
@@ -149,15 +154,23 @@ public class AuthController {
     })
     @PostMapping("/refresh")
     public ResponseEntity<MessageResponse> refresh(
+            HttpServletRequest servletRequest,
             HttpServletResponse servletResponse) {
+
+        TokenRefreshService tokenRefreshService =
+                tokenRefreshServiceProvider.getIfAvailable();
+        LoginResult refreshResult = tokenRefreshService == null
+                ? new LoginResult(MOCK_ACCESS_TOKEN, MOCK_REFRESH_TOKEN)
+                : tokenRefreshService.refresh(
+                        authCookieService.getRefreshToken(servletRequest));
 
         MessageResponse response =
                 new MessageResponse("Token refreshed");
 
         authCookieService.addAuthCookies(
                 servletResponse,
-                MOCK_ACCESS_TOKEN,
-                MOCK_REFRESH_TOKEN);
+                refreshResult.accessToken(),
+                refreshResult.refreshToken());
 
         return ResponseEntity.ok(response);
     }
