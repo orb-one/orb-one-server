@@ -70,6 +70,16 @@ public class RefreshTokenService {
         return issue(currentToken.getUser(), currentToken.getTokenFamilyId());
     }
 
+    @Transactional
+    public void revokeIfPresent(String token) {
+        refreshTokenRepository.findByTokenHash(hash(token))
+                .filter(refreshToken -> !refreshToken.isRevoked())
+                .ifPresent(refreshToken -> {
+                    refreshToken.revoke(LocalDateTime.now());
+                    refreshTokenRepository.save(refreshToken);
+                });
+    }
+
     private RefreshTokenResult issue(
             UserAccount userAccount,
             String tokenFamilyId) {
