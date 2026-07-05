@@ -285,3 +285,4 @@ Java 코드 포맷과 소스 파일 기본 규칙은 Spotless와 `.editorconfig`
 ```
 
 기본 소스 파일 규칙은 UTF-8, LF, final newline, trailing whitespace 제거입니다.
+SQL 파일도 동일한 기본 규칙을 적용하되, 이미 적용된 Flyway migration SQL은 checksum 보호를 위해 포맷 대상에서 제외합니다.
