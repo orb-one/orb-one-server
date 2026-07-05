@@ -1,15 +1,20 @@
 package com.orbone.server.auth.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.orbone.server.auth.jwt.JwtProvider;
@@ -32,7 +37,10 @@ class SecurityConfigTests {
         mockMvc.perform(get("/users/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
-                .andExpect(jsonPath("$.message").value("인증이 필요합니다."));
+                .andExpect(jsonPath("$.message").value("인증이 필요합니다."))
+                .andExpect(result -> assertThat(result.getResponse()
+                        .getCharacterEncoding())
+                        .isEqualTo(StandardCharsets.UTF_8.name()));
     }
 
     @Test
@@ -66,5 +74,20 @@ class SecurityConfigTests {
                                 HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD,
                                 "GET"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void registerRequestIsAllowedWithoutAccessTokenAndValidated()
+            throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "",
+                                  "password": "",
+                                  "nickname": ""
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
     }
 }
