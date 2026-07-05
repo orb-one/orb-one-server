@@ -9,18 +9,18 @@ import org.springframework.util.StringUtils;
 @Profile("db")
 public class LogoutService {
 
-    private final RefreshTokenService refreshTokenService;
+  private final RefreshTokenService refreshTokenService;
 
-    public LogoutService(RefreshTokenService refreshTokenService) {
-        this.refreshTokenService = refreshTokenService;
+  public LogoutService(RefreshTokenService refreshTokenService) {
+    this.refreshTokenService = refreshTokenService;
+  }
+
+  @Transactional
+  public void logout(String refreshToken) {
+    if (!StringUtils.hasText(refreshToken)) {
+      return;
     }
 
-    @Transactional
-    public void logout(String refreshToken) {
-        if (!StringUtils.hasText(refreshToken)) {
-            return;
-        }
-
-        refreshTokenService.revokeIfPresent(refreshToken);
-    }
+    refreshTokenService.revokeIfPresent(refreshToken);
+  }
 }
