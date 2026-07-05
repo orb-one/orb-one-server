@@ -137,6 +137,8 @@
 								<include>.gitattributes</include>
 								<include>.gitignore</include>
 								<include>.dockerignore</include>
+								<include>.github/**/*.yml</include>
+								<include>.github/**/*.yaml</include>
 								<include>src/**/*.properties</include>
 								<include>src/**/*.xml</include>
 								<include>src/**/*.yml</include>
