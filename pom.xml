@@ -129,6 +129,7 @@
 								<include>*.xml</include>
 								<include>*.yml</include>
 								<include>*.yaml</include>
+								<include>*.sql</include>
 								<include>*.properties</include>
 								<include>*.example</include>
 								<include>Dockerfile</include>
@@ -140,7 +141,11 @@
 								<include>src/**/*.xml</include>
 								<include>src/**/*.yml</include>
 								<include>src/**/*.yaml</include>
+								<include>src/**/*.sql</include>
 							</includes>
+							<excludes>
+								<exclude>src/main/resources/db/migration/V1__create_auth_tables.sql</exclude>
+							</excludes>
 							<trimTrailingWhitespace />
 							<endWithNewline />
 						</format>
