@@ -77,6 +77,11 @@ public class RefreshTokenService {
             });
   }
 
+  @Transactional
+  public int revokeAllForUser(String userId) {
+    return refreshTokenRepository.revokeActiveByUserId(userId, LocalDateTime.now());
+  }
+
   private RefreshTokenResult issue(UserAccount userAccount, String tokenFamilyId) {
     String token = generateToken();
     String tokenHash = hash(token);

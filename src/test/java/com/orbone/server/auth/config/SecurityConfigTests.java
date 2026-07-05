@@ -3,6 +3,7 @@ package com.orbone.server.auth.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -81,6 +82,62 @@ class SecurityConfigTests {
                                   "nickname": ""
                                 }
                                 """))
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void passwordChangeRequiresAccessToken() throws Exception {
+    mockMvc
+        .perform(
+            patch("/users/me/password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "currentPassword": "old-password123!",
+                      "newPassword": "new-password123!"
+                    }
+                    """))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+  }
+
+  @Test
+  void passwordChangeWithValidAccessTokenReturnsSuccess() throws Exception {
+    String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+
+    mockMvc
+        .perform(
+            patch("/users/me/password")
+                .cookie(new Cookie("access_token", accessToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "currentPassword": "old-password123!",
+                      "newPassword": "new-password123!"
+                    }
+                    """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.message").value("Password changed successfully"));
+  }
+
+  @Test
+  void passwordChangeWithInvalidRequestReturnsBadRequest() throws Exception {
+    String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+
+    mockMvc
+        .perform(
+            patch("/users/me/password")
+                .cookie(new Cookie("access_token", accessToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "currentPassword": "",
+                      "newPassword": "short"
+                    }
+                    """))
         .andExpect(status().isBadRequest());
   }
 }
