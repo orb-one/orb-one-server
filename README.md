@@ -38,6 +38,8 @@ Windows PowerShell 또는 CMD에서는 다음 명령을 사용할 수 있습니�
 ```bash
 ./mvnw spring-boot:run   # Spring Boot dev server 실행
 ./mvnw test              # test 실행
+./mvnw spotless:check    # code format / source encoding 검증
+./mvnw spotless:apply    # code format 자동 적용
 ./mvnw clean package     # test 후 jar build
 ./mvnw clean             # build output 삭제
 ```
@@ -47,6 +49,7 @@ Windows에서는 `./mvnw` 대신 `.\mvnw.cmd`를 사용합니다.
 PR 전에는 최소한 아래 명령이 통과해야 합니다.
 
 ```bash
+./mvnw spotless:check
 ./mvnw test
 ```
 
@@ -266,3 +269,19 @@ src/main/resources/db/migration/V1__create_auth_tables.sql
 ```
 
 API 변경 시 controller/service test 추가를 고려합니다.
+
+## Formatting
+
+Java 코드 포맷과 소스 파일 기본 규칙은 Spotless와 `.editorconfig`로 관리합니다.
+
+```bash
+./mvnw spotless:check
+```
+
+포맷 위반은 다음 명령으로 자동 수정합니다.
+
+```bash
+./mvnw spotless:apply
+```
+
+기본 소스 파일 규칙은 UTF-8, LF, final newline, trailing whitespace 제거입니다.

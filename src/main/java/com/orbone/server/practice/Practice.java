@@ -1,5 +1,3 @@
 package com.orbone.server.practice;
 
-public class Practice {
-    
-}
+public class Practice {}
