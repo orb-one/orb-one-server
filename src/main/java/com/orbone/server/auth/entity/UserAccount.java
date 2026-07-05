@@ -69,6 +69,11 @@ public class UserAccount {
     return hashedPassphrase;
   }
 
+  public void changePassphrase(String hashedPassphrase, LocalDateTime updatedAt) {
+    this.hashedPassphrase = hashedPassphrase;
+    this.updatedAt = updatedAt;
+  }
+
   public LocalDateTime getCreatedAt() {
     return createdAt;
   }
