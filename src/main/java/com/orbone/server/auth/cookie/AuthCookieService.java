@@ -49,6 +49,10 @@ public class AuthCookieService {
         return getCookieValue(request, properties.getRefreshName());
     }
 
+    public String getAccessToken(HttpServletRequest request) {
+        return getCookieValue(request, properties.getAccessName());
+    }
+
     private String getCookieValue(
             HttpServletRequest request,
             String name) {
