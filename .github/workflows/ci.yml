@@ -3,9 +3,11 @@ name: Server CI
 on:
   pull_request:
     branches:
+      - master
       - dev
   push:
     branches:
+      - master
       - dev
 
 permissions:
