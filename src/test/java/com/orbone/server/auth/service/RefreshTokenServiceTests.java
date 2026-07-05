@@ -3,6 +3,7 @@ package com.orbone.server.auth.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -201,6 +202,18 @@ class RefreshTokenServiceTests {
     refreshTokenService.revokeIfPresent(currentRawToken);
 
     verify(refreshTokenRepository, never()).save(any());
+  }
+
+  @Test
+  void revokeAllForUserRevokesActiveRefreshTokens() {
+    String userId = "00000000-0000-0000-0000-000000000001";
+    when(refreshTokenRepository.revokeActiveByUserId(eq(userId), any(LocalDateTime.class)))
+        .thenReturn(2);
+
+    int revokedCount = refreshTokenService.revokeAllForUser(userId);
+
+    assertThat(revokedCount).isEqualTo(2);
+    verify(refreshTokenRepository).revokeActiveByUserId(eq(userId), any(LocalDateTime.class));
   }
 
   private static RefreshToken refreshToken(
