@@ -2,12 +2,12 @@ package com.orbone.server.auth.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orbone.server.auth.dto.ErrorResponse;
+import com.orbone.server.common.error.ErrorCode;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
@@ -32,7 +32,6 @@ public class JsonAuthenticationEntryPoint implements AuthenticationEntryPoint {
     response.setStatus(HttpStatus.UNAUTHORIZED.value());
     response.setCharacterEncoding(StandardCharsets.UTF_8.name());
     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-    objectMapper.writeValue(
-        response.getWriter(), new ErrorResponse("UNAUTHENTICATED", "인증이 필요합니다.", Instant.now()));
+    objectMapper.writeValue(response.getWriter(), ErrorResponse.from(ErrorCode.UNAUTHENTICATED));
   }
 }
