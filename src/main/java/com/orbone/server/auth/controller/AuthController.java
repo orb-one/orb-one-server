@@ -38,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Auth", description = "회원가입, 로그인, 토큰 갱신 및 로그아웃 API")
 public class AuthController {
 
-  private static final String MOCK_ACCESS_TOKEN = "mock-access-token";
+  private static final String MOCK_USER_ID = "550e8400-e29b-41d4-a716-446655440000";
   private static final String MOCK_REFRESH_TOKEN = "mock-refresh-token";
 
   private final AuthCookieService authCookieService;
@@ -112,9 +112,7 @@ public class AuthController {
 
     LoginService loginService = loginServiceProvider.getIfAvailable();
     LoginResult loginResult =
-        loginService == null
-            ? new LoginResult(MOCK_ACCESS_TOKEN, MOCK_REFRESH_TOKEN)
-            : loginService.login(request);
+        loginService == null ? createMockLoginResult() : loginService.login(request);
 
     MessageResponse response = new MessageResponse("Login successful");
 
@@ -146,7 +144,7 @@ public class AuthController {
     TokenRefreshService tokenRefreshService = tokenRefreshServiceProvider.getIfAvailable();
     LoginResult refreshResult =
         tokenRefreshService == null
-            ? new LoginResult(MOCK_ACCESS_TOKEN, MOCK_REFRESH_TOKEN)
+            ? createMockLoginResult()
             : tokenRefreshService.refresh(authCookieService.getRefreshToken(servletRequest));
 
     MessageResponse response = new MessageResponse("Token refreshed");
@@ -194,5 +192,9 @@ public class AuthController {
   @GetMapping("/test")
   public String test() {
     return "success";
+  }
+
+  private LoginResult createMockLoginResult() {
+    return new LoginResult(jwtProvider.createAccessToken(MOCK_USER_ID), MOCK_REFRESH_TOKEN);
   }
 }

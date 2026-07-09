@@ -14,8 +14,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,13 +29,19 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "User", description = "사용자 API")
 public class UserController {
 
+  private static final UserMeResponse MOCK_USER_ME_RESPONSE =
+      new UserMeResponse(
+          UUID.fromString("550e8400-e29b-41d4-a716-446655440000"),
+          "user@example.com",
+          "orbone-user");
+
   private final ObjectProvider<PasswordChangeService> passwordChangeServiceProvider;
 
   public UserController(ObjectProvider<PasswordChangeService> passwordChangeServiceProvider) {
     this.passwordChangeServiceProvider = passwordChangeServiceProvider;
   }
 
-  @Operation(summary = "내 정보 조회")
+  @Operation(summary = "내 정보 조회", description = "현재 고정된 Mock 사용자 정보를 반환합니다.")
   @SecurityRequirement(name = "accessCookie")
   @ApiResponses({
     @ApiResponse(
@@ -45,12 +51,11 @@ public class UserController {
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
-        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-    @ApiResponse(responseCode = "501", description = "아직 구현되지 않은 API")
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @GetMapping("/me")
   public ResponseEntity<UserMeResponse> getMe() {
-    return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+    return ResponseEntity.ok(MOCK_USER_ME_RESPONSE);
   }
 
   @Operation(
