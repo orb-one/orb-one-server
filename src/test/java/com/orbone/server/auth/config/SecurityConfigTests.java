@@ -50,12 +50,15 @@ class SecurityConfigTests {
   }
 
   @Test
-  void protectedEndpointWithValidAccessTokenReachesController() throws Exception {
+  void userMeWithValidAccessTokenReturnsMockUser() throws Exception {
     String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
 
     mockMvc
         .perform(get("/users/me").cookie(new Cookie("access_token", accessToken)))
-        .andExpect(status().isNotImplemented());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value("550e8400-e29b-41d4-a716-446655440000"))
+        .andExpect(jsonPath("$.email").value("user@example.com"))
+        .andExpect(jsonPath("$.nickname").value("orbone-user"));
   }
 
   @Test

@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.orbone.server.auth.jwt.JwtProvider;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +19,11 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 class AuthControllerCookieTests {
 
+  private static final String MOCK_USER_ID = "550e8400-e29b-41d4-a716-446655440000";
+
   @Autowired private MockMvc mockMvc;
+
+  @Autowired private JwtProvider jwtProvider;
 
   @Test
   void registerReturnsMockSuccessResponse() throws Exception {
@@ -61,12 +66,13 @@ class AuthControllerCookieTests {
     assertThat(cookies)
         .anySatisfy(
             cookie -> {
-              assertThat(cookie).contains("access_token=mock-access-token");
+              assertThat(cookie).contains("access_token=");
               assertThat(cookie).contains("Path=/");
               assertThat(cookie).contains("Max-Age=1800");
               assertThat(cookie).contains("HttpOnly");
               assertThat(cookie).contains("SameSite=Lax");
             });
+    assertMockAccessToken(cookies);
     assertThat(cookies)
         .anySatisfy(
             cookie -> {
@@ -93,12 +99,13 @@ class AuthControllerCookieTests {
     assertThat(cookies)
         .anySatisfy(
             cookie -> {
-              assertThat(cookie).contains("access_token=mock-access-token");
+              assertThat(cookie).contains("access_token=");
               assertThat(cookie).contains("Path=/");
               assertThat(cookie).contains("Max-Age=1800");
               assertThat(cookie).contains("HttpOnly");
               assertThat(cookie).contains("SameSite=Lax");
             });
+    assertMockAccessToken(cookies);
     assertThat(cookies)
         .anySatisfy(
             cookie -> {
@@ -137,5 +144,17 @@ class AuthControllerCookieTests {
               assertThat(cookie).contains("HttpOnly");
               assertThat(cookie).contains("SameSite=Lax");
             });
+  }
+
+  private void assertMockAccessToken(List<String> cookies) {
+    String accessToken =
+        cookies.stream()
+            .filter(cookie -> cookie.startsWith("access_token="))
+            .map(cookie -> cookie.substring("access_token=".length(), cookie.indexOf(';')))
+            .findFirst()
+            .orElseThrow();
+
+    assertThat(jwtProvider.validateToken(accessToken)).isTrue();
+    assertThat(jwtProvider.getSubject(accessToken)).isEqualTo(MOCK_USER_ID);
   }
 }
