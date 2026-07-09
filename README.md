@@ -196,21 +196,31 @@ http://localhost:8080/v3/api-docs
 | --- | --- | --- |
 | POST | `/auth/register` | Mock / DB implemented |
 | POST | `/auth/login` | Mock / DB implemented |
-| POST | `/auth/refresh` | Mock |
-| POST | `/auth/logout` | Mock |
+| POST | `/auth/refresh` | Mock / DB implemented |
+| POST | `/auth/logout` | Mock / DB implemented |
 
 ### User
 
 | Method | Path | Status |
 | --- | --- | --- |
-| GET | `/users/me` | Contract only |
+| GET | `/users/me` | Mock implemented |
+| PATCH | `/users/me/password` | Mock / DB implemented |
 
 ## Mock API
+
+`mock` profile에서는 DB 연결 없이 인증 API 흐름을 확인할 수 있습니다.
+로그인과 토큰 갱신은 고정된 Mock 사용자 ID로 서명된 Access Token Cookie를 발급합니다.
+
+```txt
+Mock user id: 550e8400-e29b-41d4-a716-446655440000
+Mock user email: user@example.com
+Mock user nickname: orbone-user
+```
 
 ### Login
 
 ```bash
-curl -i -X POST http://localhost:8080/auth/login \
+curl -i -c cookies.txt -X POST http://localhost:8080/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com","password":"password"}'
 ```
@@ -222,6 +232,9 @@ curl -i -X POST http://localhost:8080/auth/login \
   "message": "Login successful"
 }
 ```
+
+로그인 성공 시 `access_token`, `refresh_token` Cookie가 발급됩니다.
+Mock login은 요청 형식 검증만 수행하며 실제 계정 비밀번호 검증은 하지 않습니다.
 
 ### Register
 
@@ -238,6 +251,74 @@ curl -i -X POST http://localhost:8080/auth/register \
   "message": "Registration successful"
 }
 ```
+
+### Refresh
+
+```bash
+curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:8080/auth/refresh
+```
+
+응답 예시:
+
+```json
+{
+  "message": "Token refreshed"
+}
+```
+
+Mock refresh는 새 `access_token`, `refresh_token` Cookie를 다시 발급합니다.
+
+### Logout
+
+```bash
+curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:8080/auth/logout
+```
+
+응답 예시:
+
+```json
+{
+  "message": "Logout successful"
+}
+```
+
+### Get current user
+
+```bash
+curl -i -b cookies.txt -X GET http://localhost:8080/users/me
+```
+
+응답 예시:
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "email": "user@example.com",
+  "nickname": "orbone-user"
+}
+```
+
+`/users/me`는 유효한 `access_token` Cookie가 필요합니다.
+인증 Cookie가 없거나 유효하지 않으면 `UNAUTHENTICATED` 응답을 반환합니다.
+
+### Change password
+
+```bash
+curl -i -b cookies.txt -X PATCH http://localhost:8080/users/me/password \
+  -H "Content-Type: application/json" \
+  -d '{"currentPassword":"password","newPassword":"newPassword123!"}'
+```
+
+응답 예시:
+
+```json
+{
+  "message": "Password changed successfully"
+}
+```
+
+Mock password change는 요청 형식과 인증 Cookie만 검증하며 실제 비밀번호 변경은 수행하지 않습니다.
+공통 인증 오류 코드는 [docs/error-codes.md](docs/error-codes.md)를 참고합니다.
 
 ## Database / Migration
 
