@@ -3,6 +3,7 @@ package com.orbone.server.user.controller;
 import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.service.PasswordChangeService;
+import com.orbone.server.common.security.RequireActiveUser;
 import com.orbone.server.user.dto.PasswordChangeRequest;
 import com.orbone.server.user.dto.UserMeResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -70,6 +71,7 @@ public class UserController {
         description = "인증 실패 또는 현재 비밀번호 불일치",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
+  @RequireActiveUser
   @PatchMapping("/me/password")
   public ResponseEntity<MessageResponse> changePassword(
       @AuthenticationPrincipal String userId, @Valid @RequestBody PasswordChangeRequest request) {
