@@ -1,5 +1,6 @@
 package com.orbone.server.group.controller;
 
+
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -20,7 +22,6 @@ import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.service.GroupService;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -49,15 +50,14 @@ public class GroupController {
     /**
      * 그룹을 생성한다. 생성한 사용자는 자동으로 해당 그룹의 OWNER가 된다고 가정한다.
      *
-     * 주의: 아직 인증(Cookie) 연동 전이라 요청 body에 ownerId를 직접 받는 임시 방식이다.
-     * 추후 access_token Cookie에서 로그인 유저 정보를 꺼내 owner로 지정하도록 바뀔 예정이다.
-     *
      * @param request 그룹 생성 요청 (이름, 소유자 id)
      * @return 생성된 그룹 정보
      */
     @Operation(summary = "그룹 생성", description = "새 그룹을 생성하고 생성자를 OWNER로 지정한다. (현재 mock 응답, 명세서에 없어 임의로 계약 정의)")
     @PostMapping
     public ResponseEntity<GroupCreateResponse> createGroup(@Valid @RequestBody GroupCreateRequest request) {
+    	//@Valid 
+        
         GroupCreateResponse response = groupService.createGroup(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
