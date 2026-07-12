@@ -7,28 +7,28 @@ import jakarta.validation.constraints.NotBlank;
 @Schema(description = "로그인 요청")
 public class LoginRequest {
 
-    @NotBlank
-    @Email
-    @Schema(description = "로그인 식별자로 사용하는 이메일", example = "user@example.com")
-    private String email;
+  @NotBlank
+  @Email
+  @Schema(description = "로그인 식별자로 사용하는 이메일", example = "user@example.com")
+  private String email;
 
-    @NotBlank
-    @Schema(description = "비밀번호", example = "password123!")
-    private String password;
+  @NotBlank
+  @Schema(description = "비밀번호", example = "password123!")
+  private String password;
 
-    public String getEmail() {
-        return email;
-    }
+  public String getEmail() {
+    return email;
+  }
 
-    public void setEmail(String email) {
-        this.email = email;
-    }
+  public void setEmail(String email) {
+    this.email = email;
+  }
 
-    public String getPassword() {
-        return password;
-    }
+  public String getPassword() {
+    return password;
+  }
 
-    public void setPassword(String password) {
-        this.password = password;
-    }
+  public void setPassword(String password) {
+    this.password = password;
+  }
 }
