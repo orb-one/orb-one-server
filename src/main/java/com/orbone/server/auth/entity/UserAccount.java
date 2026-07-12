@@ -1,89 +1,84 @@
 package com.orbone.server.auth.entity;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "`user`")
 public class UserAccount {
 
-    @Id
-    @Column(length = 36, nullable = false, columnDefinition = "CHAR(36)")
-    private String id;
+  @Id
+  @Column(length = 36, nullable = false, columnDefinition = "CHAR(36)")
+  private String id;
 
-    @Column(length = 255, nullable = false, unique = true)
-    private String username;
+  @Column(length = 255, nullable = false, unique = true)
+  private String username;
 
-    @Column(length = 50)
-    private String nickname;
+  @Column(length = 50)
+  private String nickname;
 
-    @Column(name = "hashed_passphrase", length = 100, nullable = false)
-    private String hashedPassphrase;
+  @Column(name = "hashed_passphrase", length = 100, nullable = false)
+  private String hashedPassphrase;
 
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
+  @Column(name = "created_at", nullable = false)
+  private LocalDateTime createdAt;
 
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
+  @Column(name = "updated_at", nullable = false)
+  private LocalDateTime updatedAt;
 
-    protected UserAccount() {
-    }
+  protected UserAccount() {}
 
-    public static UserAccount create(
-            String username,
-            String nickname,
-            String hashedPassphrase) {
-        LocalDateTime now = LocalDateTime.now();
-        return new UserAccount(
-                UUID.randomUUID().toString(),
-                username,
-                nickname,
-                hashedPassphrase,
-                now,
-                now);
-    }
+  public static UserAccount create(String username, String nickname, String hashedPassphrase) {
+    LocalDateTime now = LocalDateTime.now();
+    return new UserAccount(
+        UUID.randomUUID().toString(), username, nickname, hashedPassphrase, now, now);
+  }
 
-    public UserAccount(
-            String id,
-            String username,
-            String nickname,
-            String hashedPassphrase,
-            LocalDateTime createdAt,
-            LocalDateTime updatedAt) {
-        this.id = id;
-        this.username = username;
-        this.nickname = nickname;
-        this.hashedPassphrase = hashedPassphrase;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
-    }
+  public UserAccount(
+      String id,
+      String username,
+      String nickname,
+      String hashedPassphrase,
+      LocalDateTime createdAt,
+      LocalDateTime updatedAt) {
+    this.id = id;
+    this.username = username;
+    this.nickname = nickname;
+    this.hashedPassphrase = hashedPassphrase;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
 
-    public String getId() {
-        return id;
-    }
+  public String getId() {
+    return id;
+  }
 
-    public String getUsername() {
-        return username;
-    }
+  public String getUsername() {
+    return username;
+  }
 
-    public String getNickname() {
-        return nickname;
-    }
+  public String getNickname() {
+    return nickname;
+  }
 
-    public String getHashedPassphrase() {
-        return hashedPassphrase;
-    }
+  public String getHashedPassphrase() {
+    return hashedPassphrase;
+  }
 
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
+  public void changePassphrase(String hashedPassphrase, LocalDateTime updatedAt) {
+    this.hashedPassphrase = hashedPassphrase;
+    this.updatedAt = updatedAt;
+  }
 
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
+  public LocalDateTime getCreatedAt() {
+    return createdAt;
+  }
+
+  public LocalDateTime getUpdatedAt() {
+    return updatedAt;
+  }
 }

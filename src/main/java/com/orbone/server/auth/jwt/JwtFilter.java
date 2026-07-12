@@ -1,59 +1,46 @@
 package com.orbone.server.auth.jwt;
 
-import java.io.IOException;
-
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
+import com.orbone.server.auth.cookie.AuthCookieService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import org.springframework.web.filter.OncePerRequestFilter;
 
-/*
- * 헤더를 읽어서
-	토큰 존재 여부 확인
-	토큰 검증
-	사용자 정보 추출
-	Spring Security에 로그인 상태 등록
-	을 하기위해
- */
 @Component
 public class JwtFilter extends OncePerRequestFilter {
-	
-	private final JwtProvider jwtProvider;
-	
-	public JwtFilter(JwtProvider jwtProvider) {
-		this.jwtProvider = jwtProvider;
-	}
-	
-    @Override
-    protected void doFilterInternal(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            FilterChain filterChain)
-            throws ServletException, IOException {
-    	
-    	
-    	String authorization =
-                request.getHeader("Authorization");
-    	
-    	if (authorization != null
-    	        && authorization.startsWith("Bearer ")) {
 
-    	    String token = authorization.substring(7);
-    	    
-    	    if (jwtProvider.validateToken(token)) {
-    	    	System.out.println("JwtFilter 실행");
-    	    	
-    	    	String subject = jwtProvider.getSubject(token);
+  private final JwtProvider jwtProvider;
+  private final AuthCookieService authCookieService;
 
-    	    	System.out.println(subject);
-    	    }
+  public JwtFilter(JwtProvider jwtProvider, AuthCookieService authCookieService) {
+    this.jwtProvider = jwtProvider;
+    this.authCookieService = authCookieService;
+  }
 
-    	}
+  @Override
+  protected void doFilterInternal(
+      HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+      throws ServletException, IOException {
 
-        filterChain.doFilter(request, response);
+    String token = authCookieService.getAccessToken(request);
+    if (StringUtils.hasText(token)
+        && jwtProvider.validateToken(token)
+        && SecurityContextHolder.getContext().getAuthentication() == null) {
+      String userId = jwtProvider.getSubject(token);
+      UsernamePasswordAuthenticationToken authentication =
+          new UsernamePasswordAuthenticationToken(userId, null, List.of());
+      authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+      SecurityContextHolder.getContext().setAuthentication(authentication);
     }
-    
+
+    filterChain.doFilter(request, response);
+  }
 }

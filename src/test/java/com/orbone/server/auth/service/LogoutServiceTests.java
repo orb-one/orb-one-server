@@ -8,29 +8,27 @@ import org.junit.jupiter.api.Test;
 
 class LogoutServiceTests {
 
-    private final RefreshTokenService refreshTokenService =
-            mock(RefreshTokenService.class);
-    private final LogoutService logoutService =
-            new LogoutService(refreshTokenService);
+  private final RefreshTokenService refreshTokenService = mock(RefreshTokenService.class);
+  private final LogoutService logoutService = new LogoutService(refreshTokenService);
 
-    @Test
-    void logoutRevokesRefreshTokenWhenTokenExists() {
-        logoutService.logout("current-refresh-token");
+  @Test
+  void logoutRevokesRefreshTokenWhenTokenExists() {
+    logoutService.logout("current-refresh-token");
 
-        verify(refreshTokenService).revokeIfPresent("current-refresh-token");
-    }
+    verify(refreshTokenService).revokeIfPresent("current-refresh-token");
+  }
 
-    @Test
-    void logoutDoesNothingWhenRefreshTokenIsBlank() {
-        logoutService.logout("");
+  @Test
+  void logoutDoesNothingWhenRefreshTokenIsBlank() {
+    logoutService.logout("");
 
-        verifyNoInteractions(refreshTokenService);
-    }
+    verifyNoInteractions(refreshTokenService);
+  }
 
-    @Test
-    void logoutDoesNothingWhenRefreshTokenIsMissing() {
-        logoutService.logout(null);
+  @Test
+  void logoutDoesNothingWhenRefreshTokenIsMissing() {
+    logoutService.logout(null);
 
-        verifyNoInteractions(refreshTokenService);
-    }
+    verifyNoInteractions(refreshTokenService);
+  }
 }

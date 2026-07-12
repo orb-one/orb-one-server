@@ -27,6 +27,10 @@
 	</scm>
 	<properties>
 		<java.version>17</java.version>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+		<spotless.version>2.43.0</spotless.version>
+		<google-java-format.version>1.22.0</google-java-format.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -110,6 +114,64 @@
 						</exclude>
 					</excludes>
 				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>com.diffplug.spotless</groupId>
+				<artifactId>spotless-maven-plugin</artifactId>
+				<version>${spotless.version}</version>
+				<configuration>
+					<encoding>${project.build.sourceEncoding}</encoding>
+					<lineEndings>UNIX</lineEndings>
+					<formats>
+						<format>
+							<includes>
+								<include>*.md</include>
+								<include>*.xml</include>
+								<include>*.yml</include>
+								<include>*.yaml</include>
+								<include>*.sql</include>
+								<include>*.properties</include>
+								<include>*.example</include>
+								<include>Dockerfile</include>
+								<include>.editorconfig</include>
+								<include>.gitattributes</include>
+								<include>.gitignore</include>
+								<include>.dockerignore</include>
+								<include>.github/**/*.yml</include>
+								<include>.github/**/*.yaml</include>
+								<include>src/**/*.properties</include>
+								<include>src/**/*.xml</include>
+								<include>src/**/*.yml</include>
+								<include>src/**/*.yaml</include>
+								<include>src/**/*.sql</include>
+							</includes>
+							<excludes>
+								<exclude>src/main/resources/db/migration/V1__create_auth_tables.sql</exclude>
+							</excludes>
+							<trimTrailingWhitespace />
+							<endWithNewline />
+						</format>
+					</formats>
+					<java>
+						<removeUnusedImports />
+						<googleJavaFormat>
+							<version>${google-java-format.version}</version>
+							<style>GOOGLE</style>
+							<reflowLongStrings>false</reflowLongStrings>
+							<formatJavadoc>false</formatJavadoc>
+						</googleJavaFormat>
+						<trimTrailingWhitespace />
+						<endWithNewline />
+					</java>
+				</configuration>
+				<executions>
+					<execution>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<phase>verify</phase>
+					</execution>
+				</executions>
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>

@@ -38,6 +38,8 @@ Windows PowerShell 또는 CMD에서는 다음 명령을 사용할 수 있습니�
 ```bash
 ./mvnw spring-boot:run   # Spring Boot dev server 실행
 ./mvnw test              # test 실행
+./mvnw spotless:check    # code format / source encoding 검증
+./mvnw spotless:apply    # code format 자동 적용
 ./mvnw clean package     # test 후 jar build
 ./mvnw clean             # build output 삭제
 ```
@@ -47,6 +49,7 @@ Windows에서는 `./mvnw` 대신 `.\mvnw.cmd`를 사용합니다.
 PR 전에는 최소한 아래 명령이 통과해야 합니다.
 
 ```bash
+./mvnw spotless:check
 ./mvnw test
 ```
 
@@ -193,21 +196,31 @@ http://localhost:8080/v3/api-docs
 | --- | --- | --- |
 | POST | `/auth/register` | Mock / DB implemented |
 | POST | `/auth/login` | Mock / DB implemented |
-| POST | `/auth/refresh` | Mock |
-| POST | `/auth/logout` | Mock |
+| POST | `/auth/refresh` | Mock / DB implemented |
+| POST | `/auth/logout` | Mock / DB implemented |
 
 ### User
 
 | Method | Path | Status |
 | --- | --- | --- |
-| GET | `/users/me` | Contract only |
+| GET | `/users/me` | Mock implemented |
+| PATCH | `/users/me/password` | Mock / DB implemented |
 
 ## Mock API
+
+`mock` profile에서는 DB 연결 없이 인증 API 흐름을 확인할 수 있습니다.
+로그인과 토큰 갱신은 고정된 Mock 사용자 ID로 서명된 Access Token Cookie를 발급합니다.
+
+```txt
+Mock user id: 550e8400-e29b-41d4-a716-446655440000
+Mock user email: user@example.com
+Mock user nickname: orbone-user
+```
 
 ### Login
 
 ```bash
-curl -i -X POST http://localhost:8080/auth/login \
+curl -i -c cookies.txt -X POST http://localhost:8080/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com","password":"password"}'
 ```
@@ -219,6 +232,9 @@ curl -i -X POST http://localhost:8080/auth/login \
   "message": "Login successful"
 }
 ```
+
+로그인 성공 시 `access_token`, `refresh_token` Cookie가 발급됩니다.
+Mock login은 요청 형식 검증만 수행하며 실제 계정 비밀번호 검증은 하지 않습니다.
 
 ### Register
 
@@ -235,6 +251,74 @@ curl -i -X POST http://localhost:8080/auth/register \
   "message": "Registration successful"
 }
 ```
+
+### Refresh
+
+```bash
+curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:8080/auth/refresh
+```
+
+응답 예시:
+
+```json
+{
+  "message": "Token refreshed"
+}
+```
+
+Mock refresh는 새 `access_token`, `refresh_token` Cookie를 다시 발급합니다.
+
+### Logout
+
+```bash
+curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:8080/auth/logout
+```
+
+응답 예시:
+
+```json
+{
+  "message": "Logout successful"
+}
+```
+
+### Get current user
+
+```bash
+curl -i -b cookies.txt -X GET http://localhost:8080/users/me
+```
+
+응답 예시:
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "email": "user@example.com",
+  "nickname": "orbone-user"
+}
+```
+
+`/users/me`는 유효한 `access_token` Cookie가 필요합니다.
+인증 Cookie가 없거나 유효하지 않으면 `UNAUTHENTICATED` 응답을 반환합니다.
+
+### Change password
+
+```bash
+curl -i -b cookies.txt -X PATCH http://localhost:8080/users/me/password \
+  -H "Content-Type: application/json" \
+  -d '{"currentPassword":"password","newPassword":"newPassword123!"}'
+```
+
+응답 예시:
+
+```json
+{
+  "message": "Password changed successfully"
+}
+```
+
+Mock password change는 요청 형식과 인증 Cookie만 검증하며 실제 비밀번호 변경은 수행하지 않습니다.
+공통 인증 오류 코드는 [docs/error-codes.md](docs/error-codes.md)를 참고합니다.
 
 ## Database / Migration
 
@@ -266,3 +350,20 @@ src/main/resources/db/migration/V1__create_auth_tables.sql
 ```
 
 API 변경 시 controller/service test 추가를 고려합니다.
+
+## Formatting
+
+Java 코드 포맷과 소스 파일 기본 규칙은 Spotless와 `.editorconfig`로 관리합니다.
+
+```bash
+./mvnw spotless:check
+```
+
+포맷 위반은 다음 명령으로 자동 수정합니다.
+
+```bash
+./mvnw spotless:apply
+```
+
+기본 소스 파일 규칙은 UTF-8, LF, final newline, trailing whitespace 제거입니다.
+SQL 파일도 동일한 기본 규칙을 적용하되, 이미 적용된 Flyway migration SQL은 checksum 보호를 위해 포맷 대상에서 제외합니다.
