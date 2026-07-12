@@ -1,0 +1,109 @@
+package com.orbone.server.group.service;
+
+import com.orbone.server.group.GroupRole;
+import com.orbone.server.group.dto.GroupCreateRequest;
+import com.orbone.server.group.dto.GroupCreateResponse;
+import com.orbone.server.group.dto.GroupHomeResponse;
+import com.orbone.server.group.dto.GroupJoinResponse;
+import com.orbone.server.group.dto.GroupLeaveResponse;
+import com.orbone.server.group.dto.GroupMemberResponse;
+import com.orbone.server.group.entity.Group;
+import com.orbone.server.group.entity.GroupMember;
+import com.orbone.server.group.repository.GroupMemberRepository;
+import com.orbone.server.group.repository.GroupRepository;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * db profile에서 사용하는 Group 서비스의 실제 구현체.
+ * user_group / user_group_member 테이블을 직접 조회/저장한다.
+ *
+ * GroupMockService와 동일하게 GroupService 인터페이스를 구현하므로,
+ * 컨트롤러는 어떤 구현체가 주입되는지 전혀 모른 채로 동작한다.
+ * mock <-> db 전환은 실행 시 --spring.profiles.active 값만 바꾸면 된다.
+ */
+@Service
+@Profile("db")
+public class GroupDbService implements GroupService {
+
+    private final GroupRepository groupRepository;
+    private final GroupMemberRepository groupMemberRepository;
+
+    public GroupDbService(GroupRepository groupRepository, GroupMemberRepository groupMemberRepository) {
+        this.groupRepository = groupRepository;
+        this.groupMemberRepository = groupMemberRepository;
+    }
+
+    @Override
+    @Transactional
+    public GroupCreateResponse createGroup(GroupCreateRequest request) {
+        // 1. user_group에 그룹 생성
+        Group group = new Group(request.name(), request.ownerId());
+        groupRepository.save(group);
+
+        // 2. 생성자를 user_group_member에 role=OWNER(2)로 함께 추가한다.
+        GroupMember ownerMember = new GroupMember(group.getId(), request.ownerId(), GroupRole.OWNER);
+        groupMemberRepository.save(ownerMember);
+
+        return new GroupCreateResponse(group.getId(), group.getName(), group.getOwnerId(), group.getCreatedAt());
+    }
+
+    @Override
+    public GroupHomeResponse getGroupHome(UUID groupId) {
+        Group group = groupRepository.findById(groupId)
+                // TODO: 팀 공통 에러 처리 컨벤션(ErrorCode.GROUP_NOT_FOUND 등)이 정해지면 이 부분을 그걸로 교체할 것.
+                .orElseThrow(() -> new IllegalArgumentException("그룹을 찾을 수 없습니다. groupId=" + groupId));
+
+        List<GroupMember> members = groupMemberRepository.findAllByGroupId(groupId);
+
+        List<GroupMemberResponse> memberResponses = members.stream()
+                .map(member -> new GroupMemberResponse(
+                        member.getUserId(),
+                        // TODO: 닉네임은 auth/user 도메인의 User 정보를 조회해서 채워야 한다.
+                        //       현재는 User 조회 연동 전이라 userId를 임시 표시값으로 사용한다.
+                        member.getUserId().toString(),
+                        member.getRole()
+                ))
+                .toList();
+
+        return new GroupHomeResponse(group.getId(), group.getName(), memberResponses);
+    }
+
+    @Override
+    @Transactional
+    public GroupJoinResponse joinGroup(UUID groupId, UUID userId) {
+        // 그룹이 실제로 존재하는지 먼저 확인한다.
+        groupRepository.findById(groupId)
+                // TODO: ErrorCode.GROUP_NOT_FOUND로 교체
+                .orElseThrow(() -> new IllegalArgumentException("그룹을 찾을 수 없습니다. groupId=" + groupId));
+
+        // 이미 가입된 사용자인지 확인한다 (user_group_member의 group_id+user_id UNIQUE 제약과 대응).
+        if (groupMemberRepository.existsByGroupIdAndUserId(groupId, userId)) {
+            // TODO: ErrorCode.GROUP_ALREADY_JOINED (409 Conflict)로 교체
+            throw new IllegalStateException("이미 가입된 그룹입니다. groupId=" + groupId + ", userId=" + userId);
+        }
+
+        GroupMember member = new GroupMember(groupId, userId, GroupRole.MEMBER);
+        groupMemberRepository.save(member);
+
+        return new GroupJoinResponse(groupId, userId, GroupRole.MEMBER, "그룹 가입이 완료되었습니다.");
+    }
+
+    @Override
+    @Transactional
+    public GroupLeaveResponse leaveGroup(UUID groupId, UUID userId) {
+        GroupMember member = groupMemberRepository.findByGroupIdAndUserId(groupId, userId)
+                // TODO: ErrorCode.GROUP_MEMBER_NOT_FOUND로 교체
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "그룹 멤버를 찾을 수 없습니다. groupId=" + groupId + ", userId=" + userId));
+
+        // TODO: OWNER가 탈퇴하는 경우의 정책(소유권 위임, 그룹 삭제 등)은 아직 정해지지 않아 처리하지 않았다.
+        groupMemberRepository.delete(member);
+
+        return new GroupLeaveResponse(groupId, userId, "그룹에서 탈퇴했습니다.");
+    }
+}
