@@ -5,11 +5,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-
 import java.time.LocalDateTime;
 import java.util.UUID;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 /**
  * 그룹 엔티티. 컬럼정의서 기준 {@code user_group} 테이블과 매핑된다.
@@ -24,58 +23,58 @@ import java.util.UUID;
 @Table(name = "user_group")
 public class Group {
 
-    @Id
-    @Column(name = "id", columnDefinition = "CHAR(36)")
-    private UUID id;
+  @Id
+  @Column(name = "id", columnDefinition = "CHAR(36)")
+  private UUID id;
 
-    @Column(name = "name", nullable = false, length = 100)
-    private String name;
+  @Column(name = "name", nullable = false, length = 100)
+  private String name;
 
-    /** 그룹 소유자의 user id. User 엔티티는 auth 도메인 소유라 id(UUID)만 보관한다. */
-    @Column(name = "owner_id", nullable = false, columnDefinition = "CHAR(36)")
-    private UUID ownerId;
+  /** 그룹 소유자의 user id. User 엔티티는 auth 도메인 소유라 id(UUID)만 보관한다. */
+  @Column(name = "owner_id", nullable = false, columnDefinition = "CHAR(36)")
+  private UUID ownerId;
 
-    @CreationTimestamp
-    @Column(name = "created_at", updatable = false)
-    private LocalDateTime createdAt;
+  @CreationTimestamp
+  @Column(name = "created_at", updatable = false)
+  private LocalDateTime createdAt;
 
-    @UpdateTimestamp
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+  @UpdateTimestamp
+  @Column(name = "updated_at")
+  private LocalDateTime updatedAt;
 
-    protected Group() {
-        // JPA 기본 생성자
+  protected Group() {
+    // JPA 기본 생성자
+  }
+
+  public Group(String name, UUID ownerId) {
+    this.name = name;
+    this.ownerId = ownerId;
+  }
+
+  @PrePersist
+  private void assignIdIfAbsent() {
+    if (this.id == null) {
+      this.id = UUID.randomUUID();
     }
+  }
 
-    public Group(String name, UUID ownerId) {
-        this.name = name;
-        this.ownerId = ownerId;
-    }
+  public UUID getId() {
+    return id;
+  }
 
-    @PrePersist
-    private void assignIdIfAbsent() {
-        if (this.id == null) {
-            this.id = UUID.randomUUID();
-        }
-    }
+  public String getName() {
+    return name;
+  }
 
-    public UUID getId() {
-        return id;
-    }
+  public UUID getOwnerId() {
+    return ownerId;
+  }
 
-    public String getName() {
-        return name;
-    }
+  public LocalDateTime getCreatedAt() {
+    return createdAt;
+  }
 
-    public UUID getOwnerId() {
-        return ownerId;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
+  public LocalDateTime getUpdatedAt() {
+    return updatedAt;
+  }
 }

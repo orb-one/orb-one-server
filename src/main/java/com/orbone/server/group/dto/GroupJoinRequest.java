@@ -2,7 +2,6 @@ package com.orbone.server.group.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
-
 import java.util.UUID;
 
 /**
@@ -15,10 +14,8 @@ import java.util.UUID;
  */
 @Schema(description = "그룹 가입 요청 (임시: userId를 직접 전달, 추후 Cookie 인증으로 대체 예정)")
 public record GroupJoinRequest(
-
-        @NotNull(message = "userId는 필수입니다.")
-        @Schema(description = "가입할 사용자 ID (UUID). 추후 인증 붙으면 제거될 임시 필드.",
-                example = "e2a1a2e0-9c1a-4b1e-9a3b-2f6a1c9d5e11")
-        UUID userId
-) {
-}
+    @NotNull(message = "userId는 필수입니다.")
+        @Schema(
+            description = "가입할 사용자 ID (UUID). 추후 인증 붙으면 제거될 임시 필드.",
+            example = "e2a1a2e0-9c1a-4b1e-9a3b-2f6a1c9d5e11")
+        UUID userId) {}
