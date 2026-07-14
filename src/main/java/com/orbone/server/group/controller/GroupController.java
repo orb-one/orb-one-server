@@ -1,17 +1,7 @@
 package com.orbone.server.group.controller;
 
-import com.orbone.server.group.dto.GroupCreateRequest;
-import com.orbone.server.group.dto.GroupCreateResponse;
-import com.orbone.server.group.dto.GroupHomeResponse;
-import com.orbone.server.group.dto.GroupJoinRequest;
-import com.orbone.server.group.dto.GroupJoinResponse;
-import com.orbone.server.group.dto.GroupLeaveResponse;
-import com.orbone.server.group.service.GroupService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,6 +11,18 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.orbone.server.group.dto.GroupCreateRequest;
+import com.orbone.server.group.dto.GroupCreateResponse;
+import com.orbone.server.group.dto.GroupHomeResponse;
+import com.orbone.server.group.dto.GroupJoinRequest;
+import com.orbone.server.group.dto.GroupJoinResponse;
+import com.orbone.server.group.dto.GroupLeaveResponse;
+import com.orbone.server.group.service.GroupService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 
 /**
  * 그룹 컨트롤러.
@@ -33,7 +35,6 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/groups")
-@RequiredArgsConstructor
 @Tag(name = "Group", description = "그룹 관련 API")
 public class GroupController {
 
