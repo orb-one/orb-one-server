@@ -4,7 +4,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-
 import java.util.UUID;
 
 /**
@@ -18,15 +17,12 @@ import java.util.UUID;
  */
 @Schema(description = "그룹 생성 요청 (임시: ownerId를 직접 전달, 추후 Cookie 인증으로 대체 예정)")
 public record GroupCreateRequest(
-
-        @NotBlank(message = "그룹 이름은 필수입니다.")
+    @NotBlank(message = "그룹 이름은 필수입니다.")
         @Size(max = 100, message = "그룹 이름은 100자를 넘을 수 없습니다.")
         @Schema(description = "그룹 이름", example = "알고리즘 스터디 1반")
         String name,
-
-        @NotNull(message = "ownerId는 필수입니다.")
-        @Schema(description = "그룹을 생성하는(소유자가 될) 사용자 ID. 추후 인증 붙으면 제거될 임시 필드.",
-                example = "3f2504e0-4f89-11d3-9a0c-0305e82c3301")
-        UUID ownerId
-) {
-}
+    @NotNull(message = "ownerId는 필수입니다.")
+        @Schema(
+            description = "그룹을 생성하는(소유자가 될) 사용자 ID. 추후 인증 붙으면 제거될 임시 필드.",
+            example = "3f2504e0-4f89-11d3-9a0c-0305e82c3301")
+        UUID ownerId) {}

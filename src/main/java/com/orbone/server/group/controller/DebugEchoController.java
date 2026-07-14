@@ -20,11 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class DebugEchoController {
 
-    @PostMapping("/debug/echo")
-    public String echo(@RequestBody String rawBody) {
-        System.out.println("========== [DEBUG] 받은 원본 body ==========");
-        System.out.println(rawBody);
-        System.out.println("=============================================");
-        return "받은 body 길이: " + rawBody.length() + " / 내용: " + rawBody;
-    }
+  @PostMapping("/debug/echo")
+  public String echo(@RequestBody String rawBody) {
+    System.out.println("========== [DEBUG] 받은 원본 body ==========");
+    System.out.println(rawBody);
+    System.out.println("=============================================");
+    return "받은 body 길이: " + rawBody.length() + " / 내용: " + rawBody;
+  }
 }

@@ -13,13 +13,13 @@ import jakarta.persistence.Converter;
 @Converter(autoApply = true)
 public class GroupRoleConverter implements AttributeConverter<GroupRole, Integer> {
 
-    @Override
-    public Integer convertToDatabaseColumn(GroupRole attribute) {
-        return attribute == null ? null : attribute.getCode();
-    }
+  @Override
+  public Integer convertToDatabaseColumn(GroupRole attribute) {
+    return attribute == null ? null : attribute.getCode();
+  }
 
-    @Override
-    public GroupRole convertToEntityAttribute(Integer dbData) {
-        return dbData == null ? null : GroupRole.fromCode(dbData);
-    }
+  @Override
+  public GroupRole convertToEntityAttribute(Integer dbData) {
+    return dbData == null ? null : GroupRole.fromCode(dbData);
+  }
 }
