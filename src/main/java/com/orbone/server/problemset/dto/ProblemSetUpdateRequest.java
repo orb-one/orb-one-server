@@ -16,8 +16,8 @@ import java.util.UUID;
  * 이름과 문제 목록을 통째로 교체하는 방식(전체 교체)으로 설계했다.
  * (부분 수정이 아니라, 요청에 담긴 값으로 완전히 덮어쓴다.)
  *
- * requesterId는 생성자 확인을 위한 임시 필드이며, db profile에서는 문제집의 created_by와 다르면 수정을 거부한다. 추후 인증
- * principal로 대체할 예정이다.
+ * requesterId는 생성자 확인을 위한 임시 필드이며, db profile에서는 문제집의 created_by와 다르면
+ * 수정을 거부한다. 추후 인증 principal로 대체할 예정이다.
  */
 @Schema(description = "문제집 수정 요청 (이름/문제 목록 전체 교체, requesterId는 임시 필드)")
 public record ProblemSetUpdateRequest(

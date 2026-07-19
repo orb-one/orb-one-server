@@ -9,10 +9,11 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * POST /groups/{groupId}/problem-sets/{problemSetId}/problems (문제집에 문제 추가) 요청 DTO.
+ * POST /groups/{groupId}/problem-sets/{problemSetId}/problems
+ * (문제집에 문제 추가) 요청 DTO.
  *
- * 수정(ProblemSetUpdateRequest)과 다르게 기존 문제 목록은 그대로 두고 요청받은 문제만 추가한다. 요청에 이미 문제집에 포함된 문제
- * id가 있으면 전체 요청을 거부한다.
+ * 수정(ProblemSetUpdateRequest)과 다르게 기존 문제 목록은 그대로 두고 요청받은 문제만 추가한다.
+ * 요청에 이미 문제집에 포함된 문제 id가 있으면 전체 요청을 거부한다.
  *
  * requesterId는 "생성한 사람만 추가 가능"한지 확인하기 위한 임시 필드다 (수정 API와 동일한 정책).
  */

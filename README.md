@@ -215,8 +215,9 @@ http://localhost:8080/v3/api-docs
 | POST | `/groups/{groupId}/members` | Mock / DB implemented |
 | DELETE | `/groups/{groupId}/members/{userId}` | Mock / DB implemented |
 
-그룹 API는 access token Cookie 인증을 요구합니다. 사용자 식별은 아직 인증 principal과 연결되지 않아 요청 body 또는 path의 사용자
-ID를 사용합니다.
+그룹 API는 access token Cookie 인증을 요구합니다.
+사용자 식별은 아직 인증 principal과 연결되지 않아
+요청 body 또는 path의 사용자 ID를 사용합니다.
 
 ### Problem Set
 
@@ -226,8 +227,8 @@ ID를 사용합니다.
 | PUT | `/groups/{groupId}/problem-sets/{problemSetId}` | Mock / DB implemented |
 | POST | `/groups/{groupId}/problem-sets/{problemSetId}/problems` | Mock / DB implemented |
 
-문제집 API는 access token Cookie 인증을 요구합니다. `creatorId`와 `requesterId`는 아직 인증 principal과 연결되지 않은 임시
-요청 필드입니다.
+문제집 API는 access token Cookie 인증을 요구합니다.
+`creatorId`와 `requesterId`는 아직 인증 principal과 연결되지 않은 임시 요청 필드입니다.
 
 ## Mock API
 

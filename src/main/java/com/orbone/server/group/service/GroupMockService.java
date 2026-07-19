@@ -16,7 +16,8 @@ import org.springframework.stereotype.Service;
 /**
  * mock profile에서 사용하는 Group 서비스 구현체.
  *
- * DB를 사용하지 않고 요청 값 또는 고정된 더미 데이터를 응답한다. 실제 저장과 조회는 db profile의 GroupDbService가 처리한다.
+ * DB를 사용하지 않고 요청 값 또는 고정된 더미 데이터를 응답한다.
+ * 실제 저장과 조회는 db profile의 GroupDbService가 처리한다.
  */
 @Service
 @Profile("mock")

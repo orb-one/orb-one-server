@@ -23,13 +23,17 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 문제집(ProblemSet) 도메인 API 컨트롤러.
  *
- * 현재 범위: 생성 / 전체 수정(교체) / 문제 추가. 목록·상세 조회는 필요 없다고 판단해 제외.
+ * <p>현재 범위: 생성 / 전체 수정(교체) / 문제 추가. 목록·상세 조회는 필요 없다고 판단해 제외.
  *
- *  - POST /groups/{groupId}/problem-sets                          : 문제집 생성
- *  - PUT  /groups/{groupId}/problem-sets/{problemSetId}            : 문제집 수정 (이름/문제 목록 전체 교체)
- *  - POST /groups/{groupId}/problem-sets/{problemSetId}/problems   : 기존 문제집에 문제 추가
+ * <ul>
+ *   <li>POST /groups/{groupId}/problem-sets: 문제집 생성
+ *   <li>PUT /groups/{groupId}/problem-sets/{problemSetId}: 문제집 수정
+ *       (이름/문제 목록 전체 교체)
+ *   <li>POST /groups/{groupId}/problem-sets/{problemSetId}/problems:
+ *       기존 문제집에 문제 추가
+ * </ul>
  *
- * 전부 명세서에 없어 임의로 계약을 정해 추가했다.
+ * <p>전부 명세서에 없어 임의로 계약을 정해 추가했다.
  */
 @RestController
 @RequestMapping("/groups/{groupId}/problem-sets")
