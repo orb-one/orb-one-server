@@ -24,8 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 그룹 컨트롤러.
  *
- * <p>그룹 생성, 홈 조회, 가입 및 탈퇴 API를 제공한다. SecurityConfig에 따라 모든 API는 유효한 access_token Cookie가
- * 필요하다. 다만 사용자 식별 정보는 아직 인증 principal과 연결되지 않아 요청 body 또는 path에서 직접 받는다.
+ * <p>그룹 생성, 홈 조회, 가입 및 탈퇴 API를 제공한다. SecurityConfig에 따라 모든 API는 유효한 access_token Cookie가 필요하다.
+ * 다만 사용자 식별 정보는 아직 인증 principal과 연결되지 않아 요청 body 또는 path에서 직접 받는다.
  */
 @RestController
 @RequestMapping("/groups")
@@ -74,8 +74,7 @@ public class GroupController {
   /**
    * 그룹에 가입한다
    *
-   * access_token Cookie 인증은 적용되어 있지만, 사용자 식별은 아직 인증 principal과 연결되지 않아 요청 body에서 userId를 직접
-   * 받는다.
+   * access_token Cookie 인증은 적용되어 있지만, 사용자 식별은 아직 인증 principal과 연결되지 않아 요청 body에서 userId를 직접 받는다.
    *
    * @param groupId 가입할 그룹의 ID
    * @param request 가입 요청 (임시: userId 포함)
