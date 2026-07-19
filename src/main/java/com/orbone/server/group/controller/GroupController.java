@@ -24,11 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 그룹 컨트롤러.
  *
- *  - GET /groups/{groupId} : 그룹 홈 정보 조회
- *
- * 그룹 생성/가입/멤버 관리 등은 아직 미정
- * 인증(access_token Cookie 검증)은 Security 설정이 붙기 전까지는 별도 처리 없이 열어둔 상태이며,
- * 추후 SecurityConfig에서 인증 필터가 적용되면 이 컨트롤러는 로그인한 사용자만 접근 가능해진다.
+ * <p>그룹 생성, 홈 조회, 가입 및 탈퇴 API를 제공한다. SecurityConfig에 따라 모든 API는 유효한 access_token Cookie가
+ * 필요하다. 다만 사용자 식별 정보는 아직 인증 principal과 연결되지 않아 요청 body 또는 path에서 직접 받는다.
  */
 @RestController
 @RequestMapping("/groups")
@@ -49,7 +46,8 @@ public class GroupController {
    */
   @Operation(
       summary = "그룹 생성",
-      description = "새 그룹을 생성하고 생성자를 OWNER로 지정한다. (현재 mock 응답, 명세서에 없어 임의로 계약 정의)")
+      description =
+          "새 그룹을 생성하고 요청한 ownerId를 OWNER로 지정한다. db profile에서는 DB에 저장하고, mock profile에서는 요청 값을 바탕으로 응답한다.")
   @PostMapping
   public ResponseEntity<GroupCreateResponse> createGroup(
       @Valid @RequestBody GroupCreateRequest request) {
@@ -61,12 +59,12 @@ public class GroupController {
 
   /**
    * 그룹 홈 정보(그룹 이름, 멤버 목록)를 조회한다.
-   * DB 미연결 상태(mock profile)에서는 groupId 값과 무관하게 고정된 더미 데이터를 반환한다.
+   * db profile에서는 DB를 조회하고, mock profile에서는 요청한 groupId와 고정된 더미 데이터를 반환한다.
    *
    * @param groupId 조회할 그룹의 ID (UUID)
    * @return 그룹 홈 정보
    */
-  @Operation(summary = "그룹 홈 정보 조회", description = "그룹 기본 정보와 멤버 목록을 조회한다. (현재 mock 응답)")
+  @Operation(summary = "그룹 홈 정보 조회", description = "그룹 기본 정보와 멤버 목록을 조회한다.")
   @GetMapping("/{groupId}")
   public ResponseEntity<GroupHomeResponse> getGroupHome(@PathVariable UUID groupId) {
     GroupHomeResponse response = groupService.getGroupHome(groupId);
@@ -76,9 +74,8 @@ public class GroupController {
   /**
    * 그룹에 가입한다
    *
-   * 주의: 아직 인증(Cookie) 연동 전이라 요청 body에 userId를 직접 받는 임시 방식이다.
-   * 추후 access_token Cookie에서 로그인 유저 정보를 꺼내 쓰도록 바뀔 예정이며,
-   * 그때는 이 메서드의 파라미터에서 GroupJoinRequest의 userId 대신 인증 principal을 사용해야 한다.
+   * access_token Cookie 인증은 적용되어 있지만, 사용자 식별은 아직 인증 principal과 연결되지 않아 요청 body에서 userId를 직접
+   * 받는다.
    *
    * @param groupId 가입할 그룹의 ID
    * @param request 가입 요청 (임시: userId 포함)
@@ -86,7 +83,8 @@ public class GroupController {
    */
   @Operation(
       summary = "그룹 가입",
-      description = "사용자를 그룹의 MEMBER로 가입시킨다. (현재 mock 응답, 명세서에 없어 임의로 계약 정의)")
+      description =
+          "요청한 userId를 그룹의 MEMBER로 가입시킨다. db profile에서는 DB에 저장하고, mock profile에서는 성공 응답을 반환한다.")
   @PostMapping("/{groupId}/members")
   public ResponseEntity<GroupJoinResponse> joinGroup(
       @PathVariable UUID groupId, @Valid @RequestBody GroupJoinRequest request) {
@@ -97,14 +95,17 @@ public class GroupController {
   /**
    * 그룹에서 탈퇴한다
    *
-   * 주의: 아직 인증(Cookie) 연동 전이라 탈퇴할 userId를 path variable로 직접 받는 임시 방식이다.
+   * access_token Cookie 인증은 적용되어 있지만, 탈퇴할 사용자는 아직 인증 principal과 연결되지 않아 path의 userId로 지정한다.
    * OWNER 탈퇴 시 위임/그룹 삭제 정책은 아직 정해지지 않아 이번 구현에는 포함하지 않았다.
    *
    * @param groupId 탈퇴할 그룹의 ID
    * @param userId  탈퇴하는 사용자의 ID
    * @return 탈퇴 결과
    */
-  @Operation(summary = "그룹 탈퇴", description = "사용자를 그룹에서 탈퇴시킨다. (현재 mock 응답, 명세서에 없어 임의로 계약 정의)")
+  @Operation(
+      summary = "그룹 탈퇴",
+      description =
+          "path로 지정한 사용자를 그룹에서 탈퇴시킨다. db profile에서는 DB에서 삭제하고, mock profile에서는 성공 응답을 반환한다.")
   @DeleteMapping("/{groupId}/members/{userId}")
   public ResponseEntity<GroupLeaveResponse> leaveGroup(
       @PathVariable UUID groupId, @PathVariable UUID userId) {

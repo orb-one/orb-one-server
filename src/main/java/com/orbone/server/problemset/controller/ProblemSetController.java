@@ -49,7 +49,9 @@ public class ProblemSetController {
    * @param request 생성 요청 (이름, 문제 id 목록, 생성자 id)
    * @return 생성된 문제집 정보 (201 Created)
    */
-  @Operation(summary = "문제집 생성", description = "그룹 안에 새 문제집을 생성한다. 그룹 멤버라면 누구나 생성 가능하다.")
+  @Operation(
+      summary = "문제집 생성",
+      description = "그룹 안에 새 문제집을 생성한다. db profile에서는 DB에 저장하고, mock profile에서는 요청 값을 바탕으로 응답한다.")
   @PostMapping
   public ResponseEntity<ProblemSetCreateResponse> createProblemSet(
       @PathVariable UUID groupId, @Valid @RequestBody ProblemSetCreateRequest request) {
