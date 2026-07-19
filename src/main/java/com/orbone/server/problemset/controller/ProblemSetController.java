@@ -1,0 +1,100 @@
+package com.orbone.server.problemset.controller;
+
+import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
+import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
+import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
+import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
+import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
+import com.orbone.server.problemset.dto.ProblemSetUpdateResponse;
+import com.orbone.server.problemset.service.ProblemSetService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 문제집(ProblemSet) 도메인 API 컨트롤러.
+ *
+ * 현재 범위: 생성 / 전체 수정(교체) / 문제 추가. 목록·상세 조회는 필요 없다고 판단해 제외.
+ *
+ *  - POST /groups/{groupId}/problem-sets                          : 문제집 생성
+ *  - PUT  /groups/{groupId}/problem-sets/{problemSetId}            : 문제집 수정 (이름/문제 목록 전체 교체)
+ *  - POST /groups/{groupId}/problem-sets/{problemSetId}/problems   : 기존 문제집에 문제 추가
+ *
+ * 전부 명세서에 없어 임의로 계약을 정해 추가했다.
+ */
+@RestController
+@RequestMapping("/groups/{groupId}/problem-sets")
+@Tag(name = "ProblemSet", description = "문제집 관련 API")
+public class ProblemSetController {
+
+  private final ProblemSetService problemSetService;
+
+  public ProblemSetController(ProblemSetService problemSetService) {
+    this.problemSetService = problemSetService;
+  }
+
+  /**
+   * 그룹 안에 새 문제집을 생성한다.
+   *
+   * @param groupId 문제집이 속할 그룹의 ID
+   * @param request 생성 요청 (이름, 문제 id 목록, 생성자 id)
+   * @return 생성된 문제집 정보 (201 Created)
+   */
+  @Operation(summary = "문제집 생성", description = "그룹 안에 새 문제집을 생성한다. 그룹 멤버라면 누구나 생성 가능하다.")
+  @PostMapping
+  public ResponseEntity<ProblemSetCreateResponse> createProblemSet(
+      @PathVariable UUID groupId, @Valid @RequestBody ProblemSetCreateRequest request) {
+    ProblemSetCreateResponse response = problemSetService.createProblemSet(groupId, request);
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
+
+  /**
+   * 문제집의 이름과 문제 목록을 수정한다 (전체 교체 방식). 생성한 사람만 수정할 수 있다.
+   *
+   * @param groupId      문제집이 속한 그룹의 ID
+   * @param problemSetId 수정할 문제집의 ID
+   * @param request      수정 요청 (이름, 문제 id 목록, 요청자 id)
+   * @return 수정된 문제집 정보
+   */
+  @Operation(summary = "문제집 수정", description = "문제집의 이름과 문제 목록을 전체 교체 방식으로 수정한다. 생성한 사람만 수정 가능하다.")
+  @PutMapping("/{problemSetId}")
+  public ResponseEntity<ProblemSetUpdateResponse> updateProblemSet(
+      @PathVariable UUID groupId,
+      @PathVariable UUID problemSetId,
+      @Valid @RequestBody ProblemSetUpdateRequest request) {
+    ProblemSetUpdateResponse response =
+        problemSetService.updateProblemSet(groupId, problemSetId, request);
+    return ResponseEntity.ok(response);
+  }
+
+  /**
+   * 이미 만들어진 문제집에 문제를 추가한다 (기존 목록은 유지, 새 문제만 추가).
+   * 생성한 사람만 추가할 수 있다.
+   *
+   * @param groupId      문제집이 속한 그룹의 ID
+   * @param problemSetId 문제를 추가할 문제집의 ID
+   * @param request      추가 요청 (추가할 문제 id 목록, 요청자 id)
+   * @return 추가 후 전체 문제 id 목록을 포함한 결과
+   */
+  @Operation(
+      summary = "문제집에 문제 추가",
+      description = "기존 문제집에 문제를 추가한다 (기존 목록 유지, 새 문제만 추가). 생성한 사람만 추가 가능하다.")
+  @PostMapping("/{problemSetId}/problems")
+  public ResponseEntity<ProblemSetAddProblemsResponse> addProblems(
+      @PathVariable UUID groupId,
+      @PathVariable UUID problemSetId,
+      @Valid @RequestBody ProblemSetAddProblemsRequest request) {
+    ProblemSetAddProblemsResponse response =
+        problemSetService.addProblems(groupId, problemSetId, request);
+    return ResponseEntity.ok(response);
+  }
+}
