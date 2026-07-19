@@ -13,7 +13,8 @@ import java.util.UUID;
 /**
  * POST /groups/{groupId}/problem-sets (문제집 생성) 요청 DTO.
  *
- * access_token Cookie 인증은 적용되어 있지만, creatorId는 아직 인증 principal과 연결되지 않아 body에서 직접 받는다.
+ * access_token Cookie 인증은 적용되어 있지만, creatorId는 아직 인증 principal과 연결되지 않아
+ * body에서 직접 받는다.
  *
  * record의 정식 생성자를 @JsonCreator로 명시했다 (이 프로젝트의 record DTO 공통 컨벤션).
  */

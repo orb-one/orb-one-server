@@ -12,7 +12,8 @@ import java.util.UUID;
  * 컬럼정의서 기준 user_group 테이블은 id / name / owner_id / created_at / updated_at 만 가지고 있어
  * description 같은 부가 필드는 넣지 않았다.
  *
- * access_token Cookie 인증은 적용되어 있지만, ownerId는 아직 인증 principal과 연결되지 않아 body에서 직접 받는다.
+ * access_token Cookie 인증은 적용되어 있지만, ownerId는 아직 인증 principal과 연결되지 않아
+ * body에서 직접 받는다.
  */
 @Schema(description = "그룹 생성 요청 (임시: ownerId를 직접 전달하며 추후 인증 principal로 대체 예정)")
 public record GroupCreateRequest(

@@ -24,8 +24,9 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 그룹 컨트롤러.
  *
- * <p>그룹 생성, 홈 조회, 가입 및 탈퇴 API를 제공한다. SecurityConfig에 따라 모든 API는 유효한 access_token Cookie가 필요하다.
- * 다만 사용자 식별 정보는 아직 인증 principal과 연결되지 않아 요청 body 또는 path에서 직접 받는다.
+ * <p>그룹 생성, 홈 조회, 가입 및 탈퇴 API를 제공한다. SecurityConfig에 따라 모든 API는 유효한
+ * access_token Cookie가 필요하다. 사용자 식별 정보는 아직 인증 principal과 연결되지 않아
+ * 요청 body 또는 path에서 직접 받는다.
  */
 @RestController
 @RequestMapping("/groups")
@@ -47,7 +48,8 @@ public class GroupController {
   @Operation(
       summary = "그룹 생성",
       description =
-          "새 그룹을 생성하고 요청한 ownerId를 OWNER로 지정한다. db profile에서는 DB에 저장하고, mock profile에서는 요청 값을 바탕으로 응답한다.")
+          "새 그룹을 생성하고 요청한 ownerId를 OWNER로 지정한다. "
+              + "db profile에서는 DB에 저장하고, mock profile에서는 요청 값을 바탕으로 응답한다.")
   @PostMapping
   public ResponseEntity<GroupCreateResponse> createGroup(
       @Valid @RequestBody GroupCreateRequest request) {
@@ -59,7 +61,8 @@ public class GroupController {
 
   /**
    * 그룹 홈 정보(그룹 이름, 멤버 목록)를 조회한다.
-   * db profile에서는 DB를 조회하고, mock profile에서는 요청한 groupId와 고정된 더미 데이터를 반환한다.
+   *
+   * <p>db profile에서는 DB를 조회하고, mock profile에서는 요청한 groupId와 고정된 더미 데이터를 반환한다.
    *
    * @param groupId 조회할 그룹의 ID (UUID)
    * @return 그룹 홈 정보
@@ -74,7 +77,8 @@ public class GroupController {
   /**
    * 그룹에 가입한다
    *
-   * access_token Cookie 인증은 적용되어 있지만, 사용자 식별은 아직 인증 principal과 연결되지 않아 요청 body에서 userId를 직접 받는다.
+   * access_token Cookie 인증은 적용되어 있지만, 사용자 식별은 아직 인증 principal과 연결되지 않아
+   * 요청 body에서 userId를 직접 받는다.
    *
    * @param groupId 가입할 그룹의 ID
    * @param request 가입 요청 (임시: userId 포함)
@@ -83,7 +87,8 @@ public class GroupController {
   @Operation(
       summary = "그룹 가입",
       description =
-          "요청한 userId를 그룹의 MEMBER로 가입시킨다. db profile에서는 DB에 저장하고, mock profile에서는 성공 응답을 반환한다.")
+          "요청한 userId를 그룹의 MEMBER로 가입시킨다. "
+              + "db profile에서는 DB에 저장하고, mock profile에서는 성공 응답을 반환한다.")
   @PostMapping("/{groupId}/members")
   public ResponseEntity<GroupJoinResponse> joinGroup(
       @PathVariable UUID groupId, @Valid @RequestBody GroupJoinRequest request) {
@@ -94,7 +99,8 @@ public class GroupController {
   /**
    * 그룹에서 탈퇴한다
    *
-   * access_token Cookie 인증은 적용되어 있지만, 탈퇴할 사용자는 아직 인증 principal과 연결되지 않아 path의 userId로 지정한다.
+   * access_token Cookie 인증은 적용되어 있지만, 탈퇴할 사용자는 아직 인증 principal과 연결되지 않아
+   * path의 userId로 지정한다.
    * OWNER 탈퇴 시 위임/그룹 삭제 정책은 아직 정해지지 않아 이번 구현에는 포함하지 않았다.
    *
    * @param groupId 탈퇴할 그룹의 ID
