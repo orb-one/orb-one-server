@@ -55,7 +55,8 @@ public class ProblemSetMockService implements ProblemSetService {
     // 실제 DB 버전에서는:
     //   1. problemSetId + groupId로 문제집 조회 (없으면 404), requesterId가 created_by와
     //      다르면 거부 (403).
-    //   2. 요청받은 problemIds 중 이미 등록된 건 건너뛰고, 새로운 것만 ProblemSetItem으로 저장.
+    //   2. 요청받은 problemIds 중 이미 등록된 항목이 있으면 요청 전체를 거부하고,
+    //      없으면 모두 저장한다.
     //   3. 응답에는 추가 후 "전체" 문제 id 목록을 담아야 하는데, mock은 기존 목록을 모르므로
     //      이번에 요청받은 problemIds만 담아 반환한다 (실제 DB 버전과 달리 누적 목록이 아님에 주의).
     return new ProblemSetAddProblemsResponse(

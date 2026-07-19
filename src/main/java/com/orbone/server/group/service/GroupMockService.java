@@ -16,9 +16,8 @@ import org.springframework.stereotype.Service;
 /**
  * mock profile에서 사용하는 Group 서비스 구현체.
  *
- * DB가 아직 연결되지 않았고 프론트도 개발 전이라, groupId 값과 무관하게
- * 항상 동일한 형태의 고정된(mock) 응답을 반환한다.
- * 실제 DB 조회 로직(그룹 존재 여부 검증, 멤버 목록 조회 등)은 DB profile 구현체에서 처리할 예정이다.
+ * DB를 사용하지 않고 요청 값 또는 고정된 더미 데이터를 응답한다.
+ * 실제 저장과 조회는 db profile의 GroupDbService가 처리한다.
  */
 @Service
 @Profile("mock")
@@ -26,9 +25,8 @@ public class GroupMockService implements GroupService {
 
   @Override
   public GroupCreateResponse createGroup(GroupCreateRequest request) {
-    // 실제로는 (1) user_group insert, (2) 생성자를 user_group_member에 role=OWNER(2)로 insert
-    // 두 단계를 하나의 트랜잭션으로 처리해야 하지만, DB가 없는 mock 단계에서는
-    // 새 groupId(UUID)만 발급해서 요청 값을 그대로 담아 응답한다.
+    // db profile에서는 그룹과 OWNER 멤버를 하나의 트랜잭션으로 저장한다.
+    // mock profile에서는 새 groupId만 발급해 요청 값을 그대로 담아 응답한다.
     UUID newGroupId = UUID.randomUUID();
     return new GroupCreateResponse(
         newGroupId, request.name(), request.ownerId(), LocalDateTime.now());

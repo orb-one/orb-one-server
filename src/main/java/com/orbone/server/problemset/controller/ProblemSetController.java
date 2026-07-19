@@ -23,13 +23,17 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 문제집(ProblemSet) 도메인 API 컨트롤러.
  *
- * 현재 범위: 생성 / 전체 수정(교체) / 문제 추가. 목록·상세 조회는 필요 없다고 판단해 제외.
+ * <p>현재 범위: 생성 / 전체 수정(교체) / 문제 추가. 목록·상세 조회는 필요 없다고 판단해 제외.
  *
- *  - POST /groups/{groupId}/problem-sets                          : 문제집 생성
- *  - PUT  /groups/{groupId}/problem-sets/{problemSetId}            : 문제집 수정 (이름/문제 목록 전체 교체)
- *  - POST /groups/{groupId}/problem-sets/{problemSetId}/problems   : 기존 문제집에 문제 추가
+ * <ul>
+ *   <li>POST /groups/{groupId}/problem-sets: 문제집 생성
+ *   <li>PUT /groups/{groupId}/problem-sets/{problemSetId}: 문제집 수정
+ *       (이름/문제 목록 전체 교체)
+ *   <li>POST /groups/{groupId}/problem-sets/{problemSetId}/problems:
+ *       기존 문제집에 문제 추가
+ * </ul>
  *
- * 전부 명세서에 없어 임의로 계약을 정해 추가했다.
+ * <p>전부 명세서에 없어 임의로 계약을 정해 추가했다.
  */
 @RestController
 @RequestMapping("/groups/{groupId}/problem-sets")
@@ -49,7 +53,9 @@ public class ProblemSetController {
    * @param request 생성 요청 (이름, 문제 id 목록, 생성자 id)
    * @return 생성된 문제집 정보 (201 Created)
    */
-  @Operation(summary = "문제집 생성", description = "그룹 안에 새 문제집을 생성한다. 그룹 멤버라면 누구나 생성 가능하다.")
+  @Operation(
+      summary = "문제집 생성",
+      description = "그룹 안에 새 문제집을 생성한다. db profile에서는 DB에 저장하고, mock profile에서는 요청 값을 바탕으로 응답한다.")
   @PostMapping
   public ResponseEntity<ProblemSetCreateResponse> createProblemSet(
       @PathVariable UUID groupId, @Valid @RequestBody ProblemSetCreateRequest request) {
