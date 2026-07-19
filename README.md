@@ -206,6 +206,29 @@ http://localhost:8080/v3/api-docs
 | GET | `/users/me` | Mock implemented |
 | PATCH | `/users/me/password` | Mock / DB implemented |
 
+### Group
+
+| Method | Path | Status |
+| --- | --- | --- |
+| POST | `/groups` | Mock / DB implemented |
+| GET | `/groups/{groupId}` | Mock / DB implemented |
+| POST | `/groups/{groupId}/members` | Mock / DB implemented |
+| DELETE | `/groups/{groupId}/members/{userId}` | Mock / DB implemented |
+
+그룹 API는 access token Cookie 인증을 요구합니다. 사용자 식별은 아직 인증 principal과 연결되지 않아 요청 body 또는 path의 사용자
+ID를 사용합니다.
+
+### Problem Set
+
+| Method | Path | Status |
+| --- | --- | --- |
+| POST | `/groups/{groupId}/problem-sets` | Mock / DB implemented |
+| PUT | `/groups/{groupId}/problem-sets/{problemSetId}` | Mock / DB implemented |
+| POST | `/groups/{groupId}/problem-sets/{problemSetId}/problems` | Mock / DB implemented |
+
+문제집 API는 access token Cookie 인증을 요구합니다. `creatorId`와 `requesterId`는 아직 인증 principal과 연결되지 않은 임시
+요청 필드입니다.
+
 ## Mock API
 
 `mock` profile에서는 DB 연결 없이 인증 API 흐름을 확인할 수 있습니다.
