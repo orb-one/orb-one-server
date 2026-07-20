@@ -1,5 +1,6 @@
 package com.orbone.server.group.controller;
 
+import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.group.dto.GroupCreateRequest;
 import com.orbone.server.group.dto.GroupCreateResponse;
 import com.orbone.server.group.dto.GroupHomeResponse;
@@ -8,6 +9,11 @@ import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.service.GroupService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -31,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/groups")
 @Tag(name = "Group", description = "그룹 관련 API")
+@SecurityRequirement(name = "accessCookie")
 public class GroupController {
 
   private final GroupService groupService;
@@ -50,6 +57,17 @@ public class GroupController {
       description =
           "새 그룹을 생성하고 요청한 ownerId를 OWNER로 지정한다. "
               + "db profile에서는 DB에 저장하고, mock profile에서는 요청 값을 바탕으로 응답한다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "201",
+        description = "그룹 생성 성공",
+        content = @Content(schema = @Schema(implementation = GroupCreateResponse.class))),
+    @ApiResponse(responseCode = "400", description = "요청 값 오류"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
   @PostMapping
   public ResponseEntity<GroupCreateResponse> createGroup(
       @Valid @RequestBody GroupCreateRequest request) {
@@ -68,6 +86,17 @@ public class GroupController {
    * @return 그룹 홈 정보
    */
   @Operation(summary = "그룹 홈 정보 조회", description = "그룹 기본 정보와 멤버 목록을 조회한다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "그룹 홈 정보 조회 성공",
+        content = @Content(schema = @Schema(implementation = GroupHomeResponse.class))),
+    @ApiResponse(responseCode = "400", description = "그룹 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
   @GetMapping("/{groupId}")
   public ResponseEntity<GroupHomeResponse> getGroupHome(@PathVariable UUID groupId) {
     GroupHomeResponse response = groupService.getGroupHome(groupId);
@@ -89,6 +118,17 @@ public class GroupController {
       description =
           "요청한 userId를 그룹의 MEMBER로 가입시킨다. "
               + "db profile에서는 DB에 저장하고, mock profile에서는 성공 응답을 반환한다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "201",
+        description = "그룹 가입 성공",
+        content = @Content(schema = @Schema(implementation = GroupJoinResponse.class))),
+    @ApiResponse(responseCode = "400", description = "요청 값 또는 그룹 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
   @PostMapping("/{groupId}/members")
   public ResponseEntity<GroupJoinResponse> joinGroup(
       @PathVariable UUID groupId, @Valid @RequestBody GroupJoinRequest request) {
@@ -111,6 +151,17 @@ public class GroupController {
       summary = "그룹 탈퇴",
       description =
           "path로 지정한 사용자를 그룹에서 탈퇴시킨다. db profile에서는 DB에서 삭제하고, mock profile에서는 성공 응답을 반환한다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "그룹 탈퇴 성공",
+        content = @Content(schema = @Schema(implementation = GroupLeaveResponse.class))),
+    @ApiResponse(responseCode = "400", description = "그룹 또는 사용자 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
   @DeleteMapping("/{groupId}/members/{userId}")
   public ResponseEntity<GroupLeaveResponse> leaveGroup(
       @PathVariable UUID groupId, @PathVariable UUID userId) {
