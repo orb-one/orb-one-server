@@ -208,27 +208,28 @@ http://localhost:8080/v3/api-docs
 
 ### Group
 
-| Method | Path | Status |
-| --- | --- | --- |
-| POST | `/groups` | Mock / DB implemented |
-| GET | `/groups/{groupId}` | Mock / DB implemented |
-| POST | `/groups/{groupId}/members` | Mock / DB implemented |
-| DELETE | `/groups/{groupId}/members/{userId}` | Mock / DB implemented |
+| Method | Path | Description | Authentication | Status |
+| --- | --- | --- | --- | --- |
+| POST | `/groups` | 그룹을 생성하고 `ownerId`를 OWNER로 등록 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/groups/{groupId}` | 그룹 기본 정보와 멤버 목록 조회 | `access_token` Cookie | Mock / DB implemented |
+| POST | `/groups/{groupId}/members` | `userId`를 그룹 멤버로 가입 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}/members/{userId}` | 지정한 사용자를 그룹에서 탈퇴 | `access_token` Cookie | Mock / DB implemented |
 
 그룹 API는 access token Cookie 인증을 요구합니다.
-사용자 식별은 아직 인증 principal과 연결되지 않아
-요청 body 또는 path의 사용자 ID를 사용합니다.
+`ownerId`와 `userId`는 아직 인증 principal과 연결되지 않은 임시 요청 필드이며,
+인증 principal 연동 시 제거될 예정입니다.
 
 ### Problem Set
 
-| Method | Path | Status |
-| --- | --- | --- |
-| POST | `/groups/{groupId}/problem-sets` | Mock / DB implemented |
-| PUT | `/groups/{groupId}/problem-sets/{problemSetId}` | Mock / DB implemented |
-| POST | `/groups/{groupId}/problem-sets/{problemSetId}/problems` | Mock / DB implemented |
+| Method | Path | Description | Authentication | Status |
+| --- | --- | --- | --- | --- |
+| POST | `/groups/{groupId}/problem-sets` | 문제집 생성 | `access_token` Cookie | Mock / DB implemented |
+| PUT | `/groups/{groupId}/problem-sets/{problemSetId}` | 문제집 이름과 문제 목록을 전체 교체 방식으로 수정 | `access_token` Cookie | Mock / DB implemented |
+| POST | `/groups/{groupId}/problem-sets/{problemSetId}/problems` | 기존 문제집에 문제를 추가 | `access_token` Cookie | Mock / DB implemented |
 
 문제집 API는 access token Cookie 인증을 요구합니다.
-`creatorId`와 `requesterId`는 아직 인증 principal과 연결되지 않은 임시 요청 필드입니다.
+`creatorId`와 `requesterId`는 아직 인증 principal과 연결되지 않은 임시 요청 필드이며,
+인증 principal 연동 시 제거될 예정입니다.
 
 ## Mock API
 
