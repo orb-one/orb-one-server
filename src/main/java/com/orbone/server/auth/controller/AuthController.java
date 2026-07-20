@@ -159,7 +159,7 @@ public class AuthController {
       summary = "로그아웃",
       description =
           "db profile에서는 현재 Refresh Token을 폐기하고 인증 Cookie 삭제 응답을 반환합니다. mock profile에서는 Cookie 삭제 응답만 반환합니다.")
-  @SecurityRequirement(name = "accessCookie")
+  @SecurityRequirement(name = "refreshCookie")
   @ApiResponses({
     @ApiResponse(
         responseCode = "200",
