@@ -1,13 +1,20 @@
 package com.orbone.server.problemset.controller;
 
+import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
+import com.orbone.server.problemset.dto.ProblemSetErrorResponse;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateResponse;
 import com.orbone.server.problemset.service.ProblemSetService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -38,6 +45,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/groups/{groupId}/problem-sets")
 @Tag(name = "ProblemSet", description = "문제집 관련 API")
+@SecurityRequirement(name = "accessCookie")
 public class ProblemSetController {
 
   private final ProblemSetService problemSetService;
@@ -56,6 +64,17 @@ public class ProblemSetController {
   @Operation(
       summary = "문제집 생성",
       description = "그룹 안에 새 문제집을 생성한다. db profile에서는 DB에 저장하고, mock profile에서는 요청 값을 바탕으로 응답한다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "201",
+        description = "문제집 생성 성공",
+        content = @Content(schema = @Schema(implementation = ProblemSetCreateResponse.class))),
+    @ApiResponse(responseCode = "400", description = "요청 값 또는 그룹 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
   @PostMapping
   public ResponseEntity<ProblemSetCreateResponse> createProblemSet(
       @PathVariable UUID groupId, @Valid @RequestBody ProblemSetCreateRequest request) {
@@ -72,6 +91,25 @@ public class ProblemSetController {
    * @return 수정된 문제집 정보
    */
   @Operation(summary = "문제집 수정", description = "문제집의 이름과 문제 목록을 전체 교체 방식으로 수정한다. 생성한 사람만 수정 가능하다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "문제집 수정 성공",
+        content = @Content(schema = @Schema(implementation = ProblemSetUpdateResponse.class))),
+    @ApiResponse(responseCode = "400", description = "요청 값 또는 경로 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "문제집 수정 권한 없음",
+        content = @Content(schema = @Schema(implementation = ProblemSetErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "문제집을 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ProblemSetErrorResponse.class)))
+  })
   @PutMapping("/{problemSetId}")
   public ResponseEntity<ProblemSetUpdateResponse> updateProblemSet(
       @PathVariable UUID groupId,
@@ -94,6 +132,29 @@ public class ProblemSetController {
   @Operation(
       summary = "문제집에 문제 추가",
       description = "기존 문제집에 문제를 추가한다 (기존 목록 유지, 새 문제만 추가). 생성한 사람만 추가 가능하다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "문제집 문제 추가 성공",
+        content = @Content(schema = @Schema(implementation = ProblemSetAddProblemsResponse.class))),
+    @ApiResponse(responseCode = "400", description = "요청 값 또는 경로 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "문제집 수정 권한 없음",
+        content = @Content(schema = @Schema(implementation = ProblemSetErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "문제집을 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ProblemSetErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "이미 문제집에 포함된 문제",
+        content = @Content(schema = @Schema(implementation = ProblemSetErrorResponse.class)))
+  })
   @PostMapping("/{problemSetId}/problems")
   public ResponseEntity<ProblemSetAddProblemsResponse> addProblems(
       @PathVariable UUID groupId,
