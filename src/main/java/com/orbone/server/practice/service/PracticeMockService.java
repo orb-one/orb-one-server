@@ -1,0 +1,85 @@
+package com.orbone.server.practice.service;
+
+import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
+import com.orbone.server.practice.dto.PracticeAddProblemsResponse;
+import com.orbone.server.practice.dto.PracticeCreateRequest;
+import com.orbone.server.practice.dto.PracticeCreateResponse;
+import com.orbone.server.practice.dto.PracticeUpdateRequest;
+import com.orbone.server.practice.dto.PracticeUpdateResponse;
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Service;
+
+/**
+ * mock profile에서 사용하는 Practice 서비스 구현체.
+ * DB가 없어 "기존에 저장된 연습" 자체를 알 수 없으므로, 생성자 확인/종료 여부 확인 같은
+ * 저장된 상태 기반 검증은 db profile(PracticeDbService)에서만 이뤄진다.
+ * 대신 입력값만으로 확인 가능한 검증(종료 시각이 과거인지, 요청 안에서 문제 id가 중복인지)은
+ * mock에서도 동일하게 적용해서, 실제 동작과 최대한 비슷하게 만들었다.
+ */
+@Service
+@Profile("mock")
+public class PracticeMockService implements PracticeService {
+
+  @Override
+  public PracticeCreateResponse createPractice(UUID groupId, PracticeCreateRequest request) {
+    validateEndDateNotInPast(request.endDate());
+
+    UUID practiceId = UUID.randomUUID();
+    return new PracticeCreateResponse(
+        practiceId,
+        groupId,
+        request.title(),
+        request.startDate(),
+        request.endDate(),
+        request.problemIds(),
+        request.creatorId(),
+        LocalDateTime.now());
+  }
+
+  @Override
+  public PracticeUpdateResponse updatePractice(
+      UUID groupId, UUID practiceId, PracticeUpdateRequest request) {
+    // 실제 DB 버전(PracticeDbService)에서는 여기서 추가로:
+    //   1. practiceId + groupId로 연습 조회 (없으면 PracticeNotFoundException)
+    //   2. requesterId가 생성자와 다르면 PracticeForbiddenException
+    //   3. 기존 연습이 이미 종료됐으면(Practice.isEnded()) PracticeAlreadyEndedException
+    // mock 단계에서는 저장된 상태가 없어 이 검증들은 하지 않고, 입력값 검증만 한다.
+    validateEndDateNotInPast(request.endDate());
+
+    return new PracticeUpdateResponse(
+        practiceId,
+        groupId,
+        request.title(),
+        request.startDate(),
+        request.endDate(),
+        LocalDateTime.now());
+  }
+
+  @Override
+  public PracticeAddProblemsResponse addProblems(
+      UUID groupId, UUID practiceId, PracticeAddProblemsRequest request) {
+    // 실제 DB 버전에서는 여기서 추가로:
+    //   1. practiceId + groupId로 연습 조회, requesterId 확인, 종료 여부 확인
+    //   2. 이미 등록된 문제인지 DB에서 확인 (하나라도 겹치면 ProblemAlreadyInPracticeException)
+    // mock 단계에서는 "이번 요청 안에서의 중복"만 확인한다.
+    Set<UUID> seen = new HashSet<>();
+    for (UUID problemId : request.problemIds()) {
+      if (!seen.add(problemId)) {
+        throw new ProblemAlreadyInPracticeException("요청 안에 같은 문제 id가 중복으로 들어있습니다: " + problemId);
+      }
+    }
+
+    return new PracticeAddProblemsResponse(
+        practiceId, groupId, request.problemIds(), LocalDateTime.now());
+  }
+
+  private void validateEndDateNotInPast(LocalDateTime endDate) {
+    if (endDate.isBefore(LocalDateTime.now())) {
+      throw new PracticeInvalidEndDateException("종료 시각은 현재 시각보다 이후여야 합니다. endDate=" + endDate);
+    }
+  }
+}
