@@ -1,5 +1,9 @@
 package com.orbone.server.practice.service;
 
+import com.orbone.server.problem.dto.ProblemRequest;
+import com.orbone.server.problem.dto.ProblemResponse;
+import com.orbone.server.problem.entity.ProblemId;
+import com.orbone.server.problem.service.ProblemCatalogService;
 import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeAddProblemsResponse;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
@@ -28,11 +32,15 @@ public class PracticeDbService implements PracticeService {
 
   private final PracticeRepository practiceRepository;
   private final PracticeItemRepository practiceItemRepository;
+  private final ProblemCatalogService problemCatalogService;
 
   public PracticeDbService(
-      PracticeRepository practiceRepository, PracticeItemRepository practiceItemRepository) {
+      PracticeRepository practiceRepository,
+      PracticeItemRepository practiceItemRepository,
+      ProblemCatalogService problemCatalogService) {
     this.practiceRepository = practiceRepository;
     this.practiceItemRepository = practiceItemRepository;
+    this.problemCatalogService = problemCatalogService;
   }
 
   @Override
@@ -45,11 +53,7 @@ public class PracticeDbService implements PracticeService {
             groupId, request.title(), request.startDate(), request.endDate(), request.creatorId());
     practiceRepository.save(practice);
 
-    request
-        .problemIds()
-        .forEach(
-            problemId ->
-                practiceItemRepository.save(new PracticeItem(practice.getId(), problemId)));
+    List<ProblemResponse> problems = saveProblems(practice.getId(), request.problems());
 
     return new PracticeCreateResponse(
         practice.getId(),
@@ -57,7 +61,7 @@ public class PracticeDbService implements PracticeService {
         practice.getName(),
         practice.getStartDate(),
         practice.getEndDate(),
-        request.problemIds(),
+        problems,
         practice.getCreatedBy(),
         practice.getCreatedAt());
   }
@@ -100,28 +104,40 @@ public class PracticeDbService implements PracticeService {
     }
 
     // 요청받은 문제 id 중 하나라도 이미 등록되어 있으면 요청 전체를 거부한다.
-    List<UUID> alreadyExisting =
-        request.problemIds().stream()
+    List<ProblemRequest> alreadyExisting =
+        request.problems().stream()
             .filter(
-                problemId ->
-                    practiceItemRepository.existsByPracticeIdAndProblemId(practiceId, problemId))
+                problem ->
+                    practiceItemRepository.existsByPracticeIdAndProviderAndProblemId(
+                        practiceId, problem.provider(), problem.problemId()))
             .collect(Collectors.toList());
 
     if (!alreadyExisting.isEmpty()) {
       throw new ProblemAlreadyInPracticeException("이미 연습에 포함된 문제가 있습니다: " + alreadyExisting);
     }
 
-    request
-        .problemIds()
-        .forEach(problemId -> practiceItemRepository.save(new PracticeItem(practiceId, problemId)));
+    saveProblems(practiceId, request.problems());
 
-    List<UUID> allProblemIds =
+    List<ProblemId> allProblemIds =
         practiceItemRepository.findAllByPracticeId(practiceId).stream()
-            .map(PracticeItem::getProblemId)
+            .map(item -> new ProblemId(item.getProvider(), item.getProblemId()))
             .toList();
+    List<ProblemResponse> allProblems = problemCatalogService.findAll(allProblemIds);
 
     return new PracticeAddProblemsResponse(
-        practice.getId(), practice.getGroupId(), allProblemIds, practice.getUpdatedAt());
+        practice.getId(), practice.getGroupId(), allProblems, practice.getUpdatedAt());
+  }
+
+  private List<ProblemResponse> saveProblems(UUID practiceId, List<ProblemRequest> requests) {
+    return requests.stream()
+        .map(
+            request -> {
+              ProblemResponse problem = problemCatalogService.resolveOrUpdate(request);
+              practiceItemRepository.save(
+                  new PracticeItem(practiceId, problem.provider(), problem.problemId()));
+              return problem;
+            })
+        .toList();
   }
 
   /** practiceId로 조회하고, 그 연습이 groupId에 속하는지 확인한다. */

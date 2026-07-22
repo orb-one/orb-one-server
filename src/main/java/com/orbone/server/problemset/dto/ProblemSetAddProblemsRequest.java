@@ -2,7 +2,9 @@ package com.orbone.server.problemset.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.orbone.server.problem.dto.ProblemRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -19,16 +21,16 @@ import java.util.UUID;
  */
 @Schema(description = "문제집에 문제 추가 요청 (기존 목록 유지, 새 문제만 추가)")
 public record ProblemSetAddProblemsRequest(
-    @NotEmpty(message = "추가할 문제 id는 최소 1개 이상이어야 합니다.") @Schema(description = "추가할 문제 id 목록")
-        List<UUID> problemIds,
+    @NotEmpty(message = "추가할 문제는 최소 1개 이상이어야 합니다.") @Schema(description = "추가할 문제 목록")
+        List<@Valid ProblemRequest> problems,
     @NotNull(message = "requesterId는 필수입니다.")
         @Schema(description = "추가를 요청하는 사용자 ID. 추후 인증 붙으면 제거될 임시 필드.")
         UUID requesterId) {
   @JsonCreator
   public ProblemSetAddProblemsRequest(
-      @JsonProperty("problemIds") List<UUID> problemIds,
+      @JsonProperty("problems") List<@Valid ProblemRequest> problems,
       @JsonProperty("requesterId") UUID requesterId) {
-    this.problemIds = problemIds;
+    this.problems = problems;
     this.requesterId = requesterId;
   }
 }

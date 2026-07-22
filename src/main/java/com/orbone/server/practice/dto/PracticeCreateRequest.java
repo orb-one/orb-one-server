@@ -2,7 +2,9 @@ package com.orbone.server.practice.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.orbone.server.problem.dto.ProblemRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -31,8 +33,8 @@ public record PracticeCreateRequest(
     @NotNull(message = "종료 시각은 필수입니다.")
         @Schema(description = "연습 종료 시각 (현재 시각보다 이후여야 함)", example = "2026-07-27T23:59:59")
         LocalDateTime endDate,
-    @NotEmpty(message = "문제 id는 최소 1개 이상이어야 합니다.") @Schema(description = "연습에 포함될 문제 id 목록")
-        List<UUID> problemIds,
+    @NotEmpty(message = "문제는 최소 1개 이상이어야 합니다.") @Schema(description = "연습에 포함될 문제 목록")
+        List<@Valid ProblemRequest> problems,
     @NotNull(message = "creatorId는 필수입니다.")
         @Schema(description = "연습을 생성하는 사용자 ID. 추후 인증 붙으면 제거될 임시 필드.")
         UUID creatorId) {
@@ -41,12 +43,12 @@ public record PracticeCreateRequest(
       @JsonProperty("title") String title,
       @JsonProperty("startDate") LocalDateTime startDate,
       @JsonProperty("endDate") LocalDateTime endDate,
-      @JsonProperty("problemIds") List<UUID> problemIds,
+      @JsonProperty("problems") List<@Valid ProblemRequest> problems,
       @JsonProperty("creatorId") UUID creatorId) {
     this.title = title;
     this.startDate = startDate;
     this.endDate = endDate;
-    this.problemIds = problemIds;
+    this.problems = problems;
     this.creatorId = creatorId;
   }
 }
