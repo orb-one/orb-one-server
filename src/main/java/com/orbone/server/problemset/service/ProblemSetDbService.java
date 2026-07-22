@@ -1,5 +1,9 @@
 package com.orbone.server.problemset.service;
 
+import com.orbone.server.problem.dto.ProblemRequest;
+import com.orbone.server.problem.dto.ProblemResponse;
+import com.orbone.server.problem.entity.ProblemId;
+import com.orbone.server.problem.service.ProblemCatalogService;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
@@ -27,12 +31,14 @@ public class ProblemSetDbService implements ProblemSetService {
 
   private final ProblemSetRepository problemSetRepository;
   private final ProblemSetItemRepository problemSetItemRepository;
+  private final ProblemCatalogService problemCatalogService;
 
   public ProblemSetDbService(
       ProblemSetRepository problemSetRepository,
-      ProblemSetItemRepository problemSetItemRepository) {
+      ProblemSetItemRepository problemSetItemRepository, ProblemCatalogService problemCatalogService) {
     this.problemSetRepository = problemSetRepository;
     this.problemSetItemRepository = problemSetItemRepository;
+    this.problemCatalogService = problemCatalogService;
   }
 
   @Override
@@ -41,17 +47,13 @@ public class ProblemSetDbService implements ProblemSetService {
     ProblemSet problemSet = new ProblemSet(groupId, request.name(), request.creatorId());
     problemSetRepository.save(problemSet);
 
-    request
-        .problemIds()
-        .forEach(
-            problemId ->
-                problemSetItemRepository.save(new ProblemSetItem(problemSet.getId(), problemId)));
+    List<ProblemResponse> problems = saveProblems(problemSet.getId(), request.problems());
 
     return new ProblemSetCreateResponse(
         problemSet.getId(),
         problemSet.getGroupId(),
         problemSet.getName(),
-        request.problemIds(),
+        problems,
         problemSet.getCreatedBy(),
         problemSet.getCreatedAt());
   }
@@ -66,17 +68,13 @@ public class ProblemSetDbService implements ProblemSetService {
     problemSet.updateName(request.name());
 
     problemSetItemRepository.deleteAllByProblemSetId(problemSetId);
-    request
-        .problemIds()
-        .forEach(
-            problemId ->
-                problemSetItemRepository.save(new ProblemSetItem(problemSetId, problemId)));
+    List<ProblemResponse> problems = saveProblems(problemSetId, request.problems());
 
     return new ProblemSetUpdateResponse(
         problemSet.getId(),
         problemSet.getGroupId(),
         problemSet.getName(),
-        request.problemIds(),
+        problems,
         problemSet.getUpdatedAt());
   }
 
@@ -88,31 +86,40 @@ public class ProblemSetDbService implements ProblemSetService {
     validateOwner(problemSet, request.requesterId());
 
     // 요청받은 문제 id 중, 이미 문제집에 들어있는 것이 하나라도 있으면 요청 전체를 거부한다.
-    List<UUID> alreadyExisting =
-        request.problemIds().stream()
+    List<ProblemRequest> alreadyExisting =
+        request.problems().stream()
             .filter(
-                problemId ->
-                    problemSetItemRepository.existsByProblemSetIdAndProblemId(
-                        problemSetId, problemId))
+                problem ->
+                    problemSetItemRepository.existsByProblemSetIdAndProviderAndProblemId(
+                        problemSetId, problem.provider(), problem.problemId()))
             .collect(Collectors.toList());
 
     if (!alreadyExisting.isEmpty()) {
       throw new ProblemAlreadyInSetException("이미 문제집에 포함된 문제가 있습니다: " + alreadyExisting);
     }
 
-    request
-        .problemIds()
-        .forEach(
-            problemId ->
-                problemSetItemRepository.save(new ProblemSetItem(problemSetId, problemId)));
+    saveProblems(problemSetId, request.problems());
 
-    List<UUID> allProblemIds =
+    List<ProblemId> allProblemIds =
         problemSetItemRepository.findAllByProblemSetId(problemSetId).stream()
-            .map(ProblemSetItem::getProblemId)
+            .map(item -> new ProblemId(item.getProvider(), item.getProblemId()))
             .toList();
+    List<ProblemResponse> allProblems = problemCatalogService.findAll(allProblemIds);
 
     return new ProblemSetAddProblemsResponse(
-        problemSet.getId(), problemSet.getGroupId(), allProblemIds, problemSet.getUpdatedAt());
+        problemSet.getId(), problemSet.getGroupId(), allProblems, problemSet.getUpdatedAt());
+  }
+
+  private List<ProblemResponse> saveProblems(UUID problemSetId, List<ProblemRequest> requests) {
+    return requests.stream()
+        .map(
+            request -> {
+              ProblemResponse problem = problemCatalogService.resolveOrUpdate(request);
+              problemSetItemRepository.save(
+                  new ProblemSetItem(problemSetId, problem.provider(), problem.problemId()));
+              return problem;
+            })
+        .toList();
   }
 
   /** problemSetId로 조회하고, 그 문제집이 groupId에 속하는지 확인한다. */

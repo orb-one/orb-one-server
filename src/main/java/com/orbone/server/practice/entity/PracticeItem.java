@@ -1,7 +1,10 @@
 package com.orbone.server.practice.entity;
 
+import com.orbone.server.problem.ProblemProvider;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
@@ -13,15 +16,15 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 /**
  * 연습(practice)과 개별 문제(problem)를 잇는 매핑 엔티티. problem_set_item과 동일한 패턴.
- * 컬럼: id / practice_id / problem_id / created_at / updated_at
+ * 컬럼: id / practice_id / provider / problem_id / created_at / updated_at
  */
 @Entity
 @Table(
     name = "practice_item",
     uniqueConstraints =
         @UniqueConstraint(
-            name = "uk_practice_item_practice_problem",
-            columnNames = {"practice_id", "problem_id"}))
+            name = "uk_practice_item_practice_provider_problem",
+            columnNames = {"practice_id", "provider", "problem_id"}))
 public class PracticeItem {
 
   @Id
@@ -31,8 +34,12 @@ public class PracticeItem {
   @Column(name = "practice_id", nullable = false, columnDefinition = "CHAR(36)")
   private UUID practiceId;
 
-  @Column(name = "problem_id", nullable = false, columnDefinition = "CHAR(36)")
-  private UUID problemId;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "provider", nullable = false, length = 32)
+  private ProblemProvider provider;
+
+  @Column(name = "problem_id", nullable = false, length = 128)
+  private String problemId;
 
   @CreationTimestamp
   @Column(name = "created_at", updatable = false)
@@ -46,8 +53,9 @@ public class PracticeItem {
     // JPA 기본 생성자
   }
 
-  public PracticeItem(UUID practiceId, UUID problemId) {
+  public PracticeItem(UUID practiceId, ProblemProvider provider, String problemId) {
     this.practiceId = practiceId;
+    this.provider = provider;
     this.problemId = problemId;
   }
 
@@ -66,7 +74,11 @@ public class PracticeItem {
     return practiceId;
   }
 
-  public UUID getProblemId() {
+  public ProblemProvider getProvider() {
+    return provider;
+  }
+
+  public String getProblemId() {
     return problemId;
   }
 

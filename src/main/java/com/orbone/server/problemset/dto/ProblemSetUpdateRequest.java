@@ -2,7 +2,9 @@ package com.orbone.server.problemset.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.orbone.server.problem.dto.ProblemRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -25,19 +27,19 @@ public record ProblemSetUpdateRequest(
         @Size(max = 100, message = "문제집 이름은 100자를 넘을 수 없습니다.")
         @Schema(description = "수정할 문제집 이름")
         String name,
-    @NotEmpty(message = "문제 id는 최소 1개 이상이어야 합니다.")
-        @Schema(description = "수정할 문제 id 목록 (기존 목록을 완전히 대체함)")
-        List<UUID> problemIds,
+    @NotEmpty(message = "문제는 최소 1개 이상이어야 합니다.")
+        @Schema(description = "수정할 문제 목록 (기존 목록을 완전히 대체함)")
+        List<@Valid ProblemRequest> problems,
     @NotNull(message = "requesterId는 필수입니다.")
         @Schema(description = "수정을 요청하는 사용자 ID. 추후 인증 principal 연동 시 제거될 임시 필드.")
         UUID requesterId) {
   @JsonCreator
   public ProblemSetUpdateRequest(
       @JsonProperty("name") String name,
-      @JsonProperty("problemIds") List<UUID> problemIds,
+      @JsonProperty("problems") List<@Valid ProblemRequest> problems,
       @JsonProperty("requesterId") UUID requesterId) {
     this.name = name;
-    this.problemIds = problemIds;
+    this.problems = problems;
     this.requesterId = requesterId;
   }
 }
