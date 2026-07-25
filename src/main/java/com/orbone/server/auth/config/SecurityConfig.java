@@ -19,14 +19,18 @@ public class SecurityConfig {
 
   private final JwtFilter jwtFilter;
   private final JsonAuthenticationEntryPoint authenticationEntryPoint;
+  private final JsonAccessDeniedHandler accessDeniedHandler;
 
   @Value("${app.cors.allowed-origins}")
   private List<String> allowedOrigins;
 
   public SecurityConfig(
-      JwtFilter jwtFilter, JsonAuthenticationEntryPoint authenticationEntryPoint) {
+      JwtFilter jwtFilter,
+      JsonAuthenticationEntryPoint authenticationEntryPoint,
+      JsonAccessDeniedHandler accessDeniedHandler) {
     this.jwtFilter = jwtFilter;
     this.authenticationEntryPoint = authenticationEntryPoint;
+    this.accessDeniedHandler = accessDeniedHandler;
   }
 
   @Bean
@@ -40,7 +44,10 @@ public class SecurityConfig {
         .sessionManagement(
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .exceptionHandling(
-            exception -> exception.authenticationEntryPoint(authenticationEntryPoint))
+            exception ->
+                exception
+                    .authenticationEntryPoint(authenticationEntryPoint)
+                    .accessDeniedHandler(accessDeniedHandler))
         .authorizeHttpRequests(
             auth ->
                 auth.requestMatchers(HttpMethod.OPTIONS, "/**")

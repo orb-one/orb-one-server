@@ -1,10 +1,10 @@
 package com.orbone.server.user.controller;
 
-import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.entity.UserAccount;
 import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.auth.service.PasswordChangeService;
+import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.security.ActiveUserNotFoundException;
 import com.orbone.server.common.security.RequireActiveUser;
 import com.orbone.server.user.dto.PasswordChangeRequest;

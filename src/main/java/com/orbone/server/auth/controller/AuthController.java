@@ -1,7 +1,6 @@
 package com.orbone.server.auth.controller;
 
 import com.orbone.server.auth.cookie.AuthCookieService;
-import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.auth.dto.LoginRequest;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.dto.RegisterRequest;
@@ -11,6 +10,7 @@ import com.orbone.server.auth.service.LoginService;
 import com.orbone.server.auth.service.LogoutService;
 import com.orbone.server.auth.service.RegisterService;
 import com.orbone.server.auth.service.TokenRefreshService;
+import com.orbone.server.common.error.ErrorResponse;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;

@@ -2,8 +2,8 @@ package com.orbone.server.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.common.error.ErrorCode;
+import com.orbone.server.common.error.ErrorResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

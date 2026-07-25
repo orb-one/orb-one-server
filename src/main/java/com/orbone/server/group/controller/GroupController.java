@@ -1,6 +1,6 @@
 package com.orbone.server.group.controller;
 
-import com.orbone.server.auth.dto.ErrorResponse;
+import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.group.dto.GroupCreateRequest;
 import com.orbone.server.group.dto.GroupCreateResponse;
 import com.orbone.server.group.dto.GroupHomeResponse;

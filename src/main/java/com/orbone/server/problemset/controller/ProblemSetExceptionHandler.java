@@ -1,7 +1,7 @@
 package com.orbone.server.problemset.controller;
 
 import com.orbone.server.common.error.ErrorCode;
-import com.orbone.server.problemset.dto.ProblemSetErrorResponse;
+import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.problemset.service.ProblemAlreadyInSetException;
 import com.orbone.server.problemset.service.ProblemSetForbiddenException;
 import com.orbone.server.problemset.service.ProblemSetNotFoundException;
@@ -17,21 +17,21 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class ProblemSetExceptionHandler {
 
   @ExceptionHandler(ProblemSetNotFoundException.class)
-  public ResponseEntity<ProblemSetErrorResponse> handleProblemSetNotFound() {
+  public ResponseEntity<ErrorResponse> handleProblemSetNotFound() {
     return errorResponse(ErrorCode.PROBLEM_SET_NOT_FOUND);
   }
 
   @ExceptionHandler(ProblemSetForbiddenException.class)
-  public ResponseEntity<ProblemSetErrorResponse> handleProblemSetForbidden() {
+  public ResponseEntity<ErrorResponse> handleProblemSetForbidden() {
     return errorResponse(ErrorCode.PROBLEM_SET_FORBIDDEN);
   }
 
   @ExceptionHandler(ProblemAlreadyInSetException.class)
-  public ResponseEntity<ProblemSetErrorResponse> handleProblemAlreadyInSet() {
+  public ResponseEntity<ErrorResponse> handleProblemAlreadyInSet() {
     return errorResponse(ErrorCode.PROBLEM_ALREADY_IN_SET);
   }
 
-  private ResponseEntity<ProblemSetErrorResponse> errorResponse(ErrorCode errorCode) {
-    return ResponseEntity.status(errorCode.status()).body(ProblemSetErrorResponse.from(errorCode));
+  private ResponseEntity<ErrorResponse> errorResponse(ErrorCode errorCode) {
+    return ResponseEntity.status(errorCode.status()).body(ErrorResponse.from(errorCode));
   }
 }

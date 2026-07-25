@@ -2,6 +2,7 @@ package com.orbone.server.problemset.service;
 
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
+import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
@@ -90,7 +91,7 @@ public class ProblemSetDbService implements ProblemSetService {
     // 요청받은 문제 id 중, 이미 문제집에 들어있는 것이 하나라도 있으면 요청 전체를 거부한다.
     List<ProblemResponse> requestedProblems = resolveProblems(request.problems());
     if (hasDuplicateProblemIds(requestedProblems)) {
-      throw new ProblemAlreadyInSetException("요청 안에 같은 문제가 중복으로 들어있습니다.");
+      throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다.");
     }
     List<ProblemResponse> alreadyExisting =
         requestedProblems.stream()

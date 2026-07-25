@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -34,6 +35,8 @@ class SecurityConfigTests {
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
         .andExpect(jsonPath("$.message").value("인증이 필요합니다."))
+        .andExpect(header().exists("X-Request-Id"))
+        .andExpect(jsonPath("$.requestId").isNotEmpty())
         .andExpect(
             result ->
                 assertThat(result.getResponse().getCharacterEncoding())
@@ -85,7 +88,10 @@ class SecurityConfigTests {
                                   "nickname": ""
                                 }
                                 """))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_FIELD"))
+        .andExpect(jsonPath("$.fieldErrors.length()").value(3))
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   @Test
@@ -139,8 +145,52 @@ class SecurityConfigTests {
                     {
                       "currentPassword": "",
                       "newPassword": "short"
-                    }
-                    """))
-        .andExpect(status().isBadRequest());
+                                }
+                                """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_FIELD"))
+        .andExpect(jsonPath("$.fieldErrors.length()").value(2));
+  }
+
+  @Test
+  void malformedJsonReturnsStructuredBadRequest() throws Exception {
+    mockMvc
+        .perform(
+            post("/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\": \"test@example.com\""))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+  }
+
+  @Test
+  void invalidPathVariableReturnsStructuredBadRequest() throws Exception {
+    String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+
+    mockMvc
+        .perform(get("/groups/not-a-uuid").cookie(new Cookie("access_token", accessToken)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PATH_VARIABLE"))
+        .andExpect(jsonPath("$.fieldErrors[0].field").value("groupId"))
+        .andExpect(jsonPath("$.fieldErrors[0].reason").value("INVALID_FORMAT"));
+  }
+
+  @Test
+  void unsupportedContentTypeReturnsStructuredBadRequest() throws Exception {
+    mockMvc
+        .perform(post("/auth/register").contentType(MediaType.TEXT_PLAIN).content("not-json"))
+        .andExpect(status().isUnsupportedMediaType())
+        .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+  }
+
+  @Test
+  void unsupportedMethodReturnsStructuredMethodNotAllowed() throws Exception {
+    String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+
+    mockMvc
+        .perform(post("/users/me").cookie(new Cookie("access_token", accessToken)))
+        .andExpect(status().isMethodNotAllowed())
+        .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
+        .andExpect(header().string(HttpHeaders.ALLOW, "GET"));
   }
 }
