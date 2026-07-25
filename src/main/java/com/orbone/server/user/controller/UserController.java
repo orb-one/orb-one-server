@@ -2,7 +2,10 @@ package com.orbone.server.user.controller;
 
 import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.auth.dto.MessageResponse;
+import com.orbone.server.auth.entity.UserAccount;
+import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.auth.service.PasswordChangeService;
+import com.orbone.server.common.security.ActiveUserNotFoundException;
 import com.orbone.server.common.security.RequireActiveUser;
 import com.orbone.server.user.dto.PasswordChangeRequest;
 import com.orbone.server.user.dto.UserMeResponse;
@@ -36,12 +39,16 @@ public class UserController {
           "orbone-user");
 
   private final ObjectProvider<PasswordChangeService> passwordChangeServiceProvider;
+  private final ObjectProvider<UserAccountRepository> userAccountRepositoryProvider;
 
-  public UserController(ObjectProvider<PasswordChangeService> passwordChangeServiceProvider) {
+  public UserController(
+      ObjectProvider<PasswordChangeService> passwordChangeServiceProvider,
+      ObjectProvider<UserAccountRepository> userAccountRepositoryProvider) {
     this.passwordChangeServiceProvider = passwordChangeServiceProvider;
+    this.userAccountRepositoryProvider = userAccountRepositoryProvider;
   }
 
-  @Operation(summary = "내 정보 조회", description = "현재 고정된 Mock 사용자 정보를 반환합니다.")
+  @Operation(summary = "내 정보 조회", description = "현재 인증된 사용자의 정보를 반환합니다.")
   @SecurityRequirement(name = "accessCookie")
   @ApiResponses({
     @ApiResponse(
@@ -53,9 +60,19 @@ public class UserController {
         description = "인증 실패",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
+  @RequireActiveUser
   @GetMapping("/me")
-  public ResponseEntity<UserMeResponse> getMe() {
-    return ResponseEntity.ok(MOCK_USER_ME_RESPONSE);
+  public ResponseEntity<UserMeResponse> getMe(@AuthenticationPrincipal String userId) {
+    UserAccountRepository userAccountRepository = userAccountRepositoryProvider.getIfAvailable();
+    if (userAccountRepository == null) {
+      return ResponseEntity.ok(MOCK_USER_ME_RESPONSE);
+    }
+
+    UserAccount userAccount =
+        userAccountRepository
+            .findById(userId)
+            .orElseThrow(ActiveUserNotFoundException::new);
+    return ResponseEntity.ok(toUserMeResponse(userAccount));
   }
 
   @Operation(
@@ -86,5 +103,10 @@ public class UserController {
                 userId, request.currentPassword(), request.newPassword()));
 
     return ResponseEntity.ok(new MessageResponse("Password changed successfully"));
+  }
+
+  private UserMeResponse toUserMeResponse(UserAccount userAccount) {
+    return new UserMeResponse(
+        UUID.fromString(userAccount.getId()), userAccount.getUsername(), userAccount.getNickname());
   }
 }
