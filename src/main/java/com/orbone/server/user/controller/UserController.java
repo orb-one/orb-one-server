@@ -69,9 +69,7 @@ public class UserController {
     }
 
     UserAccount userAccount =
-        userAccountRepository
-            .findById(userId)
-            .orElseThrow(ActiveUserNotFoundException::new);
+        userAccountRepository.findById(userId).orElseThrow(ActiveUserNotFoundException::new);
     return ResponseEntity.ok(toUserMeResponse(userAccount));
   }
 
