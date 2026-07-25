@@ -8,6 +8,7 @@ import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateResponse;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
+import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
@@ -73,7 +74,7 @@ public class PracticeMockService implements PracticeService {
     for (ProblemRequest problem : request.problems()) {
       ProblemKey key = new ProblemKey(problem.provider(), problem.externalProblemId());
       if (!seen.add(key)) {
-        throw new ProblemAlreadyInPracticeException("요청 안에 같은 문제가 중복으로 들어있습니다: " + key);
+        throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다: " + key);
       }
     }
 

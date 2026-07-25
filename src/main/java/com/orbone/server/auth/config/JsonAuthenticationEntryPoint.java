@@ -1,8 +1,8 @@
 package com.orbone.server.auth.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.common.error.ErrorCode;
+import com.orbone.server.common.error.ErrorResponse;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
