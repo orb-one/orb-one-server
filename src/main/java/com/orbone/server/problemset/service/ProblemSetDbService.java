@@ -2,7 +2,6 @@ package com.orbone.server.problemset.service;
 
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
-import com.orbone.server.problem.entity.ProblemId;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
@@ -47,7 +46,8 @@ public class ProblemSetDbService implements ProblemSetService {
     ProblemSet problemSet = new ProblemSet(groupId, request.name(), request.creatorId());
     problemSetRepository.save(problemSet);
 
-    List<ProblemResponse> problems = saveProblems(problemSet.getId(), request.problems());
+    List<ProblemResponse> problems = resolveProblems(request.problems());
+    saveProblemItems(problemSet.getId(), problems);
 
     return new ProblemSetCreateResponse(
         problemSet.getId(),
@@ -68,7 +68,8 @@ public class ProblemSetDbService implements ProblemSetService {
     problemSet.updateName(request.name());
 
     problemSetItemRepository.deleteAllByProblemSetId(problemSetId);
-    List<ProblemResponse> problems = saveProblems(problemSetId, request.problems());
+    List<ProblemResponse> problems = resolveProblems(request.problems());
+    saveProblemItems(problemSetId, problems);
 
     return new ProblemSetUpdateResponse(
         problemSet.getId(),
@@ -86,23 +87,27 @@ public class ProblemSetDbService implements ProblemSetService {
     validateOwner(problemSet, request.requesterId());
 
     // 요청받은 문제 id 중, 이미 문제집에 들어있는 것이 하나라도 있으면 요청 전체를 거부한다.
-    List<ProblemRequest> alreadyExisting =
-        request.problems().stream()
+    List<ProblemResponse> requestedProblems = resolveProblems(request.problems());
+    if (hasDuplicateProblemIds(requestedProblems)) {
+      throw new ProblemAlreadyInSetException("요청 안에 같은 문제가 중복으로 들어있습니다.");
+    }
+    List<ProblemResponse> alreadyExisting =
+        requestedProblems.stream()
             .filter(
                 problem ->
-                    problemSetItemRepository.existsByProblemSetIdAndProviderAndProblemId(
-                        problemSetId, problem.provider(), problem.problemId()))
+                    problemSetItemRepository.existsByProblemSetIdAndProblemId(
+                        problemSetId, problem.problemId()))
             .collect(Collectors.toList());
 
     if (!alreadyExisting.isEmpty()) {
       throw new ProblemAlreadyInSetException("이미 문제집에 포함된 문제가 있습니다: " + alreadyExisting);
     }
 
-    saveProblems(problemSetId, request.problems());
+    saveProblemItems(problemSetId, requestedProblems);
 
-    List<ProblemId> allProblemIds =
+    List<UUID> allProblemIds =
         problemSetItemRepository.findAllByProblemSetId(problemSetId).stream()
-            .map(item -> new ProblemId(item.getProvider(), item.getProblemId()))
+            .map(ProblemSetItem::getProblemId)
             .toList();
     List<ProblemResponse> allProblems = problemCatalogService.findAll(allProblemIds);
 
@@ -110,16 +115,17 @@ public class ProblemSetDbService implements ProblemSetService {
         problemSet.getId(), problemSet.getGroupId(), allProblems, problemSet.getUpdatedAt());
   }
 
-  private List<ProblemResponse> saveProblems(UUID problemSetId, List<ProblemRequest> requests) {
-    return requests.stream()
-        .map(
-            request -> {
-              ProblemResponse problem = problemCatalogService.resolveOrUpdate(request);
-              problemSetItemRepository.save(
-                  new ProblemSetItem(problemSetId, problem.provider(), problem.problemId()));
-              return problem;
-            })
-        .toList();
+  private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
+    return requests.stream().map(problemCatalogService::resolveOrUpdate).toList();
+  }
+
+  private void saveProblemItems(UUID problemSetId, List<ProblemResponse> problems) {
+    problems.forEach(
+        problem -> problemSetItemRepository.save(new ProblemSetItem(problemSetId, problem.problemId())));
+  }
+
+  private boolean hasDuplicateProblemIds(List<ProblemResponse> problems) {
+    return problems.stream().map(ProblemResponse::problemId).distinct().count() != problems.size();
   }
 
   /** problemSetId로 조회하고, 그 문제집이 groupId에 속하는지 확인한다. */

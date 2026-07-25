@@ -230,8 +230,9 @@ http://localhost:8080/v3/api-docs
 문제집 API는 access token Cookie 인증을 요구합니다.
 `creatorId`와 `requesterId`는 아직 인증 principal과 연결되지 않은 임시 요청 필드이며,
 인증 principal 연동 시 제거될 예정입니다.
-문제 목록은 `problems` 배열로 전달하며, 각 항목은 `provider`, `problemId`, `name`, `url`을 가집니다.
-동일한 `provider`와 `problemId`는 하나의 문제로 재사용하고, 요청에 포함된 `name`과 `url`이 있으면 최신 값으로 갱신합니다.
+문제 목록은 `problems` 배열로 전달하며, 각 항목은 `provider`, `externalProblemId`, `name`, `url`을 가집니다.
+서버는 UUID `problemId`를 생성하고, 동일한 `provider`와 `externalProblemId`는 하나의 문제로 재사용합니다.
+요청에 포함된 `name`과 `url`이 있으면 최신 값으로 갱신합니다.
 
 ## Mock API
 

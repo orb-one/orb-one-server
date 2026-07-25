@@ -71,7 +71,7 @@ public class PracticeMockService implements PracticeService {
     // mock 단계에서는 "이번 요청 안에서의 중복"만 확인한다.
     Set<ProblemKey> seen = new HashSet<>();
     for (ProblemRequest problem : request.problems()) {
-      ProblemKey key = new ProblemKey(problem.provider(), problem.problemId());
+      ProblemKey key = new ProblemKey(problem.provider(), problem.externalProblemId());
       if (!seen.add(key)) {
         throw new ProblemAlreadyInPracticeException("요청 안에 같은 문제가 중복으로 들어있습니다: " + key);
       }
@@ -85,7 +85,8 @@ public class PracticeMockService implements PracticeService {
     return problems.stream().map(ProblemResponse::from).toList();
   }
 
-  private record ProblemKey(com.orbone.server.problem.ProblemProvider provider, String problemId) {}
+  private record ProblemKey(
+      com.orbone.server.problem.ProblemProvider provider, String externalProblemId) {}
 
   private void validateEndDateNotInPast(LocalDateTime endDate) {
     if (endDate.isBefore(LocalDateTime.now())) {
