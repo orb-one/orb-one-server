@@ -9,10 +9,12 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "외부 코딩 문제 등록 정보")
 public record ProblemRequest(
     @NotNull @Schema(description = "문제 제공자", example = "SWEA") ProblemProvider provider,
-    @NotBlank
-        @Size(max = 128)
-        @Schema(description = "제공자 내부 문제 식별자", example = "1204")
+    @NotBlank @Size(max = 128) @Schema(description = "제공자 내부 문제 식별자", example = "1204")
         String externalProblemId,
     @NotBlank @Size(max = 100) @Schema(description = "문제 제목", example = "최빈수 구하기") String name,
-    @Size(max = 500) @Schema(description = "문제 원문 URL", example = "https://swexpertacademy.com/main/code/problem/problemDetail.do?problemLevel=3&contestProbId=AV13zo1KAAACFAYh")
+    @Size(max = 500)
+        @Schema(
+            description = "문제 원문 URL",
+            example =
+                "https://swexpertacademy.com/main/code/problem/problemDetail.do?problemLevel=3&contestProbId=AV13zo1KAAACFAYh")
         String url) {}

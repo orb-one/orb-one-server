@@ -34,7 +34,8 @@ public class ProblemSetDbService implements ProblemSetService {
 
   public ProblemSetDbService(
       ProblemSetRepository problemSetRepository,
-      ProblemSetItemRepository problemSetItemRepository, ProblemCatalogService problemCatalogService) {
+      ProblemSetItemRepository problemSetItemRepository,
+      ProblemCatalogService problemCatalogService) {
     this.problemSetRepository = problemSetRepository;
     this.problemSetItemRepository = problemSetItemRepository;
     this.problemCatalogService = problemCatalogService;
@@ -121,7 +122,8 @@ public class ProblemSetDbService implements ProblemSetService {
 
   private void saveProblemItems(UUID problemSetId, List<ProblemResponse> problems) {
     problems.forEach(
-        problem -> problemSetItemRepository.save(new ProblemSetItem(problemSetId, problem.problemId())));
+        problem ->
+            problemSetItemRepository.save(new ProblemSetItem(problemSetId, problem.problemId())));
   }
 
   private boolean hasDuplicateProblemIds(List<ProblemResponse> problems) {

@@ -1,7 +1,7 @@
 package com.orbone.server.problemset.service;
 
-import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.dto.ProblemRequest;
+import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
@@ -49,7 +49,11 @@ public class ProblemSetMockService implements ProblemSetService {
     //   3. 이름 수정 + 기존 ProblemSetItem 전부 삭제 후 새 목록으로 재저장 (전체 교체).
     // mock 단계에서는 이 과정 없이 받은 값을 그대로 반영한 것처럼 응답한다.
     return new ProblemSetUpdateResponse(
-        problemSetId, groupId, request.name(), toResponses(request.problems()), LocalDateTime.now());
+        problemSetId,
+        groupId,
+        request.name(),
+        toResponses(request.problems()),
+        LocalDateTime.now());
   }
 
   @Override

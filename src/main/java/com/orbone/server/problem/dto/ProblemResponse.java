@@ -14,6 +14,10 @@ public record ProblemResponse(
 
   public static ProblemResponse from(ProblemRequest request) {
     return new ProblemResponse(
-        UUID.randomUUID(), request.provider(), request.externalProblemId(), request.name(), request.url());
+        UUID.randomUUID(),
+        request.provider(),
+        request.externalProblemId(),
+        request.name(),
+        request.url());
   }
 }
