@@ -27,8 +27,7 @@ public record ProblemSetUpdateRequest(
         @Size(max = 100, message = "문제집 이름은 100자를 넘을 수 없습니다.")
         @Schema(description = "수정할 문제집 이름")
         String name,
-    @NotEmpty(message = "문제는 최소 1개 이상이어야 합니다.")
-        @Schema(description = "수정할 문제 목록 (기존 목록을 완전히 대체함)")
+    @NotEmpty(message = "문제는 최소 1개 이상이어야 합니다.") @Schema(description = "수정할 문제 목록 (기존 목록을 완전히 대체함)")
         List<@Valid ProblemRequest> problems,
     @NotNull(message = "requesterId는 필수입니다.")
         @Schema(description = "수정을 요청하는 사용자 ID. 추후 인증 principal 연동 시 제거될 임시 필드.")

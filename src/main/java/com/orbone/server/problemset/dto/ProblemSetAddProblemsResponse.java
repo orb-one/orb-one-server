@@ -1,7 +1,7 @@
 package com.orbone.server.problemset.dto;
 
-import io.swagger.v3.oas.annotations.media.Schema;
 import com.orbone.server.problem.dto.ProblemResponse;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
