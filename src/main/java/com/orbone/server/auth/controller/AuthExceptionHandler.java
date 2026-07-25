@@ -5,6 +5,7 @@ import com.orbone.server.auth.service.DuplicateEmailException;
 import com.orbone.server.auth.service.InvalidLoginException;
 import com.orbone.server.auth.service.InvalidRefreshTokenException;
 import com.orbone.server.common.error.ErrorCode;
+import com.orbone.server.common.security.ActiveUserNotFoundException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -25,6 +26,11 @@ public class AuthExceptionHandler {
   @ExceptionHandler(InvalidRefreshTokenException.class)
   public ResponseEntity<ErrorResponse> handleInvalidRefreshToken() {
     return errorResponse(ErrorCode.INVALID_REFRESH_TOKEN);
+  }
+
+  @ExceptionHandler(ActiveUserNotFoundException.class)
+  public ResponseEntity<ErrorResponse> handleActiveUserNotFound() {
+    return errorResponse(ErrorCode.UNAUTHENTICATED);
   }
 
   private ResponseEntity<ErrorResponse> errorResponse(ErrorCode errorCode) {

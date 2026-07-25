@@ -19,7 +19,7 @@ class AuthExceptionHandlerTests {
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     assertThat(response.getBody()).isNotNull();
     assertThat(response.getBody().code()).isEqualTo(ErrorCode.DUPLICATE_EMAIL);
-    assertThat(response.getBody().message()).isEqualTo("이미 가입된 이메일입니다.");
+    assertThat(response.getBody().message()).isEqualTo(ErrorCode.DUPLICATE_EMAIL.message());
     assertThat(response.getBody().timestamp()).isNotNull();
   }
 
@@ -30,7 +30,7 @@ class AuthExceptionHandlerTests {
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     assertThat(response.getBody()).isNotNull();
     assertThat(response.getBody().code()).isEqualTo(ErrorCode.INVALID_CREDENTIALS);
-    assertThat(response.getBody().message()).isEqualTo("이메일 또는 비밀번호가 올바르지 않습니다.");
+    assertThat(response.getBody().message()).isEqualTo(ErrorCode.INVALID_CREDENTIALS.message());
     assertThat(response.getBody().timestamp()).isNotNull();
   }
 
@@ -41,7 +41,18 @@ class AuthExceptionHandlerTests {
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     assertThat(response.getBody()).isNotNull();
     assertThat(response.getBody().code()).isEqualTo(ErrorCode.INVALID_REFRESH_TOKEN);
-    assertThat(response.getBody().message()).isEqualTo("Refresh Token이 유효하지 않습니다.");
+    assertThat(response.getBody().message()).isEqualTo(ErrorCode.INVALID_REFRESH_TOKEN.message());
+    assertThat(response.getBody().timestamp()).isNotNull();
+  }
+
+  @Test
+  void handleActiveUserNotFoundReturnsUnauthorizedResponse() {
+    ResponseEntity<ErrorResponse> response = authExceptionHandler.handleActiveUserNotFound();
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    assertThat(response.getBody()).isNotNull();
+    assertThat(response.getBody().code()).isEqualTo(ErrorCode.UNAUTHENTICATED);
+    assertThat(response.getBody().message()).isEqualTo(ErrorCode.UNAUTHENTICATED.message());
     assertThat(response.getBody().timestamp()).isNotNull();
   }
 }
