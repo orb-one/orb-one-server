@@ -33,7 +33,9 @@ class UserControllerTests {
     UserMeResponse response = userController.getMe(USER_ID).getBody();
 
     assertThat(response)
-        .isEqualTo(new UserMeResponse(java.util.UUID.fromString(USER_ID), "user@example.com", "orbone-user"));
+        .isEqualTo(
+            new UserMeResponse(
+                java.util.UUID.fromString(USER_ID), "user@example.com", "orbone-user"));
   }
 
   @Test
@@ -53,8 +55,7 @@ class UserControllerTests {
 
     assertThat(response)
         .isEqualTo(
-            new UserMeResponse(
-                java.util.UUID.fromString(USER_ID), "member@example.com", "member"));
+            new UserMeResponse(java.util.UUID.fromString(USER_ID), "member@example.com", "member"));
     verify(userAccountRepository).findById(USER_ID);
   }
 
