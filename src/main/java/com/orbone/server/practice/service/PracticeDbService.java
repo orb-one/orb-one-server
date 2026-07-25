@@ -10,6 +10,9 @@ import com.orbone.server.practice.entity.Practice;
 import com.orbone.server.practice.entity.PracticeItem;
 import com.orbone.server.practice.repository.PracticeItemRepository;
 import com.orbone.server.practice.repository.PracticeRepository;
+import com.orbone.server.problem.dto.ProblemRequest;
+import com.orbone.server.problem.dto.ProblemResponse;
+import com.orbone.server.problem.service.ProblemCatalogService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -28,11 +31,15 @@ public class PracticeDbService implements PracticeService {
 
   private final PracticeRepository practiceRepository;
   private final PracticeItemRepository practiceItemRepository;
+  private final ProblemCatalogService problemCatalogService;
 
   public PracticeDbService(
-      PracticeRepository practiceRepository, PracticeItemRepository practiceItemRepository) {
+      PracticeRepository practiceRepository,
+      PracticeItemRepository practiceItemRepository,
+      ProblemCatalogService problemCatalogService) {
     this.practiceRepository = practiceRepository;
     this.practiceItemRepository = practiceItemRepository;
+    this.problemCatalogService = problemCatalogService;
   }
 
   @Override
@@ -45,11 +52,8 @@ public class PracticeDbService implements PracticeService {
             groupId, request.title(), request.startDate(), request.endDate(), request.creatorId());
     practiceRepository.save(practice);
 
-    request
-        .problemIds()
-        .forEach(
-            problemId ->
-                practiceItemRepository.save(new PracticeItem(practice.getId(), problemId)));
+    List<ProblemResponse> problems = resolveProblems(request.problems());
+    saveProblemItems(practice.getId(), problems);
 
     return new PracticeCreateResponse(
         practice.getId(),
@@ -57,7 +61,7 @@ public class PracticeDbService implements PracticeService {
         practice.getName(),
         practice.getStartDate(),
         practice.getEndDate(),
-        request.problemIds(),
+        problems,
         practice.getCreatedBy(),
         practice.getCreatedAt());
   }
@@ -100,28 +104,45 @@ public class PracticeDbService implements PracticeService {
     }
 
     // 요청받은 문제 id 중 하나라도 이미 등록되어 있으면 요청 전체를 거부한다.
-    List<UUID> alreadyExisting =
-        request.problemIds().stream()
+    List<ProblemResponse> requestedProblems = resolveProblems(request.problems());
+    if (hasDuplicateProblemIds(requestedProblems)) {
+      throw new ProblemAlreadyInPracticeException("요청 안에 같은 문제가 중복으로 들어있습니다.");
+    }
+    List<ProblemResponse> alreadyExisting =
+        requestedProblems.stream()
             .filter(
-                problemId ->
-                    practiceItemRepository.existsByPracticeIdAndProblemId(practiceId, problemId))
+                problem ->
+                    practiceItemRepository.existsByPracticeIdAndProblemId(
+                        practiceId, problem.problemId()))
             .collect(Collectors.toList());
 
     if (!alreadyExisting.isEmpty()) {
       throw new ProblemAlreadyInPracticeException("이미 연습에 포함된 문제가 있습니다: " + alreadyExisting);
     }
 
-    request
-        .problemIds()
-        .forEach(problemId -> practiceItemRepository.save(new PracticeItem(practiceId, problemId)));
+    saveProblemItems(practiceId, requestedProblems);
 
     List<UUID> allProblemIds =
         practiceItemRepository.findAllByPracticeId(practiceId).stream()
             .map(PracticeItem::getProblemId)
             .toList();
+    List<ProblemResponse> allProblems = problemCatalogService.findAll(allProblemIds);
 
     return new PracticeAddProblemsResponse(
-        practice.getId(), practice.getGroupId(), allProblemIds, practice.getUpdatedAt());
+        practice.getId(), practice.getGroupId(), allProblems, practice.getUpdatedAt());
+  }
+
+  private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
+    return requests.stream().map(problemCatalogService::resolveOrUpdate).toList();
+  }
+
+  private void saveProblemItems(UUID practiceId, List<ProblemResponse> problems) {
+    problems.forEach(
+        problem -> practiceItemRepository.save(new PracticeItem(practiceId, problem.problemId())));
+  }
+
+  private boolean hasDuplicateProblemIds(List<ProblemResponse> problems) {
+    return problems.stream().map(ProblemResponse::problemId).distinct().count() != problems.size();
   }
 
   /** practiceId로 조회하고, 그 연습이 groupId에 속하는지 확인한다. */

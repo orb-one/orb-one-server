@@ -2,7 +2,9 @@ package com.orbone.server.problemset.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.orbone.server.problem.dto.ProblemRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -24,8 +26,8 @@ public record ProblemSetCreateRequest(
         @Size(max = 100, message = "문제집 이름은 100자를 넘을 수 없습니다.")
         @Schema(description = "문제집 이름", example = "그리디 알고리즘 모음")
         String name,
-    @NotEmpty(message = "문제 id는 최소 1개 이상이어야 합니다.") @Schema(description = "문제집에 포함될 문제 id 목록")
-        List<UUID> problemIds,
+    @NotEmpty(message = "문제는 최소 1개 이상이어야 합니다.") @Schema(description = "문제집에 포함될 문제 목록")
+        List<@Valid ProblemRequest> problems,
     @NotNull(message = "creatorId는 필수입니다.")
         @Schema(
             description = "문제집 생성자로 지정할 사용자 ID. 추후 인증 principal 연동 시 제거될 임시 필드.",
@@ -34,10 +36,10 @@ public record ProblemSetCreateRequest(
   @JsonCreator
   public ProblemSetCreateRequest(
       @JsonProperty("name") String name,
-      @JsonProperty("problemIds") List<UUID> problemIds,
+      @JsonProperty("problems") List<@Valid ProblemRequest> problems,
       @JsonProperty("creatorId") UUID creatorId) {
     this.name = name;
-    this.problemIds = problemIds;
+    this.problems = problems;
     this.creatorId = creatorId;
   }
 }
