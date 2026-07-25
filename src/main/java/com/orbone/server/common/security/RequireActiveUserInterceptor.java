@@ -1,9 +1,9 @@
 package com.orbone.server.common.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.common.error.ErrorCode;
+import com.orbone.server.common.error.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;

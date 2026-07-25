@@ -1,11 +1,10 @@
 package com.orbone.server.problemset.controller;
 
-import com.orbone.server.auth.dto.ErrorResponse;
+import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
-import com.orbone.server.problemset.dto.ProblemSetErrorResponse;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateResponse;
 import com.orbone.server.problemset.service.ProblemSetService;
@@ -104,11 +103,11 @@ public class ProblemSetController {
     @ApiResponse(
         responseCode = "403",
         description = "문제집 수정 권한 없음",
-        content = @Content(schema = @Schema(implementation = ProblemSetErrorResponse.class))),
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "404",
         description = "문제집을 찾을 수 없음",
-        content = @Content(schema = @Schema(implementation = ProblemSetErrorResponse.class)))
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PutMapping("/{problemSetId}")
   public ResponseEntity<ProblemSetUpdateResponse> updateProblemSet(
@@ -145,15 +144,15 @@ public class ProblemSetController {
     @ApiResponse(
         responseCode = "403",
         description = "문제집 수정 권한 없음",
-        content = @Content(schema = @Schema(implementation = ProblemSetErrorResponse.class))),
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "404",
         description = "문제집을 찾을 수 없음",
-        content = @Content(schema = @Schema(implementation = ProblemSetErrorResponse.class))),
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "409",
         description = "이미 문제집에 포함된 문제",
-        content = @Content(schema = @Schema(implementation = ProblemSetErrorResponse.class)))
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping("/{problemSetId}/problems")
   public ResponseEntity<ProblemSetAddProblemsResponse> addProblems(

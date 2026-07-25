@@ -1,10 +1,10 @@
 package com.orbone.server.auth.controller;
 
-import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.auth.service.DuplicateEmailException;
 import com.orbone.server.auth.service.InvalidLoginException;
 import com.orbone.server.auth.service.InvalidRefreshTokenException;
 import com.orbone.server.common.error.ErrorCode;
+import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.security.ActiveUserNotFoundException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;

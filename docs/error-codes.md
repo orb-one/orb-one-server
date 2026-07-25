@@ -2,6 +2,37 @@
 
 This document lists application error codes exposed by the server API.
 
+## Common response format
+
+All API errors use the following JSON structure. `fieldErrors` is included only for field validation errors.
+
+```json
+{
+  "code": "INVALID_FIELD",
+  "message": "요청 값이 올바르지 않습니다.",
+  "timestamp": "2026-07-26T00:00:00Z",
+  "requestId": "6b43fb4e-2532-498d-95e1-1d02fec4e6dc",
+  "fieldErrors": [
+    { "field": "email", "reason": "INVALID_FORMAT" }
+  ]
+}
+```
+
+`requestId` is also returned in the `X-Request-Id` response header. Use it to locate the server log for an unexpected error. The response never includes database error details or stack traces.
+
+## Common request and authorization errors
+
+| Code | HTTP Status | Message | Description |
+| --- | --- | --- | --- |
+| FORBIDDEN | 403 | 요청을 수행할 권한이 없습니다. | 인증은 됐지만 해당 작업 권한이 없는 경우 |
+| INVALID_FIELD | 400 | 요청 값이 올바르지 않습니다. | Bean Validation 실패. `fieldErrors`에 필드와 원인이 포함됨 |
+| MALFORMED_REQUEST | 400 | 요청 본문 형식이 올바르지 않습니다. | JSON 문법, enum 등 요청 본문을 읽을 수 없는 경우 |
+| INVALID_PATH_VARIABLE | 400 | 요청 경로 값이 올바르지 않습니다. | UUID 등 path variable 형식이 잘못된 경우 |
+| METHOD_NOT_ALLOWED | 405 | 지원하지 않는 HTTP 메서드입니다. | 해당 경로가 요청 메서드를 지원하지 않는 경우 |
+| UNSUPPORTED_MEDIA_TYPE | 415 | 지원하지 않는 콘텐츠 형식입니다. | API가 받지 않는 `Content-Type`인 경우 |
+| INTERNAL_SERVER_ERROR | 500 | 서버 내부 오류가 발생했습니다. | 처리하지 못한 서버 예외. `requestId`로 로그 추적 |
+| DUPLICATE_PROBLEM_IN_REQUEST | 400 | 요청에 중복된 문제가 포함되어 있습니다. | 한 요청 본문에 같은 provider와 externalProblemId가 반복된 경우 |
+
 ## Auth
 
 | Code | HTTP Status | Message | Description |
@@ -22,9 +53,22 @@ This document lists application error codes exposed by the server API.
 | PATCH /users/me/password | 401 | UNAUTHENTICATED |
 | PATCH /users/me/password | 401 | INVALID_CREDENTIALS |
 
+`INVALID_CREDENTIALS` is deliberately shared by login and current-password verification so that the API does not reveal authentication details beyond the endpoint context.
+
 ## User
 
-To be defined.
+| Code | HTTP Status | Message | Description |
+| --- | --- | --- | --- |
+| UNAUTHENTICATED | 401 | 인증이 필요합니다. | `/users/me` 및 비밀번호 변경 요청에 Access Token이 없거나 유효하지 않은 경우 |
+| INVALID_CREDENTIALS | 401 | 이메일 또는 비밀번호가 올바르지 않습니다. | 비밀번호 변경 시 현재 비밀번호가 일치하지 않는 경우 |
+
+## User API Error Matrix
+
+| API | HTTP Status | Code |
+| --- | --- | --- |
+| GET /users/me | 401 | UNAUTHENTICATED |
+| PATCH /users/me/password | 400 | INVALID_FIELD, MALFORMED_REQUEST |
+| PATCH /users/me/password | 401 | UNAUTHENTICATED, INVALID_CREDENTIALS |
 
 ## Group
 
@@ -51,6 +95,7 @@ To be defined.
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 404 | PROBLEM_SET_NOT_FOUND |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 403 | PROBLEM_SET_FORBIDDEN |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 409 | PROBLEM_ALREADY_IN_SET |
+| POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 400 | DUPLICATE_PROBLEM_IN_REQUEST |
 
 ## Practice
 
@@ -75,3 +120,4 @@ To be defined.
 | POST /groups/{groupId}/practices/{practiceId}/problems | 403 | PRACTICE_FORBIDDEN |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PRACTICE_ALREADY_ENDED |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PROBLEM_ALREADY_IN_PRACTICE |
+| POST /groups/{groupId}/practices/{practiceId}/problems | 400 | DUPLICATE_PROBLEM_IN_REQUEST |
