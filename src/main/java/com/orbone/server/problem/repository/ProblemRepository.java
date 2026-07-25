@@ -1,7 +1,13 @@
 package com.orbone.server.problem.repository;
 
 import com.orbone.server.problem.entity.Problem;
-import com.orbone.server.problem.entity.ProblemId;
+import com.orbone.server.problem.ProblemProvider;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface ProblemRepository extends JpaRepository<Problem, ProblemId> {}
+public interface ProblemRepository extends JpaRepository<Problem, UUID> {
+
+  Optional<Problem> findByProviderAndExternalProblemId(
+      ProblemProvider provider, String externalProblemId);
+}

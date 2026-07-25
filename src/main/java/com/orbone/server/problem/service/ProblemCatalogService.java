@@ -3,9 +3,9 @@ package com.orbone.server.problem.service;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.entity.Problem;
-import com.orbone.server.problem.entity.ProblemId;
 import com.orbone.server.problem.repository.ProblemRepository;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
@@ -20,25 +20,36 @@ public class ProblemCatalogService {
   }
 
   public ProblemResponse resolveOrUpdate(ProblemRequest request) {
-    ProblemId id = new ProblemId(request.provider(), request.problemId());
     Problem problem =
         problemRepository
-            .findById(id)
+            .findByProviderAndExternalProblemId(request.provider(), request.externalProblemId())
             .map(
                 existing -> {
                   existing.updateDetails(request.name(), request.url());
                   return existing;
                 })
-            .orElseGet(() -> problemRepository.saveAndFlush(new Problem(id, request.name(), request.url())));
+            .orElseGet(
+                () ->
+                    problemRepository.saveAndFlush(
+                        new Problem(
+                            UUID.randomUUID(),
+                            request.provider(),
+                            request.externalProblemId(),
+                            request.name(),
+                            request.url())));
     return toResponse(problem);
   }
 
   public static ProblemResponse toResponse(Problem problem) {
     return new ProblemResponse(
-        problem.getId().getProvider(), problem.getId().getProblemId(), problem.getName(), problem.getUrl());
+        problem.getId(),
+        problem.getProvider(),
+        problem.getExternalProblemId(),
+        problem.getName(),
+        problem.getUrl());
   }
 
-  public List<ProblemResponse> findAll(List<ProblemId> ids) {
+  public List<ProblemResponse> findAll(List<UUID> ids) {
     return ids.stream()
         .map(
             id ->
