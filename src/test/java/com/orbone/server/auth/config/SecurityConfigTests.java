@@ -1,6 +1,7 @@
 package com.orbone.server.auth.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -112,6 +113,26 @@ class SecurityConfigTests {
   }
 
   @Test
+  void accountDeletionRequiresAccessToken() throws Exception {
+    mockMvc
+        .perform(delete("/users/me"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+  }
+
+  @Test
+  void accountDeletionWithValidMockAccessTokenClearsCookies() throws Exception {
+    String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+
+    mockMvc
+        .perform(delete("/users/me").cookie(new Cookie("access_token", accessToken)))
+        .andExpect(status().isNoContent())
+        .andExpect(
+            result ->
+                assertThat(result.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).hasSize(2));
+  }
+
+  @Test
   void passwordChangeWithValidAccessTokenReturnsSuccess() throws Exception {
     String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
 
@@ -191,6 +212,10 @@ class SecurityConfigTests {
         .perform(post("/users/me").cookie(new Cookie("access_token", accessToken)))
         .andExpect(status().isMethodNotAllowed())
         .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
-        .andExpect(header().string(HttpHeaders.ALLOW, "GET"));
+        .andExpect(
+            result ->
+                assertThat(result.getResponse().getHeader(HttpHeaders.ALLOW))
+                    .contains("GET")
+                    .contains("DELETE"));
   }
 }

@@ -1,5 +1,6 @@
 package com.orbone.server.user.controller;
 
+import com.orbone.server.auth.cookie.AuthCookieService;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.entity.UserAccount;
 import com.orbone.server.auth.repository.UserAccountRepository;
@@ -9,6 +10,7 @@ import com.orbone.server.common.security.ActiveUserNotFoundException;
 import com.orbone.server.common.security.RequireActiveUser;
 import com.orbone.server.user.dto.PasswordChangeRequest;
 import com.orbone.server.user.dto.UserMeResponse;
+import com.orbone.server.user.service.AccountDeletionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -16,11 +18,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -40,12 +44,18 @@ public class UserController {
 
   private final ObjectProvider<PasswordChangeService> passwordChangeServiceProvider;
   private final ObjectProvider<UserAccountRepository> userAccountRepositoryProvider;
+  private final ObjectProvider<AccountDeletionService> accountDeletionServiceProvider;
+  private final AuthCookieService authCookieService;
 
   public UserController(
       ObjectProvider<PasswordChangeService> passwordChangeServiceProvider,
-      ObjectProvider<UserAccountRepository> userAccountRepositoryProvider) {
+      ObjectProvider<UserAccountRepository> userAccountRepositoryProvider,
+      ObjectProvider<AccountDeletionService> accountDeletionServiceProvider,
+      AuthCookieService authCookieService) {
     this.passwordChangeServiceProvider = passwordChangeServiceProvider;
     this.userAccountRepositoryProvider = userAccountRepositoryProvider;
+    this.accountDeletionServiceProvider = accountDeletionServiceProvider;
+    this.authCookieService = authCookieService;
   }
 
   @Operation(summary = "내 정보 조회", description = "현재 인증된 사용자의 정보를 반환합니다.")
@@ -101,6 +111,33 @@ public class UserController {
                 userId, request.currentPassword(), request.newPassword()));
 
     return ResponseEntity.ok(new MessageResponse("Password changed successfully"));
+  }
+
+  @Operation(
+      summary = "회원탈퇴",
+      description = "현재 사용자를 영구 삭제합니다. 소유 중인 그룹이 있으면 소유권을 이전하거나 그룹을 폐쇄한 뒤 탈퇴할 수 있습니다.")
+  @SecurityRequirement(name = "accessCookie")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "회원탈퇴 성공"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "소유 중인 그룹 존재",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @RequireActiveUser
+  @DeleteMapping("/me")
+  public ResponseEntity<Void> deleteMe(
+      @AuthenticationPrincipal String userId, HttpServletResponse servletResponse) {
+    AccountDeletionService accountDeletionService = accountDeletionServiceProvider.getIfAvailable();
+    if (accountDeletionService != null) {
+      accountDeletionService.deleteAccount(userId);
+    }
+    authCookieService.clearAuthCookies(servletResponse);
+    return ResponseEntity.noContent().build();
   }
 
   private UserMeResponse toUserMeResponse(UserAccount userAccount) {

@@ -6,11 +6,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.orbone.server.auth.cookie.AuthCookieService;
 import com.orbone.server.auth.entity.UserAccount;
 import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.auth.service.PasswordChangeService;
 import com.orbone.server.common.security.ActiveUserNotFoundException;
 import com.orbone.server.user.dto.UserMeResponse;
+import com.orbone.server.user.service.AccountDeletionService;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -22,9 +24,16 @@ class UserControllerTests {
 
   private final ObjectProvider<PasswordChangeService> passwordChangeServiceProvider = mock();
   private final ObjectProvider<UserAccountRepository> userAccountRepositoryProvider = mock();
+  private final ObjectProvider<AccountDeletionService> accountDeletionServiceProvider = mock();
   private final UserAccountRepository userAccountRepository = mock();
+  private final AccountDeletionService accountDeletionService = mock();
+  private final AuthCookieService authCookieService = mock();
   private final UserController userController =
-      new UserController(passwordChangeServiceProvider, userAccountRepositoryProvider);
+      new UserController(
+          passwordChangeServiceProvider,
+          userAccountRepositoryProvider,
+          accountDeletionServiceProvider,
+          authCookieService);
 
   @Test
   void getMeReturnsMockUserWhenDbRepositoryIsUnavailable() {
@@ -66,5 +75,17 @@ class UserControllerTests {
 
     assertThatThrownBy(() -> userController.getMe(USER_ID))
         .isInstanceOf(ActiveUserNotFoundException.class);
+  }
+
+  @Test
+  void deleteMeUsesDbServiceWhenAvailable() {
+    jakarta.servlet.http.HttpServletResponse servletResponse = mock();
+    when(accountDeletionServiceProvider.getIfAvailable()).thenReturn(accountDeletionService);
+
+    assertThat(userController.deleteMe(USER_ID, servletResponse).getStatusCode().value())
+        .isEqualTo(204);
+
+    verify(accountDeletionService).deleteAccount(USER_ID);
+    verify(authCookieService).clearAuthCookies(servletResponse);
   }
 }

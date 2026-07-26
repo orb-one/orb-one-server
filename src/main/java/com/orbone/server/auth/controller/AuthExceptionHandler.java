@@ -6,6 +6,7 @@ import com.orbone.server.auth.service.InvalidRefreshTokenException;
 import com.orbone.server.common.error.ErrorCode;
 import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.security.ActiveUserNotFoundException;
+import com.orbone.server.user.service.UserOwnsGroupException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -31,6 +32,11 @@ public class AuthExceptionHandler {
   @ExceptionHandler(ActiveUserNotFoundException.class)
   public ResponseEntity<ErrorResponse> handleActiveUserNotFound() {
     return errorResponse(ErrorCode.UNAUTHENTICATED);
+  }
+
+  @ExceptionHandler(UserOwnsGroupException.class)
+  public ResponseEntity<ErrorResponse> handleUserOwnsGroup() {
+    return errorResponse(ErrorCode.USER_OWNS_GROUP);
   }
 
   private ResponseEntity<ErrorResponse> errorResponse(ErrorCode errorCode) {
