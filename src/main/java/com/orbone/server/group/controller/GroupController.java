@@ -1,10 +1,10 @@
 package com.orbone.server.group.controller;
 
 import com.orbone.server.common.error.ErrorResponse;
+import com.orbone.server.common.security.RequireActiveUser;
 import com.orbone.server.group.dto.GroupCreateRequest;
 import com.orbone.server.group.dto.GroupCreateResponse;
 import com.orbone.server.group.dto.GroupHomeResponse;
-import com.orbone.server.group.dto.GroupJoinRequest;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.service.GroupService;
@@ -19,6 +19,7 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/groups")
+@RequireActiveUser
 @Tag(name = "Group", description = "그룹 관련 API")
 @SecurityRequirement(name = "accessCookie")
 public class GroupController {
@@ -47,15 +49,16 @@ public class GroupController {
   }
 
   /**
-   * 그룹을 생성한다. 생성한 사용자는 자동으로 해당 그룹의 OWNER가 된다고 가정한다.
+   * 그룹을 생성한다. 인증된 사용자는 자동으로 해당 그룹의 OWNER가 된다.
    *
-   * @param request 그룹 생성 요청 (이름, 소유자 id)
+   * @param userId 인증된 그룹 생성자 ID
+   * @param request 그룹 생성 요청
    * @return 생성된 그룹 정보
    */
   @Operation(
       summary = "그룹 생성",
       description =
-          "새 그룹을 생성하고 요청한 ownerId를 OWNER로 지정한다. "
+          "새 그룹을 생성하고 인증된 사용자를 OWNER로 지정한다. "
               + "db profile에서는 DB에 저장하고, mock profile에서는 요청 값을 바탕으로 응답한다.")
   @ApiResponses({
     @ApiResponse(
@@ -70,10 +73,8 @@ public class GroupController {
   })
   @PostMapping
   public ResponseEntity<GroupCreateResponse> createGroup(
-      @Valid @RequestBody GroupCreateRequest request) {
-    // @Valid
-
-    GroupCreateResponse response = groupService.createGroup(request);
+      @AuthenticationPrincipal String userId, @Valid @RequestBody GroupCreateRequest request) {
+    GroupCreateResponse response = groupService.createGroup(UUID.fromString(userId), request);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
@@ -106,18 +107,14 @@ public class GroupController {
   /**
    * 그룹에 가입한다
    *
-   * access_token Cookie 인증은 적용되어 있지만, 사용자 식별은 아직 인증 principal과 연결되지 않아
-   * 요청 body에서 userId를 직접 받는다.
-   *
    * @param groupId 가입할 그룹의 ID
-   * @param request 가입 요청 (임시: userId 포함)
+   * @param userId 인증된 가입 사용자 ID
    * @return 가입 결과
    */
   @Operation(
       summary = "그룹 가입",
       description =
-          "요청한 userId를 그룹의 MEMBER로 가입시킨다. "
-              + "db profile에서는 DB에 저장하고, mock profile에서는 성공 응답을 반환한다.")
+          "인증된 사용자를 그룹의 MEMBER로 가입시킨다. " + "db profile에서는 DB에 저장하고, mock profile에서는 성공 응답을 반환한다.")
   @ApiResponses({
     @ApiResponse(
         responseCode = "201",
@@ -131,26 +128,23 @@ public class GroupController {
   })
   @PostMapping("/{groupId}/members")
   public ResponseEntity<GroupJoinResponse> joinGroup(
-      @PathVariable UUID groupId, @Valid @RequestBody GroupJoinRequest request) {
-    GroupJoinResponse response = groupService.joinGroup(groupId, request.userId());
+      @PathVariable UUID groupId, @AuthenticationPrincipal String userId) {
+    GroupJoinResponse response = groupService.joinGroup(groupId, UUID.fromString(userId));
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
   /**
    * 그룹에서 탈퇴한다
    *
-   * access_token Cookie 인증은 적용되어 있지만, 탈퇴할 사용자는 아직 인증 principal과 연결되지 않아
-   * path의 userId로 지정한다.
-   * OWNER 탈퇴 시 위임/그룹 삭제 정책은 아직 정해지지 않아 이번 구현에는 포함하지 않았다.
+   * 인증된 사용자가 그룹에서 탈퇴한다. 그룹 OWNER는 소유권을 이전하거나 그룹을 폐쇄하기 전에는 탈퇴할 수 없다.
    *
    * @param groupId 탈퇴할 그룹의 ID
-   * @param userId  탈퇴하는 사용자의 ID
+   * @param userId 인증된 탈퇴 사용자 ID
    * @return 탈퇴 결과
    */
   @Operation(
       summary = "그룹 탈퇴",
-      description =
-          "path로 지정한 사용자를 그룹에서 탈퇴시킨다. db profile에서는 DB에서 삭제하고, mock profile에서는 성공 응답을 반환한다.")
+      description = "인증된 사용자를 그룹에서 탈퇴시킨다. db profile에서는 DB에서 삭제하고, mock profile에서는 성공 응답을 반환한다.")
   @ApiResponses({
     @ApiResponse(
         responseCode = "200",
@@ -160,12 +154,16 @@ public class GroupController {
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "그룹 OWNER는 소유권 이전 또는 그룹 폐쇄 전 탈퇴할 수 없음",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
-  @DeleteMapping("/{groupId}/members/{userId}")
+  @DeleteMapping("/{groupId}/members/me")
   public ResponseEntity<GroupLeaveResponse> leaveGroup(
-      @PathVariable UUID groupId, @PathVariable UUID userId) {
-    GroupLeaveResponse response = groupService.leaveGroup(groupId, userId);
+      @PathVariable UUID groupId, @AuthenticationPrincipal String userId) {
+    GroupLeaveResponse response = groupService.leaveGroup(groupId, UUID.fromString(userId));
     return ResponseEntity.ok(response);
   }
 }

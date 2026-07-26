@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.UUID;
 
 /**
- * DELETE /groups/{groupId}/members/{userId} (그룹 탈퇴) 응답 DTO.
+ * DELETE /groups/{groupId}/members/me (그룹 탈퇴) 응답 DTO.
  */
 @Schema(description = "그룹 탈퇴 응답")
 public record GroupLeaveResponse(

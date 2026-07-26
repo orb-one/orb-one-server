@@ -24,12 +24,11 @@ import org.springframework.stereotype.Service;
 public class GroupMockService implements GroupService {
 
   @Override
-  public GroupCreateResponse createGroup(GroupCreateRequest request) {
+  public GroupCreateResponse createGroup(UUID ownerId, GroupCreateRequest request) {
     // db profile에서는 그룹과 OWNER 멤버를 하나의 트랜잭션으로 저장한다.
     // mock profile에서는 새 groupId만 발급해 요청 값을 그대로 담아 응답한다.
     UUID newGroupId = UUID.randomUUID();
-    return new GroupCreateResponse(
-        newGroupId, request.name(), request.ownerId(), LocalDateTime.now());
+    return new GroupCreateResponse(newGroupId, request.name(), ownerId, LocalDateTime.now());
   }
 
   @Override
@@ -63,8 +62,8 @@ public class GroupMockService implements GroupService {
 
   @Override
   public GroupLeaveResponse leaveGroup(UUID groupId, UUID userId) {
-    // 실제로는 (1) 그룹 존재 여부 확인, (2) OWNER 탈퇴 시 정책 처리가 필요하지만,
-    // mock 단계에서는 항상 성공한 것처럼 응답한다.
+    // mock은 멤버 상태를 보관하지 않으므로 OWNER 여부를 판별할 수 없다.
+    // db profile에서는 OWNER의 탈퇴를 차단한다.
     return new GroupLeaveResponse(groupId, userId, "그룹에서 탈퇴했습니다.");
   }
 }

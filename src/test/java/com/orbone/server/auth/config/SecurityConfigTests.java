@@ -197,6 +197,38 @@ class SecurityConfigTests {
   }
 
   @Test
+  void groupJoinUsesAuthenticatedPrincipalInsteadOfRequestBodyUserId() throws Exception {
+    String userId = "00000000-0000-0000-0000-000000000002";
+    String accessToken = jwtProvider.createAccessToken(userId);
+    String groupId = "00000000-0000-0000-0000-000000000003";
+
+    mockMvc
+        .perform(
+            post("/groups/{groupId}/members", groupId)
+                .cookie(new Cookie("access_token", accessToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":\"00000000-0000-0000-0000-000000000099\"}"))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.userId").value(userId));
+  }
+
+  @Test
+  void groupCreationUsesAuthenticatedPrincipalInsteadOfRequestBodyOwnerId() throws Exception {
+    String userId = "00000000-0000-0000-0000-000000000004";
+    String accessToken = jwtProvider.createAccessToken(userId);
+
+    mockMvc
+        .perform(
+            post("/groups")
+                .cookie(new Cookie("access_token", accessToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"name\":\"principal-group\",\"ownerId\":\"00000000-0000-0000-0000-000000000099\"}"))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.ownerId").value(userId));
+  }
+
+  @Test
   void unsupportedContentTypeReturnsStructuredBadRequest() throws Exception {
     mockMvc
         .perform(post("/auth/register").contentType(MediaType.TEXT_PLAIN).content("not-json"))

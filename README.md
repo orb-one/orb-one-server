@@ -210,14 +210,13 @@ http://localhost:8080/v3/api-docs
 
 | Method | Path | Description | Authentication | Status |
 | --- | --- | --- | --- | --- |
-| POST | `/groups` | 그룹을 생성하고 `ownerId`를 OWNER로 등록 | `access_token` Cookie | Mock / DB implemented |
+| POST | `/groups` | 인증된 사용자를 OWNER로 하여 그룹 생성 | `access_token` Cookie | Mock / DB implemented |
 | GET | `/groups/{groupId}` | 그룹 기본 정보와 멤버 목록 조회 | `access_token` Cookie | Mock / DB implemented |
-| POST | `/groups/{groupId}/members` | `userId`를 그룹 멤버로 가입 | `access_token` Cookie | Mock / DB implemented |
-| DELETE | `/groups/{groupId}/members/{userId}` | 지정한 사용자를 그룹에서 탈퇴 | `access_token` Cookie | Mock / DB implemented |
+| POST | `/groups/{groupId}/members` | 인증된 사용자를 그룹 멤버로 가입 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}/members/me` | 인증된 사용자가 그룹에서 탈퇴 | `access_token` Cookie | Mock / DB implemented |
 
-그룹 API는 access token Cookie 인증을 요구합니다.
-`ownerId`와 `userId`는 아직 인증 principal과 연결되지 않은 임시 요청 필드이며,
-인증 principal 연동 시 제거될 예정입니다.
+그룹 API는 access token Cookie 인증과 DB profile에서 활성 사용자 검증을 요구합니다.
+그룹 생성·가입·탈퇴의 사용자 식별자는 요청 body/path가 아닌 인증 principal에서 가져옵니다.
 
 ### Problem Set
 
