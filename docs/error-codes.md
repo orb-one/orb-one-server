@@ -61,6 +61,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | --- | --- | --- | --- |
 | UNAUTHENTICATED | 401 | 인증이 필요합니다. | `/users/me` 및 비밀번호 변경 요청에 Access Token이 없거나 유효하지 않은 경우 |
 | INVALID_CREDENTIALS | 401 | 이메일 또는 비밀번호가 올바르지 않습니다. | 비밀번호 변경 시 현재 비밀번호가 일치하지 않는 경우 |
+| USER_OWNS_GROUP | 409 | 소유 중인 그룹의 소유권을 이전하거나 그룹을 폐쇄한 뒤 탈퇴할 수 있습니다. | 소유 중인 그룹이 남아 있는 사용자가 탈퇴를 시도한 경우 |
 
 ## User API Error Matrix
 
@@ -69,6 +70,8 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | GET /users/me | 401 | UNAUTHENTICATED |
 | PATCH /users/me/password | 400 | INVALID_FIELD, MALFORMED_REQUEST |
 | PATCH /users/me/password | 401 | UNAUTHENTICATED, INVALID_CREDENTIALS |
+| DELETE /users/me | 401 | UNAUTHENTICATED |
+| DELETE /users/me | 409 | USER_OWNS_GROUP |
 
 ## Group
 

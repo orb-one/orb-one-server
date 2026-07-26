@@ -55,4 +55,14 @@ class AuthExceptionHandlerTests {
     assertThat(response.getBody().message()).isEqualTo(ErrorCode.UNAUTHENTICATED.message());
     assertThat(response.getBody().timestamp()).isNotNull();
   }
+
+  @Test
+  void handleUserOwnsGroupReturnsConflictResponse() {
+    ResponseEntity<ErrorResponse> response = authExceptionHandler.handleUserOwnsGroup();
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    assertThat(response.getBody()).isNotNull();
+    assertThat(response.getBody().code()).isEqualTo(ErrorCode.USER_OWNS_GROUP);
+    assertThat(response.getBody().message()).isEqualTo(ErrorCode.USER_OWNS_GROUP.message());
+  }
 }
