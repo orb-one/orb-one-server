@@ -68,6 +68,23 @@ class RequireActiveUserInterceptorTests {
   }
 
   @Test
+  void classAnnotatedHandlerRequiresActiveUser() throws Exception {
+    setAuthentication(USER_ID);
+    when(userAccountRepositoryProvider.getIfAvailable()).thenReturn(userAccountRepository);
+    when(userAccountRepository.existsById(USER_ID)).thenReturn(true);
+
+    HandlerMethod handlerMethod =
+        new HandlerMethod(
+            new ClassProtectedController(),
+            ClassProtectedController.class.getDeclaredMethod("protectedEndpoint"));
+
+    boolean result = interceptor.preHandle(request(), response(), handlerMethod);
+
+    assertThat(result).isTrue();
+    verify(userAccountRepository).existsById(USER_ID);
+  }
+
+  @Test
   void annotatedHandlerReturnsUnauthenticatedWhenUserDoesNotExist() throws Exception {
     setAuthentication(USER_ID);
     MockHttpServletResponse response = response();
@@ -122,5 +139,11 @@ class RequireActiveUserInterceptorTests {
     void protectedEndpoint() {}
 
     void publicEndpoint() {}
+  }
+
+  @RequireActiveUser
+  private static class ClassProtectedController {
+
+    void protectedEndpoint() {}
   }
 }

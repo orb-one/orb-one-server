@@ -40,13 +40,13 @@ public class GroupDbService implements GroupService {
 
   @Override
   @Transactional
-  public GroupCreateResponse createGroup(GroupCreateRequest request) {
+  public GroupCreateResponse createGroup(UUID ownerId, GroupCreateRequest request) {
     // 1. user_group에 그룹 생성
-    Group group = new Group(request.name(), request.ownerId());
+    Group group = new Group(request.name(), ownerId);
     groupRepository.save(group);
 
     // 2. 생성자를 user_group_member에 role=OWNER(2)로 함께 추가한다.
-    GroupMember ownerMember = new GroupMember(group.getId(), request.ownerId(), GroupRole.OWNER);
+    GroupMember ownerMember = new GroupMember(group.getId(), ownerId, GroupRole.OWNER);
     groupMemberRepository.save(ownerMember);
 
     return new GroupCreateResponse(
@@ -111,7 +111,10 @@ public class GroupDbService implements GroupService {
                     new IllegalArgumentException(
                         "그룹 멤버를 찾을 수 없습니다. groupId=" + groupId + ", userId=" + userId));
 
-    // TODO: OWNER가 탈퇴하는 경우의 정책(소유권 위임, 그룹 삭제 등)은 아직 정해지지 않아 처리하지 않았다.
+    if (member.getRole() == GroupRole.OWNER) {
+      throw new GroupOwnerCannotLeaveException();
+    }
+
     groupMemberRepository.delete(member);
 
     return new GroupLeaveResponse(groupId, userId, "그룹에서 탈퇴했습니다.");

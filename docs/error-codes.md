@@ -75,7 +75,15 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 
 ## Group
 
-To be defined.
+| Code | HTTP Status | Message | Description |
+| --- | --- | --- | --- |
+| GROUP_OWNER_CANNOT_LEAVE | 409 | 그룹 소유자는 소유권을 이전하거나 그룹을 폐쇄한 뒤 탈퇴할 수 있습니다. | 그룹 OWNER가 소유권 이전 또는 그룹 폐쇄 전 탈퇴를 시도한 경우 |
+
+## Group API Error Matrix
+
+| API | HTTP Status | Code |
+| --- | --- | --- |
+| DELETE /groups/{groupId}/members/me | 409 | GROUP_OWNER_CANNOT_LEAVE |
 
 ## Problem
 

@@ -10,6 +10,7 @@ public enum ErrorCode {
   INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "Refresh Token이 유효하지 않습니다."),
   DUPLICATE_EMAIL(HttpStatus.CONFLICT, "이미 가입된 이메일입니다."),
   USER_OWNS_GROUP(HttpStatus.CONFLICT, "소유 중인 그룹의 소유권을 이전하거나 그룹을 폐쇄한 뒤 탈퇴할 수 있습니다."),
+  GROUP_OWNER_CANNOT_LEAVE(HttpStatus.CONFLICT, "그룹 소유자는 소유권을 이전하거나 그룹을 폐쇄한 뒤 탈퇴할 수 있습니다."),
   FORBIDDEN(HttpStatus.FORBIDDEN, "요청을 수행할 권한이 없습니다."),
   INVALID_FIELD(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다."),
   MALFORMED_REQUEST(HttpStatus.BAD_REQUEST, "요청 본문 형식이 올바르지 않습니다."),
