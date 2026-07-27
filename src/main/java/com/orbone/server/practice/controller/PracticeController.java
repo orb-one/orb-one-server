@@ -1,5 +1,6 @@
 package com.orbone.server.practice.controller;
 
+import com.orbone.server.common.security.RequireActiveUser;
 import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeAddProblemsResponse;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
@@ -8,11 +9,13 @@ import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateResponse;
 import com.orbone.server.practice.service.PracticeService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -29,10 +32,15 @@ import org.springframework.web.bind.annotation.RestController;
  *  - PUT  /groups/{groupId}/practices/{practiceId}              : 연습 수정 (이름/시작/종료 시각만)
  *  - POST /groups/{groupId}/practices/{practiceId}/problems     : 연습에 문제 등록
  *
+ * SecurityConfig에 따라 모든 API는 유효한 access_token Cookie가 필요하다.
+ * 생성자/수정자/등록 요청자 식별은 인증 principal(@AuthenticationPrincipal)로 결정하며,
+ * 클라이언트가 다른 사용자의 ID를 body로 지정할 수 없다.
  */
 @RestController
 @RequestMapping("/groups/{groupId}/practices")
+@RequireActiveUser
 @Tag(name = "Practice", description = "연습(가상 대회/세션) 관련 API")
+@SecurityRequirement(name = "accessCookie")
 public class PracticeController {
 
   private final PracticeService practiceService;
@@ -43,16 +51,21 @@ public class PracticeController {
 
   /**
    * 그룹 안에 새 연습을 생성한다. endDate가 현재 시각보다 과거면 거부된다.
+   * 인증된 사용자가 생성자(created_by)로 저장된다.
    *
-   * @param groupId 연습이 속할 그룹의 ID
-   * @param request 생성 요청 (이름, 시작/종료 시각, 문제 id 목록, 생성자 id)
+   * @param groupId   연습이 속할 그룹의 ID
+   * @param creatorId 인증된 연습 생성자 ID
+   * @param request   생성 요청 (이름, 시작/종료 시각, 문제 목록)
    * @return 생성된 연습 정보 (201 Created)
    */
   @Operation(summary = "연습 생성", description = "그룹 안에 새 연습을 생성한다. 종료 시각은 현재 시각보다 이후여야 한다.")
   @PostMapping
   public ResponseEntity<PracticeCreateResponse> createPractice(
-      @PathVariable UUID groupId, @Valid @RequestBody PracticeCreateRequest request) {
-    PracticeCreateResponse response = practiceService.createPractice(groupId, request);
+      @PathVariable UUID groupId,
+      @AuthenticationPrincipal String creatorId,
+      @Valid @RequestBody PracticeCreateRequest request) {
+    PracticeCreateResponse response =
+        practiceService.createPractice(groupId, UUID.fromString(creatorId), request);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
@@ -60,9 +73,10 @@ public class PracticeController {
    * 연습의 이름과 기간(시작/종료 시각)을 수정한다. 문제 목록은 건드리지 않는다.
    * 생성자 본인만 가능하며, 이미 종료된 연습이거나 새 endDate가 과거면 거부된다.
    *
-   * @param groupId    연습이 속한 그룹의 ID
-   * @param practiceId 수정할 연습의 ID
-   * @param request    수정 요청 (이름, 시작/종료 시각, 요청자 id)
+   * @param groupId     연습이 속한 그룹의 ID
+   * @param practiceId  수정할 연습의 ID
+   * @param requesterId 인증된 수정 요청자 ID
+   * @param request     수정 요청 (이름, 시작/종료 시각)
    * @return 수정된 연습 정보
    */
   @Operation(
@@ -72,8 +86,10 @@ public class PracticeController {
   public ResponseEntity<PracticeUpdateResponse> updatePractice(
       @PathVariable UUID groupId,
       @PathVariable UUID practiceId,
+      @AuthenticationPrincipal String requesterId,
       @Valid @RequestBody PracticeUpdateRequest request) {
-    PracticeUpdateResponse response = practiceService.updatePractice(groupId, practiceId, request);
+    PracticeUpdateResponse response =
+        practiceService.updatePractice(groupId, practiceId, UUID.fromString(requesterId), request);
     return ResponseEntity.ok(response);
   }
 
@@ -81,9 +97,10 @@ public class PracticeController {
    * 연습에 문제를 등록한다 (기존 목록 유지, 새 문제만 추가).
    * 생성자 본인만 가능하며, 이미 종료된 연습이거나 중복 문제가 있으면 거부된다.
    *
-   * @param groupId    연습이 속한 그룹의 ID
-   * @param practiceId 문제를 등록할 연습의 ID
-   * @param request    등록 요청 (등록할 문제 id 목록, 요청자 id)
+   * @param groupId     연습이 속한 그룹의 ID
+   * @param practiceId  문제를 등록할 연습의 ID
+   * @param requesterId 인증된 등록 요청자 ID
+   * @param request     등록 요청 (등록할 문제 목록)
    * @return 등록 후 전체 문제 id 목록을 포함한 결과
    */
   @Operation(
@@ -93,9 +110,10 @@ public class PracticeController {
   public ResponseEntity<PracticeAddProblemsResponse> addProblems(
       @PathVariable UUID groupId,
       @PathVariable UUID practiceId,
+      @AuthenticationPrincipal String requesterId,
       @Valid @RequestBody PracticeAddProblemsRequest request) {
     PracticeAddProblemsResponse response =
-        practiceService.addProblems(groupId, practiceId, request);
+        practiceService.addProblems(groupId, practiceId, UUID.fromString(requesterId), request);
     return ResponseEntity.ok(response);
   }
 }

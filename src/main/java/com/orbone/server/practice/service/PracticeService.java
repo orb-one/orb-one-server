@@ -11,6 +11,9 @@ import java.util.UUID;
 /**
  * 연습(Practice) 관련 비즈니스 로직 인터페이스.
  * 현재 범위: 생성 / 수정(이름·기간만) / 문제 등록. 조회 API는 이번 범위에서 제외했다.
+ *
+ * 생성자/요청자 id는 더 이상 요청 body에서 받지 않고, 컨트롤러에서 인증 principal로부터
+ * 꺼내 파라미터로 전달한다 (ID 위조 방지).
  */
 public interface PracticeService {
 
@@ -18,33 +21,37 @@ public interface PracticeService {
    * 그룹 안에 연습을 생성한다. 그룹 멤버라면 누구나 생성할 수 있다.
    * endDate가 현재 시각보다 과거면 거부된다.
    *
-   * @param groupId 연습이 속할 그룹의 ID
-   * @param request 생성 요청 (이름, 시작/종료 시각, 문제 id 목록, 생성자 id)
+   * @param groupId   연습이 속할 그룹의 ID
+   * @param creatorId 인증된 연습 생성자 ID
+   * @param request   생성 요청 (이름, 시작/종료 시각, 문제 목록)
    * @return 생성된 연습 정보
    */
-  PracticeCreateResponse createPractice(UUID groupId, PracticeCreateRequest request);
+  PracticeCreateResponse createPractice(
+      UUID groupId, UUID creatorId, PracticeCreateRequest request);
 
   /**
    * 연습의 이름과 기간(시작/종료 시각)을 수정한다. 문제 목록은 건드리지 않는다.
    * 생성자 본인만 수정 가능하며, 이미 종료된 연습이거나 새 endDate가 과거면 거부된다.
    *
-   * @param groupId    연습이 속한 그룹의 ID
-   * @param practiceId 수정할 연습의 ID
-   * @param request    수정 요청 (이름, 시작/종료 시각, 요청자 id)
+   * @param groupId     연습이 속한 그룹의 ID
+   * @param practiceId  수정할 연습의 ID
+   * @param requesterId 인증된 수정 요청자 ID
+   * @param request     수정 요청 (이름, 시작/종료 시각)
    * @return 수정된 연습 정보
    */
   PracticeUpdateResponse updatePractice(
-      UUID groupId, UUID practiceId, PracticeUpdateRequest request);
+      UUID groupId, UUID practiceId, UUID requesterId, PracticeUpdateRequest request);
 
   /**
    * 연습에 문제를 등록한다 (기존 목록 유지, 새 문제만 추가).
    * 생성자 본인만 가능하며, 이미 종료된 연습이거나 중복 문제가 있으면 거부된다.
    *
-   * @param groupId    연습이 속한 그룹의 ID
-   * @param practiceId 문제를 등록할 연습의 ID
-   * @param request    등록 요청 (등록할 문제 id 목록, 요청자 id)
+   * @param groupId     연습이 속한 그룹의 ID
+   * @param practiceId  문제를 등록할 연습의 ID
+   * @param requesterId 인증된 등록 요청자 ID
+   * @param request     등록 요청 (등록할 문제 목록)
    * @return 등록 후 전체 문제 id 목록을 포함한 결과
    */
   PracticeAddProblemsResponse addProblems(
-      UUID groupId, UUID practiceId, PracticeAddProblemsRequest request);
+      UUID groupId, UUID practiceId, UUID requesterId, PracticeAddProblemsRequest request);
 }

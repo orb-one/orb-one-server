@@ -45,12 +45,12 @@ public class PracticeDbService implements PracticeService {
 
   @Override
   @Transactional
-  public PracticeCreateResponse createPractice(UUID groupId, PracticeCreateRequest request) {
+  public PracticeCreateResponse createPractice(
+      UUID groupId, UUID creatorId, PracticeCreateRequest request) {
     validateEndDateNotInPast(request.endDate());
 
     Practice practice =
-        new Practice(
-            groupId, request.title(), request.startDate(), request.endDate(), request.creatorId());
+        new Practice(groupId, request.title(), request.startDate(), request.endDate(), creatorId);
     practiceRepository.save(practice);
 
     List<ProblemResponse> problems = resolveProblems(request.problems());
@@ -70,9 +70,9 @@ public class PracticeDbService implements PracticeService {
   @Override
   @Transactional
   public PracticeUpdateResponse updatePractice(
-      UUID groupId, UUID practiceId, PracticeUpdateRequest request) {
+      UUID groupId, UUID practiceId, UUID requesterId, PracticeUpdateRequest request) {
     Practice practice = findAndValidateGroup(practiceId, groupId);
-    validateOwner(practice, request.requesterId());
+    validateOwner(practice, requesterId);
 
     // 이미 종료된 연습은 이름/기간 수정 자체를 막는다.
     if (practice.isEnded()) {
@@ -95,9 +95,9 @@ public class PracticeDbService implements PracticeService {
   @Override
   @Transactional
   public PracticeAddProblemsResponse addProblems(
-      UUID groupId, UUID practiceId, PracticeAddProblemsRequest request) {
+      UUID groupId, UUID practiceId, UUID requesterId, PracticeAddProblemsRequest request) {
     Practice practice = findAndValidateGroup(practiceId, groupId);
-    validateOwner(practice, request.requesterId());
+    validateOwner(practice, requesterId);
 
     // 종료된 연습에는 문제 등록(및 조회)이 불가능하다.
     if (practice.isEnded()) {

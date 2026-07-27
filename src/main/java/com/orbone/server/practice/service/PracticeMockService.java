@@ -29,7 +29,8 @@ import org.springframework.stereotype.Service;
 public class PracticeMockService implements PracticeService {
 
   @Override
-  public PracticeCreateResponse createPractice(UUID groupId, PracticeCreateRequest request) {
+  public PracticeCreateResponse createPractice(
+      UUID groupId, UUID creatorId, PracticeCreateRequest request) {
     validateEndDateNotInPast(request.endDate());
 
     UUID practiceId = UUID.randomUUID();
@@ -40,13 +41,13 @@ public class PracticeMockService implements PracticeService {
         request.startDate(),
         request.endDate(),
         toResponses(request.problems()),
-        request.creatorId(),
+        creatorId,
         LocalDateTime.now());
   }
 
   @Override
   public PracticeUpdateResponse updatePractice(
-      UUID groupId, UUID practiceId, PracticeUpdateRequest request) {
+      UUID groupId, UUID practiceId, UUID requesterId, PracticeUpdateRequest request) {
     // 실제 DB 버전(PracticeDbService)에서는 여기서 추가로:
     //   1. practiceId + groupId로 연습 조회 (없으면 PracticeNotFoundException)
     //   2. requesterId가 생성자와 다르면 PracticeForbiddenException
@@ -65,7 +66,7 @@ public class PracticeMockService implements PracticeService {
 
   @Override
   public PracticeAddProblemsResponse addProblems(
-      UUID groupId, UUID practiceId, PracticeAddProblemsRequest request) {
+      UUID groupId, UUID practiceId, UUID requesterId, PracticeAddProblemsRequest request) {
     // 실제 DB 버전에서는 여기서 추가로:
     //   1. practiceId + groupId로 연습 조회, requesterId 확인, 종료 여부 확인
     //   2. 이미 등록된 문제인지 DB에서 확인 (하나라도 겹치면 ProblemAlreadyInPracticeException)
