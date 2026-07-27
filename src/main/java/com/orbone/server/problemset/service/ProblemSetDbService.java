@@ -44,8 +44,9 @@ public class ProblemSetDbService implements ProblemSetService {
 
   @Override
   @Transactional
-  public ProblemSetCreateResponse createProblemSet(UUID groupId, ProblemSetCreateRequest request) {
-    ProblemSet problemSet = new ProblemSet(groupId, request.name(), request.creatorId());
+  public ProblemSetCreateResponse createProblemSet(
+      UUID groupId, UUID creatorId, ProblemSetCreateRequest request) {
+    ProblemSet problemSet = new ProblemSet(groupId, request.name(), creatorId);
     problemSetRepository.save(problemSet);
 
     List<ProblemResponse> problems = resolveProblems(request.problems());
@@ -63,9 +64,9 @@ public class ProblemSetDbService implements ProblemSetService {
   @Override
   @Transactional
   public ProblemSetUpdateResponse updateProblemSet(
-      UUID groupId, UUID problemSetId, ProblemSetUpdateRequest request) {
+      UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetUpdateRequest request) {
     ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
-    validateOwner(problemSet, request.requesterId());
+    validateOwner(problemSet, requesterId);
 
     problemSet.updateName(request.name());
 
@@ -84,9 +85,9 @@ public class ProblemSetDbService implements ProblemSetService {
   @Override
   @Transactional
   public ProblemSetAddProblemsResponse addProblems(
-      UUID groupId, UUID problemSetId, ProblemSetAddProblemsRequest request) {
+      UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetAddProblemsRequest request) {
     ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
-    validateOwner(problemSet, request.requesterId());
+    validateOwner(problemSet, requesterId);
 
     // 요청받은 문제 id 중, 이미 문제집에 들어있는 것이 하나라도 있으면 요청 전체를 거부한다.
     List<ProblemResponse> requestedProblems = resolveProblems(request.problems());
