@@ -7,6 +7,7 @@ import com.orbone.server.group.dto.GroupCreateResponse;
 import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
+import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.service.GroupService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -16,6 +17,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -76,6 +78,30 @@ public class GroupController {
       @AuthenticationPrincipal String userId, @Valid @RequestBody GroupCreateRequest request) {
     GroupCreateResponse response = groupService.createGroup(UUID.fromString(userId), request);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
+
+  /**
+   * 전체 그룹 목록을 조회한다. 그룹 등록(가입) 화면에서 이름으로 그룹을 선택할 때 사용한다.
+   *
+   * <p>db profile에서는 DB를 조회하고, mock profile에서는 고정된 더미 목록을 반환한다.
+   *
+   * @return 그룹 목록 (groupId, 이름, 소유자 닉네임, 생성 시각)
+   */
+  @Operation(summary = "전체 그룹 조회", description = "전체 그룹 목록을 조회한다. 그룹 이름 선택 화면 등에서 사용한다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "그룹 목록 조회 성공",
+        content = @Content(schema = @Schema(implementation = GroupSummaryResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @GetMapping
+  public ResponseEntity<List<GroupSummaryResponse>> getAllGroups() {
+    List<GroupSummaryResponse> response = groupService.getAllGroups();
+    return ResponseEntity.ok(response);
   }
 
   /**

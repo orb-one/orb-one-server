@@ -25,12 +25,13 @@ public record ProblemSetUpdateRequest(
         @Size(max = 100, message = "문제집 이름은 100자를 넘을 수 없습니다.")
         @Schema(description = "수정할 문제집 이름")
         String name,
-    @NotEmpty(message = "문제는 최소 1개 이상이어야 합니다.") @Schema(description = "수정할 문제 목록 (기존 목록을 완전히 대체함)")
-        List<@Valid ProblemRequest> problems) {
+    @NotEmpty(message = "문제는 최소 1개 이상이어야 합니다.")
+        @Valid
+        @Schema(description = "수정할 문제 목록 (기존 목록을 완전히 대체함)")
+        List<ProblemRequest> problems) {
   @JsonCreator
   public ProblemSetUpdateRequest(
-      @JsonProperty("name") String name,
-      @JsonProperty("problems") List<@Valid ProblemRequest> problems) {
+      @JsonProperty("name") String name, @JsonProperty("problems") List<ProblemRequest> problems) {
     this.name = name;
     this.problems = problems;
   }

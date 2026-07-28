@@ -5,6 +5,8 @@ import com.orbone.server.group.dto.GroupCreateResponse;
 import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
+import com.orbone.server.group.dto.GroupSummaryResponse;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -21,6 +23,13 @@ public interface GroupService {
    * @return 생성된 그룹 정보
    */
   GroupCreateResponse createGroup(UUID ownerId, GroupCreateRequest request);
+
+  /**
+   * 전체 그룹 목록을 조회한다. 그룹 등록 화면 등에서 이름으로 그룹을 선택할 때 사용한다.
+   *
+   * @return 그룹 목록 (groupId, 이름, 소유자 닉네임, 생성 시각)
+   */
+  List<GroupSummaryResponse> getAllGroups();
 
   /**
    * 그룹 홈 정보(그룹 기본 정보 + 멤버 목록)를 조회한다.

@@ -1,5 +1,7 @@
 package com.orbone.server.group.service;
 
+import com.orbone.server.auth.entity.UserAccount;
+import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.dto.GroupCreateRequest;
 import com.orbone.server.group.dto.GroupCreateResponse;
@@ -7,6 +9,7 @@ import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupMemberResponse;
+import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.entity.Group;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
@@ -31,11 +34,15 @@ public class GroupDbService implements GroupService {
 
   private final GroupRepository groupRepository;
   private final GroupMemberRepository groupMemberRepository;
+  private final UserAccountRepository userAccountRepository;
 
   public GroupDbService(
-      GroupRepository groupRepository, GroupMemberRepository groupMemberRepository) {
+      GroupRepository groupRepository,
+      GroupMemberRepository groupMemberRepository,
+      UserAccountRepository userAccountRepository) {
     this.groupRepository = groupRepository;
     this.groupMemberRepository = groupMemberRepository;
+    this.userAccountRepository = userAccountRepository;
   }
 
   @Override
@@ -54,6 +61,19 @@ public class GroupDbService implements GroupService {
   }
 
   @Override
+  public List<GroupSummaryResponse> getAllGroups() {
+    return groupRepository.findAll().stream()
+        .map(
+            group ->
+                new GroupSummaryResponse(
+                    group.getId(),
+                    group.getName(),
+                    resolveNickname(group.getOwnerId()),
+                    group.getCreatedAt()))
+        .toList();
+  }
+
+  @Override
   public GroupHomeResponse getGroupHome(UUID groupId) {
     Group group =
         groupRepository
@@ -68,11 +88,7 @@ public class GroupDbService implements GroupService {
             .map(
                 member ->
                     new GroupMemberResponse(
-                        member.getUserId(),
-                        // TODO: 닉네임은 auth/user 도메인의 User 정보를 조회해서 채워야 한다.
-                        //       현재는 User 조회 연동 전이라 userId를 임시 표시값으로 사용한다.
-                        member.getUserId().toString(),
-                        member.getRole()))
+                        member.getUserId(), resolveNickname(member.getUserId()), member.getRole()))
             .toList();
 
     return new GroupHomeResponse(group.getId(), group.getName(), memberResponses);
@@ -118,5 +134,16 @@ public class GroupDbService implements GroupService {
     groupMemberRepository.delete(member);
 
     return new GroupLeaveResponse(groupId, userId, "그룹에서 탈퇴했습니다.");
+  }
+
+  /**
+   * userId로 UserAccount를 조회해서 닉네임을 반환한다.
+   * 계정이 조회되지 않으면(탈퇴한 계정 등) userId 문자열을 대신 표시한다.
+   */
+  private String resolveNickname(UUID userId) {
+    return userAccountRepository
+        .findById(userId.toString())
+        .map(UserAccount::getNickname)
+        .orElse(userId.toString());
   }
 }
