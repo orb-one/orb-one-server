@@ -7,6 +7,8 @@ import com.orbone.server.practice.service.PracticeForbiddenException;
 import com.orbone.server.practice.service.PracticeInvalidEndDateException;
 import com.orbone.server.practice.service.PracticeNotFoundException;
 import com.orbone.server.practice.service.ProblemAlreadyInPracticeException;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * 연습(Practice) 도메인 전용 예외 핸들러.
  * AuthExceptionHandler / ProblemSetExceptionHandler와 동일한 패턴.
  */
+@Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice
 public class PracticeExceptionHandler {
 
