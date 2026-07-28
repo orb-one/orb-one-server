@@ -7,6 +7,7 @@ import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupMemberResponse;
+import com.orbone.server.group.dto.GroupSummaryResponse;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +30,16 @@ public class GroupMockService implements GroupService {
     // mock profile에서는 새 groupId만 발급해 요청 값을 그대로 담아 응답한다.
     UUID newGroupId = UUID.randomUUID();
     return new GroupCreateResponse(newGroupId, request.name(), ownerId, LocalDateTime.now());
+  }
+
+  @Override
+  public List<GroupSummaryResponse> getAllGroups() {
+    // mock 단계에서는 고정된 더미 목록 2개를 반환한다.
+    return List.of(
+        new GroupSummaryResponse(
+            UUID.randomUUID(), "알고리즘 스터디 1반 (Mock)", "소유자 닉네임", LocalDateTime.now().minusDays(3)),
+        new GroupSummaryResponse(
+            UUID.randomUUID(), "코딩테스트 준비반 (Mock)", "다른 소유자", LocalDateTime.now().minusDays(1)));
   }
 
   @Override

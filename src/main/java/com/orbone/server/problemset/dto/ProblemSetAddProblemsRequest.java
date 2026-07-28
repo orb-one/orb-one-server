@@ -20,11 +20,10 @@ import java.util.List;
  */
 @Schema(description = "문제집에 문제 추가 요청 (기존 목록 유지, 새 문제만 추가)")
 public record ProblemSetAddProblemsRequest(
-    @NotEmpty(message = "추가할 문제는 최소 1개 이상이어야 합니다.") @Schema(description = "추가할 문제 목록")
-        List<@Valid ProblemRequest> problems) {
+    @NotEmpty(message = "추가할 문제는 최소 1개 이상이어야 합니다.") @Valid @Schema(description = "추가할 문제 목록")
+        List<ProblemRequest> problems) {
   @JsonCreator
-  public ProblemSetAddProblemsRequest(
-      @JsonProperty("problems") List<@Valid ProblemRequest> problems) {
+  public ProblemSetAddProblemsRequest(@JsonProperty("problems") List<ProblemRequest> problems) {
     this.problems = problems;
   }
 }
