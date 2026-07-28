@@ -23,9 +23,10 @@ import org.springframework.stereotype.Service;
 public class ProblemSetMockService implements ProblemSetService {
 
   @Override
-  public ProblemSetCreateResponse createProblemSet(UUID groupId, ProblemSetCreateRequest request) {
+  public ProblemSetCreateResponse createProblemSet(
+      UUID groupId, UUID creatorId, ProblemSetCreateRequest request) {
     // 실제 DB 버전(ProblemSetDbService)에서는:
-    //   1. ProblemSet 엔티티를 생성 (group_id, name, created_by=request.creatorId()).
+    //   1. ProblemSet 엔티티를 생성 (group_id, name, created_by=creatorId).
     //   2. 요청받은 problems 각각에 대해 ProblemSetItem을 함께 저장한다.
     // mock 단계에서는 이 과정 없이 새 UUID만 발급해서 응답한다.
     UUID problemSetId = UUID.randomUUID();
@@ -34,18 +35,16 @@ public class ProblemSetMockService implements ProblemSetService {
         groupId,
         request.name(),
         toResponses(request.problems()),
-        request.creatorId(),
+        creatorId,
         LocalDateTime.now());
   }
 
   @Override
   public ProblemSetUpdateResponse updateProblemSet(
-      UUID groupId, UUID problemSetId, ProblemSetUpdateRequest request) {
+      UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetUpdateRequest request) {
     // 실제 DB 버전에서는:
     //   1. problemSetId + groupId로 문제집을 조회 (없으면 404).
-    //      TODO: 팀 공통 ErrorCode 컨벤션이 정해지면 ErrorCode.PROBLEM_SET_NOT_FOUND 등으로 교체.
-    //   2. 조회된 문제집의 created_by와 request.requesterId()가 다르면 수정 거부 (403).
-    //      TODO: ErrorCode.PROBLEM_SET_FORBIDDEN 등으로 교체.
+    //   2. 조회된 문제집의 created_by와 requesterId가 다르면 수정 거부 (403).
     //   3. 이름 수정 + 기존 ProblemSetItem 전부 삭제 후 새 목록으로 재저장 (전체 교체).
     // mock 단계에서는 이 과정 없이 받은 값을 그대로 반영한 것처럼 응답한다.
     return new ProblemSetUpdateResponse(
@@ -58,7 +57,7 @@ public class ProblemSetMockService implements ProblemSetService {
 
   @Override
   public ProblemSetAddProblemsResponse addProblems(
-      UUID groupId, UUID problemSetId, ProblemSetAddProblemsRequest request) {
+      UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetAddProblemsRequest request) {
     // 실제 DB 버전에서는:
     //   1. problemSetId + groupId로 문제집 조회 (없으면 404), requesterId가 created_by와
     //      다르면 거부 (403).

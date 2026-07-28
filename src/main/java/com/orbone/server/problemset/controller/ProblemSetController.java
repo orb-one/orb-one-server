@@ -1,6 +1,7 @@
 package com.orbone.server.problemset.controller;
 
 import com.orbone.server.common.error.ErrorResponse;
+import com.orbone.server.common.security.RequireActiveUser;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
@@ -19,6 +20,7 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -39,10 +41,13 @@ import org.springframework.web.bind.annotation.RestController;
  *       기존 문제집에 문제 추가
  * </ul>
  *
- * <p>전부 명세서에 없어 임의로 계약을 정해 추가했다.
+ * <p>SecurityConfig에 따라 모든 API는 유효한 access_token Cookie가 필요하다.
+ * 생성자/수정자/추가 요청자 식별은 인증 principal(@AuthenticationPrincipal)로 결정하며,
+ * 클라이언트가 다른 사용자의 ID를 body로 지정할 수 없다.
  */
 @RestController
 @RequestMapping("/groups/{groupId}/problem-sets")
+@RequireActiveUser
 @Tag(name = "ProblemSet", description = "문제집 관련 API")
 @SecurityRequirement(name = "accessCookie")
 public class ProblemSetController {
@@ -54,10 +59,11 @@ public class ProblemSetController {
   }
 
   /**
-   * 그룹 안에 새 문제집을 생성한다.
+   * 그룹 안에 새 문제집을 생성한다. 인증된 사용자가 생성자(created_by)로 저장된다.
    *
    * @param groupId 문제집이 속할 그룹의 ID
-   * @param request 생성 요청 (이름, 문제 id 목록, 생성자 id)
+   * @param creatorId 인증된 문제집 생성자 ID
+   * @param request 생성 요청 (이름, 문제 목록)
    * @return 생성된 문제집 정보 (201 Created)
    */
   @Operation(
@@ -76,8 +82,11 @@ public class ProblemSetController {
   })
   @PostMapping
   public ResponseEntity<ProblemSetCreateResponse> createProblemSet(
-      @PathVariable UUID groupId, @Valid @RequestBody ProblemSetCreateRequest request) {
-    ProblemSetCreateResponse response = problemSetService.createProblemSet(groupId, request);
+      @PathVariable UUID groupId,
+      @AuthenticationPrincipal String creatorId,
+      @Valid @RequestBody ProblemSetCreateRequest request) {
+    ProblemSetCreateResponse response =
+        problemSetService.createProblemSet(groupId, UUID.fromString(creatorId), request);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
@@ -86,7 +95,8 @@ public class ProblemSetController {
    *
    * @param groupId      문제집이 속한 그룹의 ID
    * @param problemSetId 수정할 문제집의 ID
-   * @param request      수정 요청 (이름, 문제 id 목록, 요청자 id)
+   * @param requesterId  인증된 수정 요청자 ID
+   * @param request      수정 요청 (이름, 문제 목록)
    * @return 수정된 문제집 정보
    */
   @Operation(summary = "문제집 수정", description = "문제집의 이름과 문제 목록을 전체 교체 방식으로 수정한다. 생성한 사람만 수정 가능하다.")
@@ -113,9 +123,11 @@ public class ProblemSetController {
   public ResponseEntity<ProblemSetUpdateResponse> updateProblemSet(
       @PathVariable UUID groupId,
       @PathVariable UUID problemSetId,
+      @AuthenticationPrincipal String requesterId,
       @Valid @RequestBody ProblemSetUpdateRequest request) {
     ProblemSetUpdateResponse response =
-        problemSetService.updateProblemSet(groupId, problemSetId, request);
+        problemSetService.updateProblemSet(
+            groupId, problemSetId, UUID.fromString(requesterId), request);
     return ResponseEntity.ok(response);
   }
 
@@ -125,7 +137,8 @@ public class ProblemSetController {
    *
    * @param groupId      문제집이 속한 그룹의 ID
    * @param problemSetId 문제를 추가할 문제집의 ID
-   * @param request      추가 요청 (추가할 문제 id 목록, 요청자 id)
+   * @param requesterId  인증된 추가 요청자 ID
+   * @param request      추가 요청 (추가할 문제 목록)
    * @return 추가 후 전체 문제 id 목록을 포함한 결과
    */
   @Operation(
@@ -158,9 +171,10 @@ public class ProblemSetController {
   public ResponseEntity<ProblemSetAddProblemsResponse> addProblems(
       @PathVariable UUID groupId,
       @PathVariable UUID problemSetId,
+      @AuthenticationPrincipal String requesterId,
       @Valid @RequestBody ProblemSetAddProblemsRequest request) {
     ProblemSetAddProblemsResponse response =
-        problemSetService.addProblems(groupId, problemSetId, request);
+        problemSetService.addProblems(groupId, problemSetId, UUID.fromString(requesterId), request);
     return ResponseEntity.ok(response);
   }
 }
