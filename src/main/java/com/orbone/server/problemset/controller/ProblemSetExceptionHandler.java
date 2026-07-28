@@ -5,6 +5,8 @@ import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.problemset.service.ProblemAlreadyInSetException;
 import com.orbone.server.problemset.service.ProblemSetForbiddenException;
 import com.orbone.server.problemset.service.ProblemSetNotFoundException;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * 문제집(ProblemSet) 도메인 전용 예외 핸들러.
  * AuthExceptionHandler와 동일한 패턴: 도메인별 예외를 잡아서 정해진 ErrorCode로 응답한다.
  */
+@Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice
 public class ProblemSetExceptionHandler {
 
