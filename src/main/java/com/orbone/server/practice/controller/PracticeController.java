@@ -1,5 +1,6 @@
 package com.orbone.server.practice.controller;
 
+import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.security.RequireActiveUser;
 import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeAddProblemsResponse;
@@ -9,6 +10,10 @@ import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateResponse;
 import com.orbone.server.practice.service.PracticeService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -16,6 +21,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -31,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
  *  - POST /groups/{groupId}/practices                          : 연습 생성
  *  - PUT  /groups/{groupId}/practices/{practiceId}              : 연습 수정 (이름/시작/종료 시각만)
  *  - POST /groups/{groupId}/practices/{practiceId}/problems     : 연습에 문제 등록
+ *  - DELETE /groups/{groupId}/practices/{practiceId}            : 연습 삭제
  *
  * SecurityConfig에 따라 모든 API는 유효한 access_token Cookie가 필요하다.
  * 생성자/수정자/등록 요청자 식별은 인증 principal(@AuthenticationPrincipal)로 결정하며,
@@ -115,5 +122,38 @@ public class PracticeController {
     PracticeAddProblemsResponse response =
         practiceService.addProblems(groupId, practiceId, UUID.fromString(requesterId), request);
     return ResponseEntity.ok(response);
+  }
+
+  /**
+   * 연습과 연결된 항목을 삭제한다. 현재 그룹 멤버인 생성자 또는 그룹 OWNER만 삭제할 수 있다.
+   * 종료된 연습도 삭제할 수 있으며, 전역 problem 데이터는 유지한다.
+   */
+  @Operation(
+      summary = "연습 삭제",
+      description =
+          "연습과 연결된 항목을 삭제한다. 현재 그룹 멤버인 생성자 또는 그룹 OWNER만 삭제할 수 있고, 종료된 연습도 삭제 가능하다. 전역 문제 데이터는 유지한다.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "연습 삭제 성공"),
+    @ApiResponse(responseCode = "400", description = "경로 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "연습 삭제 권한 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "연습을 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @DeleteMapping("/{practiceId}")
+  public ResponseEntity<Void> deletePractice(
+      @PathVariable UUID groupId,
+      @PathVariable UUID practiceId,
+      @AuthenticationPrincipal String requesterId) {
+    practiceService.deletePractice(groupId, practiceId, UUID.fromString(requesterId));
+    return ResponseEntity.noContent().build();
   }
 }

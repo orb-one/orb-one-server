@@ -1,5 +1,8 @@
 package com.orbone.server.practice.service;
 
+import com.orbone.server.group.GroupRole;
+import com.orbone.server.group.entity.GroupMember;
+import com.orbone.server.group.repository.GroupMemberRepository;
 import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeAddProblemsResponse;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
@@ -33,14 +36,17 @@ public class PracticeDbService implements PracticeService {
   private final PracticeRepository practiceRepository;
   private final PracticeItemRepository practiceItemRepository;
   private final ProblemCatalogService problemCatalogService;
+  private final GroupMemberRepository groupMemberRepository;
 
   public PracticeDbService(
       PracticeRepository practiceRepository,
       PracticeItemRepository practiceItemRepository,
-      ProblemCatalogService problemCatalogService) {
+      ProblemCatalogService problemCatalogService,
+      GroupMemberRepository groupMemberRepository) {
     this.practiceRepository = practiceRepository;
     this.practiceItemRepository = practiceItemRepository;
     this.problemCatalogService = problemCatalogService;
+    this.groupMemberRepository = groupMemberRepository;
   }
 
   @Override
@@ -133,6 +139,16 @@ public class PracticeDbService implements PracticeService {
         practice.getId(), practice.getGroupId(), allProblems, practice.getUpdatedAt());
   }
 
+  @Override
+  @Transactional
+  public void deletePractice(UUID groupId, UUID practiceId, UUID requesterId) {
+    Practice practice = findAndValidateGroup(practiceId, groupId);
+    validateDeletePermission(practice, requesterId);
+
+    practiceItemRepository.deleteAllByPracticeId(practiceId);
+    practiceRepository.delete(practice);
+  }
+
   private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
     return requests.stream().map(problemCatalogService::resolveOrUpdate).toList();
   }
@@ -164,6 +180,20 @@ public class PracticeDbService implements PracticeService {
   private void validateOwner(Practice practice, UUID requesterId) {
     if (!practice.getCreatedBy().equals(requesterId)) {
       throw new PracticeForbiddenException("연습을 생성한 사용자만 수정/등록할 수 있습니다.");
+    }
+  }
+
+  /** 삭제 요청자는 현재 그룹 멤버이면서 연습 생성자이거나 그룹 OWNER여야 한다. */
+  private void validateDeletePermission(Practice practice, UUID requesterId) {
+    GroupMember requesterMembership =
+        groupMemberRepository
+            .findByGroupIdAndUserId(practice.getGroupId(), requesterId)
+            .orElseThrow(() -> new PracticeForbiddenException("현재 그룹 멤버만 연습을 삭제할 수 있습니다."));
+
+    boolean isCreator = practice.getCreatedBy().equals(requesterId);
+    boolean isGroupOwner = requesterMembership.getRole() == GroupRole.OWNER;
+    if (!isCreator && !isGroupOwner) {
+      throw new PracticeForbiddenException("연습 생성자 또는 그룹 소유자만 삭제할 수 있습니다.");
     }
   }
 

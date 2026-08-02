@@ -83,6 +83,13 @@ public class PracticeMockService implements PracticeService {
         practiceId, groupId, toResponses(request.problems()), LocalDateTime.now());
   }
 
+  @Override
+  public void deletePractice(UUID groupId, UUID practiceId, UUID requesterId) {
+    // 실제 DB 버전에서는 연습의 그룹 소속과 요청자의 현재 멤버십을 확인한 뒤,
+    // 생성자 또는 그룹 OWNER만 practice_item과 practice를 순서대로 삭제한다.
+    // 종료된 연습도 삭제 가능하며, mock은 저장 상태가 없으므로 성공 응답(204)을 위한 호출만 지원한다.
+  }
+
   private List<ProblemResponse> toResponses(List<ProblemRequest> problems) {
     return problems.stream().map(ProblemResponse::from).toList();
   }
