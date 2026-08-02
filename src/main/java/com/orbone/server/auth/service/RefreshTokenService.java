@@ -52,7 +52,7 @@ public class RefreshTokenService {
     LocalDateTime now = LocalDateTime.now();
     RefreshToken currentToken =
         refreshTokenRepository
-            .findByTokenHash(hash(token))
+            .findByTokenHashForUpdate(hash(token))
             .orElseThrow(InvalidRefreshTokenException::new);
 
     if (currentToken.isRevoked() || currentToken.isExpired(now)) {
