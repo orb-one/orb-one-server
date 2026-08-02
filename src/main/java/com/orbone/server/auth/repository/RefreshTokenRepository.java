@@ -31,4 +31,16 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Stri
       """)
   int revokeActiveByUserId(
       @Param("userId") String userId, @Param("revokedAt") LocalDateTime revokedAt);
+
+  @Modifying
+  @Query(
+      """
+      update RefreshToken refreshToken
+      set refreshToken.revokedAt = :revokedAt,
+          refreshToken.updatedAt = :revokedAt
+      where refreshToken.tokenFamilyId = :tokenFamilyId
+        and refreshToken.revokedAt is null
+      """)
+  int revokeActiveByTokenFamilyId(
+      @Param("tokenFamilyId") String tokenFamilyId, @Param("revokedAt") LocalDateTime revokedAt);
 }
