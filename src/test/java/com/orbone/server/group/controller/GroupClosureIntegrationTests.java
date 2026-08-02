@@ -47,7 +47,9 @@ class GroupClosureIntegrationTests {
     mockMvc
         .perform(closeGroupRequest())
         .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value("GROUP_OWNER_REQUIRED"));
+        .andExpect(jsonPath("$.code").value("GROUP_OWNER_REQUIRED"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   @Test
@@ -57,7 +59,9 @@ class GroupClosureIntegrationTests {
     mockMvc
         .perform(closeGroupRequest())
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("GROUP_NOT_FOUND"));
+        .andExpect(jsonPath("$.code").value("GROUP_NOT_FOUND"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   @Test
@@ -67,7 +71,9 @@ class GroupClosureIntegrationTests {
     mockMvc
         .perform(closeGroupRequest())
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("GROUP_NOT_EMPTY"));
+        .andExpect(jsonPath("$.code").value("GROUP_NOT_EMPTY"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   @Test
@@ -75,7 +81,9 @@ class GroupClosureIntegrationTests {
     mockMvc
         .perform(delete("/groups/{groupId}", GROUP_ID))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   private MockHttpServletRequestBuilder closeGroupRequest() {

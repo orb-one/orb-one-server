@@ -192,6 +192,7 @@ class GroupDbServiceTests {
         .isInstanceOf(GroupOwnerRequiredException.class);
 
     verify(groupMemberRepository, never()).findByGroupIdAndUserId(any(), any());
+    verify(groupMemberRepository, never()).delete(any(GroupMember.class));
   }
 
   @Test
@@ -205,6 +206,7 @@ class GroupDbServiceTests {
         .isInstanceOf(GroupOwnerRequiredException.class);
 
     verify(groupMemberRepository, never()).findByGroupIdAndUserId(any(), any());
+    verify(groupMemberRepository, never()).delete(any(GroupMember.class));
   }
 
   @Test
@@ -305,6 +307,8 @@ class GroupDbServiceTests {
         problemSetRepository,
         problemSetItemRepository,
         userAccountRepository);
+    verify(groupMemberRepository, never()).deleteAll(any());
+    verify(groupRepository, never()).delete(any(Group.class));
   }
 
   @Test
@@ -333,6 +337,14 @@ class GroupDbServiceTests {
         .isInstanceOf(GroupOwnerRequiredException.class);
 
     verify(groupMemberRepository, never()).findAllByGroupId(groupId);
+    verify(groupMemberRepository, never()).deleteAll(any());
+    verify(groupRepository, never()).delete(any(Group.class));
+    verifyNoInteractions(
+        practiceRepository,
+        practiceItemRepository,
+        problemSetRepository,
+        problemSetItemRepository,
+        userAccountRepository);
   }
 
   @Test
@@ -344,6 +356,14 @@ class GroupDbServiceTests {
         .isInstanceOf(GroupNotFoundException.class);
 
     verify(groupMemberRepository, never()).findAllByGroupId(groupId);
+    verify(groupMemberRepository, never()).deleteAll(any());
+    verify(groupRepository, never()).delete(any(Group.class));
+    verifyNoInteractions(
+        practiceRepository,
+        practiceItemRepository,
+        problemSetRepository,
+        problemSetItemRepository,
+        userAccountRepository);
   }
 
   @Test
