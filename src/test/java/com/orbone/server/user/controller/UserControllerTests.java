@@ -2,7 +2,9 @@ package com.orbone.server.user.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -11,6 +13,7 @@ import com.orbone.server.auth.entity.UserAccount;
 import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.auth.service.PasswordChangeService;
 import com.orbone.server.common.security.ActiveUserNotFoundException;
+import com.orbone.server.user.dto.NicknameUpdateRequest;
 import com.orbone.server.user.dto.UserMeResponse;
 import com.orbone.server.user.service.AccountDeletionService;
 import java.time.LocalDateTime;
@@ -75,6 +78,53 @@ class UserControllerTests {
 
     assertThatThrownBy(() -> userController.getMe(USER_ID))
         .isInstanceOf(ActiveUserNotFoundException.class);
+  }
+
+  @Test
+  void updateNicknameReturnsMockUserWithUpdatedNicknameWhenRepositoryIsUnavailable() {
+    when(userAccountRepositoryProvider.getIfAvailable()).thenReturn(null);
+
+    UserMeResponse response =
+        userController.updateNickname(USER_ID, new NicknameUpdateRequest("new-nickname")).getBody();
+
+    assertThat(response)
+        .isEqualTo(
+            new UserMeResponse(
+                java.util.UUID.fromString(USER_ID), "user@example.com", "new-nickname"));
+  }
+
+  @Test
+  void updateNicknameChangesAuthenticatedDbUser() {
+    UserAccount userAccount =
+        new UserAccount(
+            USER_ID,
+            "member@example.com",
+            "member",
+            "hashed-password",
+            LocalDateTime.now(),
+            LocalDateTime.now());
+    when(userAccountRepositoryProvider.getIfAvailable()).thenReturn(userAccountRepository);
+    when(userAccountRepository.findById(USER_ID)).thenReturn(Optional.of(userAccount));
+
+    UserMeResponse response =
+        userController
+            .updateNickname(USER_ID, new NicknameUpdateRequest("updated-member"))
+            .getBody();
+
+    assertThat(response.nickname()).isEqualTo("updated-member");
+    assertThat(userAccount.getNickname()).isEqualTo("updated-member");
+    verify(userAccountRepository).save(userAccount);
+  }
+
+  @Test
+  void updateNicknameRejectsDeletedAccount() {
+    when(userAccountRepositoryProvider.getIfAvailable()).thenReturn(userAccountRepository);
+    when(userAccountRepository.findById(USER_ID)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () -> userController.updateNickname(USER_ID, new NicknameUpdateRequest("new-nickname")))
+        .isInstanceOf(ActiveUserNotFoundException.class);
+    verify(userAccountRepository, never()).save(any(UserAccount.class));
   }
 
   @Test

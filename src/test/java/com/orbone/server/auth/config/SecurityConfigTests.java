@@ -113,6 +113,48 @@ class SecurityConfigTests {
   }
 
   @Test
+  void nicknameChangeRequiresAccessToken() throws Exception {
+    mockMvc
+        .perform(
+            patch("/users/me")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nickname\":\"updated-user\"}"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+  }
+
+  @Test
+  void nicknameChangeWithValidAccessTokenReturnsUpdatedMockUser() throws Exception {
+    String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+
+    mockMvc
+        .perform(
+            patch("/users/me")
+                .cookie(new Cookie("access_token", accessToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nickname\":\"updated-user\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value("550e8400-e29b-41d4-a716-446655440000"))
+        .andExpect(jsonPath("$.email").value("user@example.com"))
+        .andExpect(jsonPath("$.nickname").value("updated-user"));
+  }
+
+  @Test
+  void nicknameChangeWithInvalidRequestReturnsBadRequest() throws Exception {
+    String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+
+    mockMvc
+        .perform(
+            patch("/users/me")
+                .cookie(new Cookie("access_token", accessToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nickname\":\"\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_FIELD"))
+        .andExpect(jsonPath("$.fieldErrors[0].field").value("nickname"));
+  }
+
+  @Test
   void accountDeletionRequiresAccessToken() throws Exception {
     mockMvc
         .perform(delete("/users/me"))

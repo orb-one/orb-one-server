@@ -74,6 +74,11 @@ public class UserAccount {
     this.updatedAt = updatedAt;
   }
 
+  public void changeNickname(String nickname, LocalDateTime updatedAt) {
+    this.nickname = nickname;
+    this.updatedAt = updatedAt;
+  }
+
   public LocalDateTime getCreatedAt() {
     return createdAt;
   }
