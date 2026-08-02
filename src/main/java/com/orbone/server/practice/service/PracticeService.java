@@ -54,4 +54,14 @@ public interface PracticeService {
    */
   PracticeAddProblemsResponse addProblems(
       UUID groupId, UUID practiceId, UUID requesterId, PracticeAddProblemsRequest request);
+
+  /**
+   * 연습과 포함 항목을 삭제한다. 전역 문제 데이터는 삭제하지 않는다.
+   * 종료된 연습도 삭제할 수 있다.
+   *
+   * @param groupId 삭제할 연습이 속한 그룹의 ID
+   * @param practiceId 삭제할 연습의 ID
+   * @param requesterId 인증된 삭제 요청자 ID
+   */
+  void deletePractice(UUID groupId, UUID practiceId, UUID requesterId);
 }

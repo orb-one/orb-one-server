@@ -33,7 +33,7 @@ public enum ErrorCode {
 
   // Practice
   PRACTICE_NOT_FOUND(HttpStatus.NOT_FOUND, "연습을 찾을 수 없습니다."),
-  PRACTICE_FORBIDDEN(HttpStatus.FORBIDDEN, "연습을 생성한 사용자만 수정할 수 있습니다."),
+  PRACTICE_FORBIDDEN(HttpStatus.FORBIDDEN, "연습에 대한 권한이 없습니다."),
   PRACTICE_ALREADY_ENDED(HttpStatus.CONFLICT, "종료된 연습은 조회하거나 수정할 수 없습니다."),
   PRACTICE_INVALID_END_DATE(HttpStatus.BAD_REQUEST, "종료 시각은 현재 시각보다 이후여야 합니다."),
   PROBLEM_ALREADY_IN_PRACTICE(HttpStatus.CONFLICT, "이미 연습에 포함된 문제가 있습니다.");
