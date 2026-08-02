@@ -9,6 +9,7 @@ import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupMemberResponse;
+import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.entity.Group;
 import com.orbone.server.group.entity.GroupMember;
@@ -134,6 +135,43 @@ public class GroupDbService implements GroupService {
     groupMemberRepository.delete(member);
 
     return new GroupLeaveResponse(groupId, userId, "그룹에서 탈퇴했습니다.");
+  }
+
+  @Override
+  @Transactional
+  public GroupOwnershipTransferResponse transferOwnership(
+      UUID groupId, UUID requesterId, UUID newOwnerId) {
+    Group group = getGroupForOwnershipTransferOrThrow(groupId);
+    validateOwner(group, requesterId);
+
+    if (requesterId.equals(newOwnerId)) {
+      throw new InvalidGroupOwnershipTransferException();
+    }
+
+    GroupMember previousOwner = getMemberOrThrow(groupId, requesterId);
+    GroupMember newOwner = getMemberOrThrow(groupId, newOwnerId);
+
+    group.transferOwnership(newOwnerId);
+    previousOwner.changeRole(GroupRole.MEMBER);
+    newOwner.changeRole(GroupRole.OWNER);
+
+    return new GroupOwnershipTransferResponse(groupId, requesterId, newOwnerId, "그룹 소유권이 이전되었습니다.");
+  }
+
+  private Group getGroupForOwnershipTransferOrThrow(UUID groupId) {
+    return groupRepository.findByIdForUpdate(groupId).orElseThrow(GroupNotFoundException::new);
+  }
+
+  private void validateOwner(Group group, UUID requesterId) {
+    if (!group.getOwnerId().equals(requesterId)) {
+      throw new GroupOwnerRequiredException();
+    }
+  }
+
+  private GroupMember getMemberOrThrow(UUID groupId, UUID userId) {
+    return groupMemberRepository
+        .findByGroupIdAndUserId(groupId, userId)
+        .orElseThrow(GroupMemberNotFoundException::new);
   }
 
   /**

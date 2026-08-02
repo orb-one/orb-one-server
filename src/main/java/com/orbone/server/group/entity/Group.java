@@ -70,6 +70,10 @@ public class Group {
     return ownerId;
   }
 
+  public void transferOwnership(UUID newOwnerId) {
+    this.ownerId = newOwnerId;
+  }
+
   public LocalDateTime getCreatedAt() {
     return createdAt;
   }

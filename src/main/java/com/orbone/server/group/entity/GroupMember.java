@@ -79,6 +79,10 @@ public class GroupMember {
     return role;
   }
 
+  public void changeRole(GroupRole role) {
+    this.role = role;
+  }
+
   public LocalDateTime getJoinedAt() {
     return joinedAt;
   }
