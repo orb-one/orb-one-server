@@ -86,7 +86,7 @@ class RefreshTokenServiceTests {
             LocalDateTime.now().plusDays(1),
             null);
 
-    when(refreshTokenRepository.findByTokenHash(refreshTokenService.hash(currentRawToken)))
+    when(refreshTokenRepository.findByTokenHashForUpdate(refreshTokenService.hash(currentRawToken)))
         .thenReturn(Optional.of(currentRefreshToken));
 
     RefreshTokenResult result = refreshTokenService.rotate(currentRawToken);
@@ -105,11 +105,16 @@ class RefreshTokenServiceTests {
     assertThat(newToken.getTokenFamilyId()).isEqualTo(currentRefreshToken.getTokenFamilyId());
     assertThat(newToken.getUser()).isEqualTo(userAccount);
     assertThat(newToken.getRevokedAt()).isNull();
+    verify(refreshTokenRepository)
+        .findByTokenHashForUpdate(refreshTokenService.hash(currentRawToken));
+    verify(refreshTokenRepository, never())
+        .findByTokenHash(refreshTokenService.hash(currentRawToken));
   }
 
   @Test
   void rotateRejectsMissingRefreshToken() {
-    when(refreshTokenRepository.findByTokenHash(refreshTokenService.hash("missing-refresh-token")))
+    when(refreshTokenRepository.findByTokenHashForUpdate(
+            refreshTokenService.hash("missing-refresh-token")))
         .thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> refreshTokenService.rotate("missing-refresh-token"))
@@ -127,7 +132,7 @@ class RefreshTokenServiceTests {
             LocalDateTime.now().minusSeconds(1),
             null);
 
-    when(refreshTokenRepository.findByTokenHash(refreshTokenService.hash(currentRawToken)))
+    when(refreshTokenRepository.findByTokenHashForUpdate(refreshTokenService.hash(currentRawToken)))
         .thenReturn(Optional.of(expiredRefreshToken));
 
     assertThatThrownBy(() -> refreshTokenService.rotate(currentRawToken))
@@ -145,7 +150,7 @@ class RefreshTokenServiceTests {
             LocalDateTime.now().plusDays(1),
             LocalDateTime.now());
 
-    when(refreshTokenRepository.findByTokenHash(refreshTokenService.hash(currentRawToken)))
+    when(refreshTokenRepository.findByTokenHashForUpdate(refreshTokenService.hash(currentRawToken)))
         .thenReturn(Optional.of(revokedRefreshToken));
 
     assertThatThrownBy(() -> refreshTokenService.rotate(currentRawToken))
