@@ -7,7 +7,9 @@ import com.orbone.server.group.dto.GroupCreateResponse;
 import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
+import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
+import com.orbone.server.group.dto.TransferGroupOwnershipRequest;
 import com.orbone.server.group.service.GroupService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -24,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -190,6 +193,29 @@ public class GroupController {
   public ResponseEntity<GroupLeaveResponse> leaveGroup(
       @PathVariable UUID groupId, @AuthenticationPrincipal String userId) {
     GroupLeaveResponse response = groupService.leaveGroup(groupId, UUID.fromString(userId));
+    return ResponseEntity.ok(response);
+  }
+
+  @Operation(summary = "그룹 소유권 이전", description = "현재 그룹 소유자가 현재 멤버에게 소유권을 이전합니다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "그룹 소유권 이전 성공",
+        content =
+            @Content(schema = @Schema(implementation = GroupOwnershipTransferResponse.class))),
+    @ApiResponse(responseCode = "400", description = "요청 값 오류 또는 자기 자신에게 이전 요청"),
+    @ApiResponse(responseCode = "403", description = "현재 그룹 소유자가 아님"),
+    @ApiResponse(responseCode = "404", description = "그룹 또는 대상 멤버를 찾을 수 없음"),
+    @ApiResponse(responseCode = "401", description = "인증 실패")
+  })
+  @PatchMapping("/{groupId}/owner")
+  @RequireActiveUser
+  public ResponseEntity<GroupOwnershipTransferResponse> transferOwnership(
+      @PathVariable UUID groupId,
+      @AuthenticationPrincipal String requesterId,
+      @Valid @RequestBody TransferGroupOwnershipRequest request) {
+    GroupOwnershipTransferResponse response =
+        groupService.transferOwnership(groupId, UUID.fromString(requesterId), request.newOwnerId());
     return ResponseEntity.ok(response);
   }
 }

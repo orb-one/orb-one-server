@@ -20,6 +20,12 @@ public enum ErrorCode {
   INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다."),
   DUPLICATE_PROBLEM_IN_REQUEST(HttpStatus.BAD_REQUEST, "요청에 중복된 문제가 포함되어 있습니다."),
 
+  // Group
+  GROUP_NOT_FOUND(HttpStatus.NOT_FOUND, "그룹을 찾을 수 없습니다."),
+  GROUP_OWNER_REQUIRED(HttpStatus.FORBIDDEN, "그룹 소유자만 소유권을 이전할 수 있습니다."),
+  GROUP_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "그룹 멤버를 찾을 수 없습니다."),
+  GROUP_OWNERSHIP_TRANSFER_INVALID(HttpStatus.BAD_REQUEST, "자기 자신에게는 소유권을 이전할 수 없습니다."),
+
   // Problem Set
   PROBLEM_SET_NOT_FOUND(HttpStatus.NOT_FOUND, "문제집을 찾을 수 없습니다."),
   PROBLEM_SET_FORBIDDEN(HttpStatus.FORBIDDEN, "문제집을 생성한 사용자만 수정할 수 있습니다."),

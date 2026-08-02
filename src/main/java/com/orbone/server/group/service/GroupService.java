@@ -5,6 +5,7 @@ import com.orbone.server.group.dto.GroupCreateResponse;
 import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
+import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
 import java.util.List;
 import java.util.UUID;
@@ -58,4 +59,7 @@ public interface GroupService {
    * @return 탈퇴 결과
    */
   GroupLeaveResponse leaveGroup(UUID groupId, UUID userId);
+
+  /** 현재 OWNER가 현재 멤버에게 그룹 소유권을 이전한다. */
+  GroupOwnershipTransferResponse transferOwnership(UUID groupId, UUID requesterId, UUID newOwnerId);
 }
