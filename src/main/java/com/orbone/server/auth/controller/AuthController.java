@@ -11,7 +11,6 @@ import com.orbone.server.auth.service.LogoutService;
 import com.orbone.server.auth.service.RegisterService;
 import com.orbone.server.auth.service.TokenRefreshService;
 import com.orbone.server.common.error.ErrorResponse;
-import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -26,7 +25,6 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -180,18 +178,6 @@ public class AuthController {
     authCookieService.clearAuthCookies(servletResponse);
 
     return ResponseEntity.ok(response);
-  }
-
-  @Hidden
-  @GetMapping("/token")
-  public String token() {
-    return jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000000");
-  }
-
-  @Hidden
-  @GetMapping("/test")
-  public String test() {
-    return "success";
   }
 
   private LoginResult createMockLoginResult() {
