@@ -78,7 +78,7 @@ public class PracticeController {
 
   /**
    * 연습의 이름과 기간(시작/종료 시각)을 수정한다. 문제 목록은 건드리지 않는다.
-   * 생성자 본인만 가능하며, 이미 종료된 연습이거나 새 endDate가 과거면 거부된다.
+   * 현재 그룹 멤버라면 가능하며, 이미 종료된 연습이거나 새 endDate가 과거면 거부된다.
    *
    * @param groupId     연습이 속한 그룹의 ID
    * @param practiceId  수정할 연습의 ID
@@ -88,7 +88,7 @@ public class PracticeController {
    */
   @Operation(
       summary = "연습 수정",
-      description = "연습의 이름과 기간을 수정한다 (문제 목록은 수정 안 함). 생성한 사람만, 종료 전에만 가능하다.")
+      description = "연습의 이름과 기간을 수정한다 (문제 목록은 수정 안 함). 현재 그룹 멤버라면 종료 전에 수정할 수 있다.")
   @PutMapping("/{practiceId}")
   public ResponseEntity<PracticeUpdateResponse> updatePractice(
       @PathVariable UUID groupId,
@@ -102,7 +102,7 @@ public class PracticeController {
 
   /**
    * 연습에 문제를 등록한다 (기존 목록 유지, 새 문제만 추가).
-   * 생성자 본인만 가능하며, 이미 종료된 연습이거나 중복 문제가 있으면 거부된다.
+   * 현재 그룹 멤버라면 가능하며, 이미 종료된 연습이거나 중복 문제가 있으면 거부된다.
    *
    * @param groupId     연습이 속한 그룹의 ID
    * @param practiceId  문제를 등록할 연습의 ID
@@ -112,7 +112,7 @@ public class PracticeController {
    */
   @Operation(
       summary = "연습에 문제 등록",
-      description = "연습에 문제를 등록한다 (기존 목록 유지, 새 문제만 추가). 생성한 사람만, 종료 전에만 가능하다.")
+      description = "연습에 문제를 등록한다 (기존 목록 유지, 새 문제만 추가). 현재 그룹 멤버라면 종료 전에 가능하다.")
   @PostMapping("/{practiceId}/problems")
   public ResponseEntity<PracticeAddProblemsResponse> addProblems(
       @PathVariable UUID groupId,

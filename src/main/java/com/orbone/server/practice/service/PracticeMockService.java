@@ -50,7 +50,7 @@ public class PracticeMockService implements PracticeService {
       UUID groupId, UUID practiceId, UUID requesterId, PracticeUpdateRequest request) {
     // 실제 DB 버전(PracticeDbService)에서는 여기서 추가로:
     //   1. practiceId + groupId로 연습 조회 (없으면 PracticeNotFoundException)
-    //   2. requesterId가 생성자와 다르면 PracticeForbiddenException
+    //   2. requesterId가 현재 그룹 멤버가 아니면 PracticeForbiddenException
     //   3. 기존 연습이 이미 종료됐으면(Practice.isEnded()) PracticeAlreadyEndedException
     // mock 단계에서는 저장된 상태가 없어 이 검증들은 하지 않고, 입력값 검증만 한다.
     validateEndDateNotInPast(request.endDate());

@@ -1,5 +1,6 @@
 package com.orbone.server.problemset.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -9,9 +10,12 @@ import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
 import com.orbone.server.problem.service.ProblemCatalogService;
+import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
+import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.entity.ProblemSet;
 import com.orbone.server.problemset.repository.ProblemSetItemRepository;
 import com.orbone.server.problemset.repository.ProblemSetRepository;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -80,6 +84,22 @@ class ProblemSetDbServiceTests {
   }
 
   @Test
+  void deleteProblemSetRejectsAdminWhoIsNotCreator() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID adminId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, adminId))
+        .thenReturn(Optional.of(new GroupMember(groupId, adminId, GroupRole.ADMIN)));
+
+    assertThatThrownBy(() -> service().deleteProblemSet(groupId, problemSetId, adminId))
+        .isInstanceOf(ProblemSetForbiddenException.class);
+
+    verify(problemSetItemRepository, never()).deleteAllByProblemSetId(problemSetId);
+  }
+
+  @Test
   void deleteProblemSetRejectsFormerCreatorWhoIsNoLongerMember() {
     UUID groupId = UUID.randomUUID();
     UUID problemSetId = UUID.randomUUID();
@@ -123,6 +143,137 @@ class ProblemSetDbServiceTests {
     verify(groupMemberRepository, never())
         .findByGroupIdAndUserId(
             org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void updateProblemSetAllowsCurrentCreator() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    ProblemSet problemSet = problemSet(groupId, creatorId);
+    when(problemSetRepository.findById(problemSetId)).thenReturn(Optional.of(problemSet));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
+
+    service()
+        .updateProblemSet(
+            groupId, problemSetId, creatorId, new ProblemSetUpdateRequest("수정된 문제집", List.of()));
+
+    assertThat(problemSet.getName()).isEqualTo("수정된 문제집");
+    verify(problemSetItemRepository).deleteAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void addProblemsAllowsGroupOwnerForAnotherMembersProblemSet() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, ownerId))
+        .thenReturn(Optional.of(new GroupMember(groupId, ownerId, GroupRole.OWNER)));
+
+    service()
+        .addProblems(groupId, problemSetId, ownerId, new ProblemSetAddProblemsRequest(List.of()));
+
+    verify(problemSetItemRepository).findAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void updateProblemSetAllowsGroupOwnerForAnotherMembersProblemSet() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    ProblemSet problemSet = problemSet(groupId, UUID.randomUUID());
+    when(problemSetRepository.findById(problemSetId)).thenReturn(Optional.of(problemSet));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, ownerId))
+        .thenReturn(Optional.of(new GroupMember(groupId, ownerId, GroupRole.OWNER)));
+
+    service()
+        .updateProblemSet(
+            groupId, problemSetId, ownerId, new ProblemSetUpdateRequest("OWNER 수정", List.of()));
+
+    assertThat(problemSet.getName()).isEqualTo("OWNER 수정");
+  }
+
+  @Test
+  void addProblemsAllowsCurrentMemberForAnotherMembersProblemSet() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+
+    service()
+        .addProblems(
+            groupId, problemSetId, requesterId, new ProblemSetAddProblemsRequest(List.of()));
+
+    verify(problemSetItemRepository).findAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void updateProblemSetAllowsCurrentMemberForAnotherMembersProblemSet() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+
+    service()
+        .updateProblemSet(
+            groupId, problemSetId, requesterId, new ProblemSetUpdateRequest("수정", List.of()));
+
+    verify(problemSetItemRepository).deleteAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void addProblemsRejectsFormerCreatorWhoIsNoLongerMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, creatorId)));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .addProblems(
+                        groupId,
+                        problemSetId,
+                        creatorId,
+                        new ProblemSetAddProblemsRequest(List.of())))
+        .isInstanceOf(ProblemSetForbiddenException.class);
+
+    verify(problemSetItemRepository, never()).findAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void updateProblemSetRejectsFormerCreatorWhoIsNoLongerMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, creatorId)));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .updateProblemSet(
+                        groupId,
+                        problemSetId,
+                        creatorId,
+                        new ProblemSetUpdateRequest("수정", List.of())))
+        .isInstanceOf(ProblemSetForbiddenException.class);
+
+    verify(problemSetItemRepository, never()).deleteAllByProblemSetId(problemSetId);
   }
 
   private ProblemSetDbService service() {

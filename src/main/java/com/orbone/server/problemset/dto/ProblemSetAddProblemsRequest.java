@@ -15,8 +15,8 @@ import java.util.List;
  * 수정(ProblemSetUpdateRequest)과 다르게 기존 문제 목록은 그대로 두고 요청받은 문제만 추가한다.
  * 요청에 이미 문제집에 포함된 문제 id가 있으면 전체 요청을 거부한다.
  *
- * 추가 요청자는 access_token Cookie의 인증 principal로 결정하며, "생성한 사람만 추가 가능"한지
- * 확인하는 데 사용한다 (ID 위조 방지를 위해 body에서 제거함).
+ * 추가 요청자는 access_token Cookie의 인증 principal로 결정하며, 현재 그룹 멤버인지 확인하는 데
+ * 사용한다 (ID 위조 방지를 위해 body에서 제거함).
  */
 @Schema(description = "문제집에 문제 추가 요청 (기존 목록 유지, 새 문제만 추가)")
 public record ProblemSetAddProblemsRequest(

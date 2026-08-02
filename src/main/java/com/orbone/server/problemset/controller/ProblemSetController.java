@@ -93,7 +93,7 @@ public class ProblemSetController {
   }
 
   /**
-   * 문제집의 이름과 문제 목록을 수정한다 (전체 교체 방식). 생성한 사람만 수정할 수 있다.
+   * 문제집의 이름과 문제 목록을 수정한다 (전체 교체 방식). 현재 그룹 멤버라면 수정할 수 있다.
    *
    * @param groupId      문제집이 속한 그룹의 ID
    * @param problemSetId 수정할 문제집의 ID
@@ -101,7 +101,9 @@ public class ProblemSetController {
    * @param request      수정 요청 (이름, 문제 목록)
    * @return 수정된 문제집 정보
    */
-  @Operation(summary = "문제집 수정", description = "문제집의 이름과 문제 목록을 전체 교체 방식으로 수정한다. 생성한 사람만 수정 가능하다.")
+  @Operation(
+      summary = "문제집 수정",
+      description = "문제집의 이름과 문제 목록을 전체 교체 방식으로 수정한다. 현재 그룹 멤버라면 수정할 수 있다.")
   @ApiResponses({
     @ApiResponse(
         responseCode = "200",
@@ -135,7 +137,7 @@ public class ProblemSetController {
 
   /**
    * 이미 만들어진 문제집에 문제를 추가한다 (기존 목록은 유지, 새 문제만 추가).
-   * 생성한 사람만 추가할 수 있다.
+   * 현재 그룹 멤버라면 추가할 수 있다.
    *
    * @param groupId      문제집이 속한 그룹의 ID
    * @param problemSetId 문제를 추가할 문제집의 ID
@@ -145,7 +147,7 @@ public class ProblemSetController {
    */
   @Operation(
       summary = "문제집에 문제 추가",
-      description = "기존 문제집에 문제를 추가한다 (기존 목록 유지, 새 문제만 추가). 생성한 사람만 추가 가능하다.")
+      description = "기존 문제집에 문제를 추가한다 (기존 목록 유지, 새 문제만 추가). 현재 그룹 멤버라면 추가할 수 있다.")
   @ApiResponses({
     @ApiResponse(
         responseCode = "200",

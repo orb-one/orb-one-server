@@ -44,7 +44,7 @@ public class ProblemSetMockService implements ProblemSetService {
       UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetUpdateRequest request) {
     // 실제 DB 버전에서는:
     //   1. problemSetId + groupId로 문제집을 조회 (없으면 404).
-    //   2. 조회된 문제집의 created_by와 requesterId가 다르면 수정 거부 (403).
+    //   2. requesterId가 현재 그룹 멤버가 아니면 수정 거부 (403).
     //   3. 이름 수정 + 기존 ProblemSetItem 전부 삭제 후 새 목록으로 재저장 (전체 교체).
     // mock 단계에서는 이 과정 없이 받은 값을 그대로 반영한 것처럼 응답한다.
     return new ProblemSetUpdateResponse(

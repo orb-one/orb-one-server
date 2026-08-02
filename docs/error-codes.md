@@ -94,7 +94,7 @@ To be defined.
 | Code | HTTP Status | Message | Description |
 | --- | --- | --- | --- |
 | PROBLEM_SET_NOT_FOUND | 404 | 문제집을 찾을 수 없습니다. | 요청한 문제집이 존재하지 않거나, 요청 경로의 groupId와 다른 그룹에 속한 경우 |
-| PROBLEM_SET_FORBIDDEN | 403 | 문제집에 대한 권한이 없습니다. | 문제집 생성자가 아닌 사용자가 수정/문제추가를 시도했거나, 현재 그룹 멤버가 아닌 생성자가 삭제를 시도한 경우 |
+| PROBLEM_SET_FORBIDDEN | 403 | 문제집에 대한 권한이 없습니다. | 수정·문제 추가 요청자가 현재 그룹 멤버가 아니거나, 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
 | PROBLEM_ALREADY_IN_SET | 409 | 이미 문제집에 포함된 문제가 있습니다. | 문제 추가 요청에 이미 문제집에 등록된 문제 id가 하나라도 포함된 경우 |
 
 ## Problem Set API Error Matrix
@@ -116,7 +116,7 @@ To be defined.
 | Code | HTTP Status | Message | Description |
 | --- | --- | --- | --- |
 | PRACTICE_NOT_FOUND | 404 | 연습을 찾을 수 없습니다. | 요청한 연습이 존재하지 않거나, 요청 경로의 groupId와 다른 그룹에 속한 경우 |
-| PRACTICE_FORBIDDEN | 403 | 연습에 대한 권한이 없습니다. | 연습 생성자가 아닌 사용자가 수정/문제등록을 시도했거나, 현재 그룹 멤버가 아닌 생성자가 삭제를 시도한 경우 |
+| PRACTICE_FORBIDDEN | 403 | 연습에 대한 권한이 없습니다. | 수정·문제 추가 요청자가 현재 그룹 멤버가 아니거나, 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
 | PRACTICE_ALREADY_ENDED | 409 | 종료된 연습은 조회하거나 수정할 수 없습니다. | 현재 시각이 연습의 end_date를 지난 상태에서 수정/문제등록을 시도한 경우 |
 | PRACTICE_INVALID_END_DATE | 400 | 종료 시각은 현재 시각보다 이후여야 합니다. | 연습 생성/수정 시 endDate가 현재 시각보다 과거인 경우 |
 | PROBLEM_ALREADY_IN_PRACTICE | 409 | 이미 연습에 포함된 문제가 있습니다. | 문제 등록 요청에 이미 연습에 등록된 문제 id가 하나라도 포함된 경우 |
