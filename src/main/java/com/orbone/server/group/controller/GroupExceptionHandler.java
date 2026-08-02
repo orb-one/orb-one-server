@@ -6,6 +6,7 @@ import com.orbone.server.group.service.GroupMemberNotFoundException;
 import com.orbone.server.group.service.GroupNotFoundException;
 import com.orbone.server.group.service.GroupOwnerCannotLeaveException;
 import com.orbone.server.group.service.GroupOwnerRequiredException;
+import com.orbone.server.group.service.InvalidGroupMemberRemovalException;
 import com.orbone.server.group.service.InvalidGroupOwnershipTransferException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -40,6 +41,11 @@ public class GroupExceptionHandler {
   @ExceptionHandler(InvalidGroupOwnershipTransferException.class)
   public ResponseEntity<ErrorResponse> handleInvalidGroupOwnershipTransfer() {
     return errorResponse(ErrorCode.GROUP_OWNERSHIP_TRANSFER_INVALID);
+  }
+
+  @ExceptionHandler(InvalidGroupMemberRemovalException.class)
+  public ResponseEntity<ErrorResponse> handleInvalidGroupMemberRemoval() {
+    return errorResponse(ErrorCode.GROUP_MEMBER_REMOVAL_INVALID);
   }
 
   private ResponseEntity<ErrorResponse> errorResponse(ErrorCode errorCode) {
