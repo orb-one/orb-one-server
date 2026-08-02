@@ -17,6 +17,9 @@ services:
       AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-orbone}
       AUTH_JWT_AUDIENCE: ${AUTH_JWT_AUDIENCE:-orbone-web}
       AUTH_JWT_ACCESS_TOKEN_TTL: ${AUTH_JWT_ACCESS_TOKEN_TTL:-PT30M}
+      AUTH_COOKIE_SAME_SITE: ${AUTH_COOKIE_SAME_SITE:-Lax}
+      AUTH_COOKIE_HTTP_ONLY: ${AUTH_COOKIE_HTTP_ONLY:-true}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-true}
     ports:
       - "8083:8083"
     restart: unless-stopped
