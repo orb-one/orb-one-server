@@ -11,4 +11,5 @@ public record RegisterRequest(
         String email,
     @NotBlank @Size(min = 8) @Schema(description = "8자 이상의 비밀번호", example = "password123!")
         String password,
-    @NotBlank @Schema(description = "서비스에서 표시할 닉네임", example = "orbone-user") String nickname) {}
+    @NotBlank @Size(max = 50) @Schema(description = "서비스에서 표시할 닉네임", example = "orbone-user")
+        String nickname) {}

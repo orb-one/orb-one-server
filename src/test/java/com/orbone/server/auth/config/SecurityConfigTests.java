@@ -96,6 +96,29 @@ class SecurityConfigTests {
   }
 
   @Test
+  void registerRejectsNicknameLongerThanFiftyCharacters() throws Exception {
+    String nickname = "a".repeat(51);
+
+    mockMvc
+        .perform(
+            post("/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "email": "test@example.com",
+                      "password": "password123!",
+                      "nickname": "%s"
+                    }
+                    """
+                        .formatted(nickname)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_FIELD"))
+        .andExpect(jsonPath("$.fieldErrors[0].field").value("nickname"))
+        .andExpect(jsonPath("$.fieldErrors[0].reason").value("INVALID_LENGTH"));
+  }
+
+  @Test
   void passwordChangeRequiresAccessToken() throws Exception {
     mockMvc
         .perform(
