@@ -1,0 +1,127 @@
+package com.orbone.server.solution.service;
+
+import com.orbone.server.problem.repository.ProblemRepository;
+import com.orbone.server.problem.service.ProblemNotFoundException;
+import com.orbone.server.solution.dto.SolutionCreateRequest;
+import com.orbone.server.solution.dto.SolutionCreateResponse;
+import com.orbone.server.solution.dto.SolutionDetailResponse;
+import com.orbone.server.solution.dto.SolutionListResponse;
+import com.orbone.server.solution.dto.SolutionSummaryResponse;
+import com.orbone.server.solution.entity.ProblemSolution;
+import com.orbone.server.solution.repository.ProblemSolutionRepository;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * db profile에서 사용하는 Solution 서비스의 실제 구현체.
+ * problem_solution 테이블을 직접 조회/저장한다.
+ */
+@Service
+@Profile("db")
+public class SolutionDbService implements SolutionService {
+
+  private final ProblemSolutionRepository problemSolutionRepository;
+  private final ProblemRepository problemRepository;
+
+  public SolutionDbService(
+      ProblemSolutionRepository problemSolutionRepository, ProblemRepository problemRepository) {
+    this.problemSolutionRepository = problemSolutionRepository;
+    this.problemRepository = problemRepository;
+  }
+
+  @Override
+  @Transactional
+  public SolutionCreateResponse createSolution(String authorId, SolutionCreateRequest request) {
+    // problemId가 실제로 등록된 문제인지 확인한다.
+    problemRepository
+        .findById(request.problemId())
+        .orElseThrow(
+            () -> new ProblemNotFoundException("문제를 찾을 수 없습니다. problemId=" + request.problemId()));
+
+    ProblemSolution solution =
+        new ProblemSolution(
+            authorId,
+            request.problemId(),
+            request.language(),
+            request.code(),
+            request.isSolved(),
+            request.isDraft(),
+            request.memoryUsage(),
+            request.timeElapsed(),
+            request.solution());
+    problemSolutionRepository.save(solution);
+
+    return new SolutionCreateResponse(solution.getId());
+  }
+
+  @Override
+  public SolutionListResponse getSolutions(String viewerId, String userId, UUID problemId) {
+    List<ProblemSolution> solutions;
+    if (userId != null) {
+      // 1순위: 특정 계정이 작성한 풀이 전체 조회
+      solutions = problemSolutionRepository.findAllByUserId(userId);
+    } else if (problemId != null) {
+      // 2순위: 특정 문제에 대한 전체 사용자 풀이 조회
+      solutions = problemSolutionRepository.findAllByProblemId(problemId);
+    } else {
+      // 3순위: 전체 풀이 조회 (다른 사람 풀이 포함)
+      solutions = problemSolutionRepository.findAll();
+    }
+
+    List<SolutionSummaryResponse> visible =
+        solutions.stream()
+            .filter(solution -> isVisibleTo(solution, viewerId))
+            .map(this::toSummary)
+            .toList();
+
+    return new SolutionListResponse(visible);
+  }
+
+  @Override
+  public SolutionDetailResponse getSolutionDetail(String viewerId, UUID solutionId) {
+    ProblemSolution solution =
+        problemSolutionRepository
+            .findById(solutionId)
+            .orElseThrow(
+                () -> new SolutionNotFoundException("풀이를 찾을 수 없습니다. solutionId=" + solutionId));
+
+    // 다른 사람의 임시 저장 풀이는 "존재하지 않는 것처럼" 처리한다 (존재 노출 방지).
+    if (!isVisibleTo(solution, viewerId)) {
+      throw new SolutionNotFoundException("풀이를 찾을 수 없습니다. solutionId=" + solutionId);
+    }
+
+    return new SolutionDetailResponse(
+        solution.getId(),
+        solution.getProblemId(),
+        solution.getUserId(),
+        solution.getLanguage(),
+        solution.getCode(),
+        solution.getSolution(),
+        solution.getIsSolved(),
+        solution.getIsDraft(),
+        solution.getMemoryUsage(),
+        solution.getTimeElapsed(),
+        solution.getCreatedAt(),
+        solution.getUpdatedAt());
+  }
+
+  /** 임시 저장(is_draft=true) 풀이는 작성자 본인에게만 보인다. 그 외에는 전부 공개. */
+  private boolean isVisibleTo(ProblemSolution solution, String viewerId) {
+    boolean isDraft = Boolean.TRUE.equals(solution.getIsDraft());
+    return !isDraft || solution.getUserId().equals(viewerId);
+  }
+
+  private SolutionSummaryResponse toSummary(ProblemSolution solution) {
+    return new SolutionSummaryResponse(
+        solution.getId(),
+        solution.getProblemId(),
+        solution.getUserId(),
+        solution.getLanguage(),
+        solution.getIsSolved(),
+        solution.getIsDraft(),
+        solution.getCreatedAt());
+  }
+}

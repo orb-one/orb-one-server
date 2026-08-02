@@ -1,0 +1,150 @@
+package com.orbone.server.solution.controller;
+
+import com.orbone.server.common.error.ErrorResponse;
+import com.orbone.server.common.security.RequireActiveUser;
+import com.orbone.server.solution.dto.SolutionCreateRequest;
+import com.orbone.server.solution.dto.SolutionCreateResponse;
+import com.orbone.server.solution.dto.SolutionDetailResponse;
+import com.orbone.server.solution.dto.SolutionListResponse;
+import com.orbone.server.solution.service.SolutionService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 풀이(Solution) 도메인 API 컨트롤러.
+ *
+ * <ul>
+ *   <li>POST /solutions: 풀이 등록
+ *   <li>GET /solutions?userId=&amp;problemId=: 풀이 목록 조회
+ *       (userId 우선 &gt; problemId &gt; 전체)
+ *   <li>GET /solutions/{solutionId}: 풀이 상세 조회
+ * </ul>
+ *
+ * <p>SecurityConfig에 따라 모든 API는 유효한 access_token Cookie가 필요하다. 작성자/조회자
+ * 식별은 인증 principal(@AuthenticationPrincipal)로 결정한다.
+ */
+@RestController
+@RequestMapping("/solutions")
+@RequireActiveUser
+@Tag(name = "Solution", description = "풀이 관련 API")
+@SecurityRequirement(name = "accessCookie")
+public class SolutionController {
+
+  private final SolutionService solutionService;
+
+  public SolutionController(SolutionService solutionService) {
+    this.solutionService = solutionService;
+  }
+
+  /**
+   * 풀이를 등록한다. 작성자는 인증된 사용자로 고정된다.
+   *
+   * @param authorId 인증된 작성자 ID
+   * @param request  등록 요청 (문제 ID, 언어, 코드 등)
+   * @return 생성된 풀이 ID (201 Created)
+   */
+  @Operation(summary = "풀이 등록", description = "소스 코드를 포함한 풀이를 등록한다. 작성자는 인증된 사용자로 자동 지정된다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "201",
+        description = "풀이 등록 성공",
+        content = @Content(schema = @Schema(implementation = SolutionCreateResponse.class))),
+    @ApiResponse(responseCode = "400", description = "요청 값 형식 오류"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "문제를 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @PostMapping
+  public ResponseEntity<SolutionCreateResponse> createSolution(
+      @AuthenticationPrincipal String authorId, @Valid @RequestBody SolutionCreateRequest request) {
+    SolutionCreateResponse response = solutionService.createSolution(authorId, request);
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
+
+  /**
+   * 풀이 목록을 조회한다.
+   *
+   * <p>userId가 있으면 그 계정이 작성한 풀이 전체를, userId는 없고 problemId만 있으면 그
+   * 문제에 대한 전체 사용자의 풀이를, 둘 다 없으면 전체 풀이(다른 사람 풀이 포함)를
+   * 조회한다. 어떤 경우든 다른 사람의 임시 저장 풀이는 제외된다.
+   *
+   * @param viewerId  인증된 조회자 ID
+   * @param userId    조회할 대상 계정 ID (선택)
+   * @param problemId 조회할 문제 ID (선택)
+   * @return 조회된 풀이 목록
+   */
+  @Operation(
+      summary = "풀이 목록 조회",
+      description = "userId > problemId > 전체 순으로 조회한다. 다른 사람의 임시 저장 풀이는 목록에서 제외된다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "풀이 목록 조회 성공",
+        content = @Content(schema = @Schema(implementation = SolutionListResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @GetMapping
+  public ResponseEntity<SolutionListResponse> getSolutions(
+      @AuthenticationPrincipal String viewerId,
+      @Parameter(description = "조회할 대상 계정 ID (선택)") @RequestParam(required = false) String userId,
+      @Parameter(description = "조회할 문제 ID (선택)") @RequestParam(required = false) UUID problemId) {
+    SolutionListResponse response = solutionService.getSolutions(viewerId, userId, problemId);
+    return ResponseEntity.ok(response);
+  }
+
+  /**
+   * 풀이 상세 정보(소스 코드, 풀이 설명 등)를 조회한다. 다른 사람의 임시 저장 풀이는 조회할 수
+   * 없다.
+   *
+   * @param viewerId   인증된 조회자 ID
+   * @param solutionId 조회할 풀이 ID
+   * @return 풀이 상세 정보
+   */
+  @Operation(summary = "풀이 상세 조회", description = "작성된 소스 코드와 풀이 설명을 조회한다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "풀이 상세 조회 성공",
+        content = @Content(schema = @Schema(implementation = SolutionDetailResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "풀이를 찾을 수 없음 (또는 다른 사람의 임시 저장 풀이)",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @GetMapping("/{solutionId}")
+  public ResponseEntity<SolutionDetailResponse> getSolutionDetail(
+      @AuthenticationPrincipal String viewerId, @PathVariable UUID solutionId) {
+    SolutionDetailResponse response = solutionService.getSolutionDetail(viewerId, solutionId);
+    return ResponseEntity.ok(response);
+  }
+}
