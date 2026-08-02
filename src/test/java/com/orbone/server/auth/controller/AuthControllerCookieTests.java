@@ -15,7 +15,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
+@SpringBootTest(
+    properties = {
+      "app.auth.cookie.secure=true",
+      "app.auth.cookie.http-only=true",
+      "app.auth.cookie.same-site=Lax",
+      "app.auth.cookie.domain="
+    })
 @AutoConfigureMockMvc
 class AuthControllerCookieTests {
 
@@ -69,8 +75,7 @@ class AuthControllerCookieTests {
               assertThat(cookie).contains("access_token=");
               assertThat(cookie).contains("Path=/");
               assertThat(cookie).contains("Max-Age=1800");
-              assertThat(cookie).contains("HttpOnly");
-              assertThat(cookie).contains("SameSite=Lax");
+              assertSecureHostOnlyCookie(cookie);
             });
     assertMockAccessToken(cookies);
     assertThat(cookies)
@@ -79,8 +84,7 @@ class AuthControllerCookieTests {
               assertThat(cookie).contains("refresh_token=mock-refresh-token");
               assertThat(cookie).contains("Path=/");
               assertThat(cookie).contains("Max-Age=604800");
-              assertThat(cookie).contains("HttpOnly");
-              assertThat(cookie).contains("SameSite=Lax");
+              assertSecureHostOnlyCookie(cookie);
             });
   }
 
@@ -102,8 +106,7 @@ class AuthControllerCookieTests {
               assertThat(cookie).contains("access_token=");
               assertThat(cookie).contains("Path=/");
               assertThat(cookie).contains("Max-Age=1800");
-              assertThat(cookie).contains("HttpOnly");
-              assertThat(cookie).contains("SameSite=Lax");
+              assertSecureHostOnlyCookie(cookie);
             });
     assertMockAccessToken(cookies);
     assertThat(cookies)
@@ -112,8 +115,7 @@ class AuthControllerCookieTests {
               assertThat(cookie).contains("refresh_token=mock-refresh-token");
               assertThat(cookie).contains("Path=/");
               assertThat(cookie).contains("Max-Age=604800");
-              assertThat(cookie).contains("HttpOnly");
-              assertThat(cookie).contains("SameSite=Lax");
+              assertSecureHostOnlyCookie(cookie);
             });
   }
 
@@ -133,16 +135,14 @@ class AuthControllerCookieTests {
             cookie -> {
               assertThat(cookie).contains("access_token=");
               assertThat(cookie).contains("Max-Age=0");
-              assertThat(cookie).contains("HttpOnly");
-              assertThat(cookie).contains("SameSite=Lax");
+              assertSecureHostOnlyCookie(cookie);
             });
     assertThat(cookies)
         .anySatisfy(
             cookie -> {
               assertThat(cookie).contains("refresh_token=");
               assertThat(cookie).contains("Max-Age=0");
-              assertThat(cookie).contains("HttpOnly");
-              assertThat(cookie).contains("SameSite=Lax");
+              assertSecureHostOnlyCookie(cookie);
             });
   }
 
@@ -156,5 +156,12 @@ class AuthControllerCookieTests {
 
     assertThat(jwtProvider.validateToken(accessToken)).isTrue();
     assertThat(jwtProvider.getSubject(accessToken)).isEqualTo(MOCK_USER_ID);
+  }
+
+  private void assertSecureHostOnlyCookie(String cookie) {
+    assertThat(cookie).contains("Secure");
+    assertThat(cookie).contains("HttpOnly");
+    assertThat(cookie).contains("SameSite=Lax");
+    assertThat(cookie).doesNotContain("Domain=");
   }
 }
