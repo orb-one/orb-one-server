@@ -78,7 +78,7 @@ public class PracticeDbService implements PracticeService {
   public PracticeUpdateResponse updatePractice(
       UUID groupId, UUID practiceId, UUID requesterId, PracticeUpdateRequest request) {
     Practice practice = findAndValidateGroup(practiceId, groupId);
-    validateOwner(practice, requesterId);
+    validateGroupMember(practice.getGroupId(), requesterId);
 
     // 이미 종료된 연습은 이름/기간 수정 자체를 막는다.
     if (practice.isEnded()) {
@@ -103,7 +103,7 @@ public class PracticeDbService implements PracticeService {
   public PracticeAddProblemsResponse addProblems(
       UUID groupId, UUID practiceId, UUID requesterId, PracticeAddProblemsRequest request) {
     Practice practice = findAndValidateGroup(practiceId, groupId);
-    validateOwner(practice, requesterId);
+    validateGroupMember(practice.getGroupId(), requesterId);
 
     // 종료된 연습에는 문제 등록(및 조회)이 불가능하다.
     if (practice.isEnded()) {
@@ -176,25 +176,28 @@ public class PracticeDbService implements PracticeService {
     return practice;
   }
 
-  /** 요청자가 연습 생성자 본인인지 확인한다. */
-  private void validateOwner(Practice practice, UUID requesterId) {
-    if (!practice.getCreatedBy().equals(requesterId)) {
-      throw new PracticeForbiddenException("연습을 생성한 사용자만 수정/등록할 수 있습니다.");
-    }
+  /** 수정·문제 추가 요청자는 현재 그룹 멤버여야 한다. */
+  private void validateGroupMember(UUID groupId, UUID requesterId) {
+    findCurrentMembership(groupId, requesterId);
   }
 
   /** 삭제 요청자는 현재 그룹 멤버이면서 연습 생성자이거나 그룹 OWNER여야 한다. */
   private void validateDeletePermission(Practice practice, UUID requesterId) {
-    GroupMember requesterMembership =
-        groupMemberRepository
-            .findByGroupIdAndUserId(practice.getGroupId(), requesterId)
-            .orElseThrow(() -> new PracticeForbiddenException("현재 그룹 멤버만 연습을 삭제할 수 있습니다."));
+    GroupMember requesterMembership = findCurrentMembership(practice.getGroupId(), requesterId);
 
     boolean isCreator = practice.getCreatedBy().equals(requesterId);
     boolean isGroupOwner = requesterMembership.getRole() == GroupRole.OWNER;
     if (!isCreator && !isGroupOwner) {
       throw new PracticeForbiddenException("연습 생성자 또는 그룹 소유자만 삭제할 수 있습니다.");
     }
+  }
+
+  private GroupMember findCurrentMembership(UUID groupId, UUID requesterId) {
+    GroupMember requesterMembership =
+        groupMemberRepository
+            .findByGroupIdAndUserId(groupId, requesterId)
+            .orElseThrow(() -> new PracticeForbiddenException("현재 그룹 멤버만 연습을 관리할 수 있습니다."));
+    return requesterMembership;
   }
 
   /** 종료 시각이 현재 시각보다 과거인지 확인한다. */

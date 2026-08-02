@@ -17,7 +17,7 @@ import java.util.List;
  * (부분 수정이 아니라, 요청에 담긴 값으로 완전히 덮어쓴다.)
  *
  * 수정 요청자는 access_token Cookie의 인증 principal로 결정하며, db profile에서는
- * 문제집의 created_by와 다르면 수정을 거부한다 (ID 위조 방지를 위해 body에서 제거함).
+ * 현재 그룹 멤버가 아니면 수정을 거부한다 (ID 위조 방지를 위해 body에서 제거함).
  */
 @Schema(description = "문제집 수정 요청 (이름/문제 목록 전체 교체)")
 public record ProblemSetUpdateRequest(

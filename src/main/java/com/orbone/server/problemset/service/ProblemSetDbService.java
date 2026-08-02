@@ -72,7 +72,7 @@ public class ProblemSetDbService implements ProblemSetService {
   public ProblemSetUpdateResponse updateProblemSet(
       UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetUpdateRequest request) {
     ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
-    validateOwner(problemSet, requesterId);
+    validateGroupMember(problemSet.getGroupId(), requesterId);
 
     problemSet.updateName(request.name());
 
@@ -93,7 +93,7 @@ public class ProblemSetDbService implements ProblemSetService {
   public ProblemSetAddProblemsResponse addProblems(
       UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetAddProblemsRequest request) {
     ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
-    validateOwner(problemSet, requesterId);
+    validateGroupMember(problemSet.getGroupId(), requesterId);
 
     // 요청받은 문제 id 중, 이미 문제집에 들어있는 것이 하나라도 있으면 요청 전체를 거부한다.
     List<ProblemResponse> requestedProblems = resolveProblems(request.problems());
@@ -164,24 +164,27 @@ public class ProblemSetDbService implements ProblemSetService {
     return problemSet;
   }
 
-  /** 요청자가 문제집 생성자 본인인지 확인한다. */
-  private void validateOwner(ProblemSet problemSet, UUID requesterId) {
-    if (!problemSet.getCreatedBy().equals(requesterId)) {
-      throw new ProblemSetForbiddenException("문제집을 생성한 사용자만 수정/추가할 수 있습니다.");
-    }
+  /** 수정·문제 추가 요청자는 현재 그룹 멤버여야 한다. */
+  private void validateGroupMember(UUID groupId, UUID requesterId) {
+    findCurrentMembership(groupId, requesterId);
   }
 
   /** 삭제 요청자는 현재 그룹 멤버이면서 문제집 생성자이거나 그룹 OWNER여야 한다. */
   private void validateDeletePermission(ProblemSet problemSet, UUID requesterId) {
-    GroupMember requesterMembership =
-        groupMemberRepository
-            .findByGroupIdAndUserId(problemSet.getGroupId(), requesterId)
-            .orElseThrow(() -> new ProblemSetForbiddenException("현재 그룹 멤버만 문제집을 삭제할 수 있습니다."));
+    GroupMember requesterMembership = findCurrentMembership(problemSet.getGroupId(), requesterId);
 
     boolean isCreator = problemSet.getCreatedBy().equals(requesterId);
     boolean isGroupOwner = requesterMembership.getRole() == GroupRole.OWNER;
     if (!isCreator && !isGroupOwner) {
       throw new ProblemSetForbiddenException("문제집 생성자 또는 그룹 소유자만 삭제할 수 있습니다.");
     }
+  }
+
+  private GroupMember findCurrentMembership(UUID groupId, UUID requesterId) {
+    GroupMember requesterMembership =
+        groupMemberRepository
+            .findByGroupIdAndUserId(groupId, requesterId)
+            .orElseThrow(() -> new ProblemSetForbiddenException("현재 그룹 멤버만 문제집을 관리할 수 있습니다."));
+    return requesterMembership;
   }
 }

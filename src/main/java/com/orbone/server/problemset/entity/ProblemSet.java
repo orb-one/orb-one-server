@@ -38,7 +38,7 @@ public class ProblemSet {
   /**
    * 문제집을 만든 사용자 id. User 엔티티는 auth 도메인 소유라 id(UUID)만 보관한다.
    * "그룹 멤버 누구나 생성 가능하고 각자 따로 관리한다"는 요구사항을 지원하기 위해 추가했다.
-   * (추후 수정 API에서 생성자 본인만 수정 가능하도록 권한 체크에 사용될 예정)
+   * (삭제 API에서 현재 멤버인 생성자 또는 그룹 OWNER 권한 확인에 사용한다.)
    */
   @Column(name = "created_by", nullable = false, columnDefinition = "CHAR(36)")
   private UUID createdBy;

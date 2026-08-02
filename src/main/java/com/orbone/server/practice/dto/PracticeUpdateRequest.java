@@ -17,8 +17,8 @@ import java.time.LocalDateTime;
  * 검증 규칙:
  *  - 기존 연습이 이미 종료(현재 시각 > 기존 end_date)된 상태면 수정 자체가 거부된다.
  *  - 새로 요청한 endDate가 현재 시각보다 과거면 거부된다.
- *  - 수정 요청자는 access_token Cookie의 인증 principal로 결정하며, 생성자(created_by)와
- *    다르면 거부된다 (ID 위조 방지를 위해 body에서 제거함).
+ *  - 수정 요청자는 access_token Cookie의 인증 principal로 결정하며, 현재 그룹 멤버가 아니면
+ *    거부된다 (ID 위조 방지를 위해 body에서 제거함).
  */
 @Schema(description = "연습 수정 요청 (이름/시작/종료 시각만 수정)")
 public record PracticeUpdateRequest(
