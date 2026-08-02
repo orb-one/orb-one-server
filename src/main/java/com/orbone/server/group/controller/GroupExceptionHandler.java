@@ -3,6 +3,7 @@ package com.orbone.server.group.controller;
 import com.orbone.server.common.error.ErrorCode;
 import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.group.service.GroupMemberNotFoundException;
+import com.orbone.server.group.service.GroupNotEmptyException;
 import com.orbone.server.group.service.GroupNotFoundException;
 import com.orbone.server.group.service.GroupOwnerCannotLeaveException;
 import com.orbone.server.group.service.GroupOwnerRequiredException;
@@ -26,6 +27,11 @@ public class GroupExceptionHandler {
   @ExceptionHandler(GroupNotFoundException.class)
   public ResponseEntity<ErrorResponse> handleGroupNotFound() {
     return errorResponse(ErrorCode.GROUP_NOT_FOUND);
+  }
+
+  @ExceptionHandler(GroupNotEmptyException.class)
+  public ResponseEntity<ErrorResponse> handleGroupNotEmpty() {
+    return errorResponse(ErrorCode.GROUP_NOT_EMPTY);
   }
 
   @ExceptionHandler(GroupOwnerRequiredException.class)

@@ -26,4 +26,10 @@ class GroupMockServiceTests {
     assertThatThrownBy(() -> groupMockService.removeMember(UUID.randomUUID(), ownerId, ownerId))
         .isInstanceOf(InvalidGroupMemberRemovalException.class);
   }
+
+  @Test
+  void closeGroupSupportsTheSameVoidContract() {
+    assertThatCode(() -> groupMockService.closeGroup(UUID.randomUUID(), UUID.randomUUID()))
+        .doesNotThrowAnyException();
+  }
 }

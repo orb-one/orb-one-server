@@ -66,6 +66,9 @@ public interface GroupService {
    */
   void removeMember(UUID groupId, UUID requesterId, UUID memberId);
 
+  /** 현재 그룹 OWNER가 자신만 남은 그룹을 폐쇄한다. */
+  void closeGroup(UUID groupId, UUID requesterId);
+
   /** 현재 OWNER가 현재 멤버에게 그룹 소유권을 이전한다. */
   GroupOwnershipTransferResponse transferOwnership(UUID groupId, UUID requesterId, UUID newOwnerId);
 }

@@ -82,16 +82,22 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | GROUP_NOT_FOUND | 404 | 그룹을 찾을 수 없습니다. | 요청한 그룹이 존재하지 않는 경우 |
 | GROUP_MEMBER_NOT_FOUND | 404 | 그룹 멤버를 찾을 수 없습니다. | 요청한 대상 사용자가 현재 그룹 멤버가 아닌 경우 |
 | GROUP_MEMBER_REMOVAL_INVALID | 400 | 그룹 OWNER 자신은 강퇴할 수 없습니다. | 그룹 OWNER가 자기 자신을 강퇴하려는 경우 |
+| GROUP_NOT_EMPTY | 409 | 그룹 OWNER 외 멤버가 남아 있어 그룹을 폐쇄할 수 없습니다. | MEMBER 또는 ADMIN이 한 명이라도 남은 그룹을 폐쇄하려는 경우 |
 
 ## Group API Error Matrix
 
 | API | HTTP Status | Code |
 | --- | --- | --- |
 | DELETE /groups/{groupId}/members/me | 409 | GROUP_OWNER_CANNOT_LEAVE |
+| POST /groups/{groupId}/members | 404 | GROUP_NOT_FOUND |
 | DELETE /groups/{groupId}/members/{memberId} | 400 | GROUP_MEMBER_REMOVAL_INVALID |
 | DELETE /groups/{groupId}/members/{memberId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/members/{memberId} | 403 | GROUP_OWNER_REQUIRED |
 | DELETE /groups/{groupId}/members/{memberId} | 404 | GROUP_NOT_FOUND, GROUP_MEMBER_NOT_FOUND |
+| DELETE /groups/{groupId} | 401 | UNAUTHENTICATED |
+| DELETE /groups/{groupId} | 403 | GROUP_OWNER_REQUIRED |
+| DELETE /groups/{groupId} | 404 | GROUP_NOT_FOUND |
+| DELETE /groups/{groupId} | 409 | GROUP_NOT_EMPTY |
 
 ## Problem
 
