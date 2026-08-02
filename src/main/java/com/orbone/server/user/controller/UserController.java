@@ -8,6 +8,7 @@ import com.orbone.server.auth.service.PasswordChangeService;
 import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.security.ActiveUserNotFoundException;
 import com.orbone.server.common.security.RequireActiveUser;
+import com.orbone.server.user.dto.NicknameUpdateRequest;
 import com.orbone.server.user.dto.PasswordChangeRequest;
 import com.orbone.server.user.dto.UserMeResponse;
 import com.orbone.server.user.service.AccountDeletionService;
@@ -20,6 +21,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.time.LocalDateTime;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
@@ -80,6 +82,40 @@ public class UserController {
 
     UserAccount userAccount =
         userAccountRepository.findById(userId).orElseThrow(ActiveUserNotFoundException::new);
+    return ResponseEntity.ok(toUserMeResponse(userAccount));
+  }
+
+  @Operation(summary = "내 닉네임 수정", description = "현재 인증된 사용자의 닉네임을 수정합니다.")
+  @SecurityRequirement(name = "accessCookie")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "닉네임 수정 성공",
+        content = @Content(schema = @Schema(implementation = UserMeResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패 또는 탈퇴 계정",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @RequireActiveUser
+  @PatchMapping("/me")
+  public ResponseEntity<UserMeResponse> updateNickname(
+      @AuthenticationPrincipal String userId, @Valid @RequestBody NicknameUpdateRequest request) {
+    UserAccountRepository userAccountRepository = userAccountRepositoryProvider.getIfAvailable();
+    if (userAccountRepository == null) {
+      return ResponseEntity.ok(
+          new UserMeResponse(
+              MOCK_USER_ME_RESPONSE.id(), MOCK_USER_ME_RESPONSE.email(), request.nickname()));
+    }
+
+    UserAccount userAccount =
+        userAccountRepository.findById(userId).orElseThrow(ActiveUserNotFoundException::new);
+    userAccount.changeNickname(request.nickname(), LocalDateTime.now());
+    userAccountRepository.save(userAccount);
     return ResponseEntity.ok(toUserMeResponse(userAccount));
   }
 
