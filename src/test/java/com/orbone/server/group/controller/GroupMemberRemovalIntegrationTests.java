@@ -46,12 +46,14 @@ class GroupMemberRemovalIntegrationTests {
   void removeMemberReturnsBadRequestCodeForSelfRemoval() throws Exception {
     doThrow(new InvalidGroupMemberRemovalException())
         .when(groupService)
-        .removeMember(GROUP_ID, OWNER_ID, MEMBER_ID);
+        .removeMember(GROUP_ID, OWNER_ID, OWNER_ID);
 
     mockMvc
-        .perform(removeMemberRequest())
+        .perform(removeMemberRequest(OWNER_ID))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("GROUP_MEMBER_REMOVAL_INVALID"));
+        .andExpect(jsonPath("$.code").value("GROUP_MEMBER_REMOVAL_INVALID"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   @Test
@@ -63,7 +65,9 @@ class GroupMemberRemovalIntegrationTests {
     mockMvc
         .perform(removeMemberRequest())
         .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value("GROUP_OWNER_REQUIRED"));
+        .andExpect(jsonPath("$.code").value("GROUP_OWNER_REQUIRED"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   @Test
@@ -75,7 +79,9 @@ class GroupMemberRemovalIntegrationTests {
     mockMvc
         .perform(removeMemberRequest())
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("GROUP_NOT_FOUND"));
+        .andExpect(jsonPath("$.code").value("GROUP_NOT_FOUND"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   @Test
@@ -87,7 +93,9 @@ class GroupMemberRemovalIntegrationTests {
     mockMvc
         .perform(removeMemberRequest())
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("GROUP_MEMBER_NOT_FOUND"));
+        .andExpect(jsonPath("$.code").value("GROUP_MEMBER_NOT_FOUND"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   @Test
@@ -95,11 +103,17 @@ class GroupMemberRemovalIntegrationTests {
     mockMvc
         .perform(delete("/groups/{groupId}/members/{memberId}", GROUP_ID, MEMBER_ID))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   private MockHttpServletRequestBuilder removeMemberRequest() {
-    return delete("/groups/{groupId}/members/{memberId}", GROUP_ID, MEMBER_ID)
+    return removeMemberRequest(MEMBER_ID);
+  }
+
+  private MockHttpServletRequestBuilder removeMemberRequest(UUID memberId) {
+    return delete("/groups/{groupId}/members/{memberId}", GROUP_ID, memberId)
         .cookie(new Cookie("access_token", jwtProvider.createAccessToken(OWNER_ID.toString())));
   }
 }

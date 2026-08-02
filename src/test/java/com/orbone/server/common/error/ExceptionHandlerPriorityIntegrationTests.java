@@ -2,12 +2,16 @@ package com.orbone.server.common.error;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.orbone.server.auth.jwt.JwtProvider;
+import com.orbone.server.group.service.GroupNotEmptyException;
+import com.orbone.server.group.service.GroupService;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.service.PracticeForbiddenException;
 import com.orbone.server.practice.service.PracticeService;
@@ -41,6 +45,8 @@ class ExceptionHandlerPriorityIntegrationTests {
   @MockitoBean private ProblemSetService problemSetService;
 
   @MockitoBean private PracticeService practiceService;
+
+  @MockitoBean private GroupService groupService;
 
   @Test
   void problemSetForbiddenExceptionReturnsDomainForbiddenResponse() throws Exception {
@@ -92,6 +98,18 @@ class ExceptionHandlerPriorityIntegrationTests {
                     """))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.code").value("PRACTICE_FORBIDDEN"));
+  }
+
+  @Test
+  void groupNotEmptyExceptionReturnsDomainConflictResponse() throws Exception {
+    doThrow(new GroupNotEmptyException()).when(groupService).closeGroup(GROUP_ID, USER_ID);
+
+    mockMvc
+        .perform(delete("/groups/{groupId}", GROUP_ID).cookie(accessTokenCookie()))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("GROUP_NOT_EMPTY"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   private Cookie accessTokenCookie() {

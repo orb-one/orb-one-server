@@ -205,7 +205,10 @@ public class GroupController {
       description = "그룹 OWNER가 다른 현재 그룹 멤버를 강퇴한다. 대상이 만든 문제집·연습 등 그룹 콘텐츠는 보존한다.")
   @ApiResponses({
     @ApiResponse(responseCode = "204", description = "그룹 멤버 강퇴 성공"),
-    @ApiResponse(responseCode = "400", description = "경로 ID 형식 오류 또는 OWNER 자신 강퇴 요청"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "경로 ID 형식 오류 또는 OWNER 자신 강퇴 요청",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
@@ -264,10 +267,22 @@ public class GroupController {
         description = "그룹 소유권 이전 성공",
         content =
             @Content(schema = @Schema(implementation = GroupOwnershipTransferResponse.class))),
-    @ApiResponse(responseCode = "400", description = "요청 값 오류 또는 자기 자신에게 이전 요청"),
-    @ApiResponse(responseCode = "403", description = "현재 그룹 소유자가 아님"),
-    @ApiResponse(responseCode = "404", description = "그룹 또는 대상 멤버를 찾을 수 없음"),
-    @ApiResponse(responseCode = "401", description = "인증 실패")
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 오류 또는 자기 자신에게 이전 요청",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "현재 그룹 소유자가 아님",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "그룹 또는 대상 멤버를 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PatchMapping("/{groupId}/owner")
   @RequireActiveUser

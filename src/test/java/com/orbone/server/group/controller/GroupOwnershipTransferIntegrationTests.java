@@ -1,5 +1,6 @@
 package com.orbone.server.group.controller;
 
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -8,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.orbone.server.auth.jwt.JwtProvider;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.service.GroupMemberNotFoundException;
+import com.orbone.server.group.service.GroupNotFoundException;
 import com.orbone.server.group.service.GroupOwnerRequiredException;
 import com.orbone.server.group.service.GroupService;
 import com.orbone.server.group.service.InvalidGroupOwnershipTransferException;
@@ -50,17 +52,21 @@ class GroupOwnershipTransferIntegrationTests {
         .andExpect(jsonPath("$.previousOwnerId").value(REQUESTER_ID.toString()))
         .andExpect(jsonPath("$.newOwnerId").value(NEW_OWNER_ID.toString()))
         .andExpect(jsonPath("$.message").value("그룹 소유권이 이전되었습니다."));
+
+    verify(groupService).transferOwnership(GROUP_ID, REQUESTER_ID, NEW_OWNER_ID);
   }
 
   @Test
   void transferOwnershipReturnsBadRequestCodeForSameOwnerTarget() throws Exception {
-    when(groupService.transferOwnership(GROUP_ID, REQUESTER_ID, NEW_OWNER_ID))
+    when(groupService.transferOwnership(GROUP_ID, REQUESTER_ID, REQUESTER_ID))
         .thenThrow(new InvalidGroupOwnershipTransferException());
 
     mockMvc
-        .perform(ownershipTransferRequest())
+        .perform(ownershipTransferRequest(REQUESTER_ID))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("GROUP_OWNERSHIP_TRANSFER_INVALID"));
+        .andExpect(jsonPath("$.code").value("GROUP_OWNERSHIP_TRANSFER_INVALID"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   @Test
@@ -71,7 +77,9 @@ class GroupOwnershipTransferIntegrationTests {
     mockMvc
         .perform(ownershipTransferRequest())
         .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value("GROUP_OWNER_REQUIRED"));
+        .andExpect(jsonPath("$.code").value("GROUP_OWNER_REQUIRED"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   @Test
@@ -82,14 +90,46 @@ class GroupOwnershipTransferIntegrationTests {
     mockMvc
         .perform(ownershipTransferRequest())
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("GROUP_MEMBER_NOT_FOUND"));
+        .andExpect(jsonPath("$.code").value("GROUP_MEMBER_NOT_FOUND"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
+  }
+
+  @Test
+  void transferOwnershipReturnsNotFoundCodeForMissingGroup() throws Exception {
+    when(groupService.transferOwnership(GROUP_ID, REQUESTER_ID, NEW_OWNER_ID))
+        .thenThrow(new GroupNotFoundException());
+
+    mockMvc
+        .perform(ownershipTransferRequest())
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("GROUP_NOT_FOUND"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
+  }
+
+  @Test
+  void transferOwnershipWithoutAuthenticationReturnsUnauthorized() throws Exception {
+    mockMvc
+        .perform(
+            patch("/groups/{groupId}/owner", GROUP_ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"newOwnerId\":\"" + NEW_OWNER_ID + "\"}"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
   private MockHttpServletRequestBuilder ownershipTransferRequest() {
+    return ownershipTransferRequest(NEW_OWNER_ID);
+  }
+
+  private MockHttpServletRequestBuilder ownershipTransferRequest(UUID newOwnerId) {
     return patch("/groups/{groupId}/owner", GROUP_ID)
         .cookie(accessTokenCookie())
         .contentType(MediaType.APPLICATION_JSON)
-        .content("{\"newOwnerId\":\"" + NEW_OWNER_ID + "\"}");
+        .content("{\"newOwnerId\":\"" + newOwnerId + "\"}");
   }
 
   private Cookie accessTokenCookie() {
