@@ -53,4 +53,13 @@ public interface ProblemSetService {
    */
   ProblemSetAddProblemsResponse addProblems(
       UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetAddProblemsRequest request);
+
+  /**
+   * 문제집과 포함 항목을 삭제한다. 전역 문제 데이터는 삭제하지 않는다.
+   *
+   * @param groupId 삭제할 문제집이 속한 그룹의 ID
+   * @param problemSetId 삭제할 문제집의 ID
+   * @param requesterId 인증된 삭제 요청자 ID
+   */
+  void deleteProblemSet(UUID groupId, UUID problemSetId, UUID requesterId);
 }

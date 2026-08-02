@@ -28,7 +28,7 @@ public enum ErrorCode {
 
   // Problem Set
   PROBLEM_SET_NOT_FOUND(HttpStatus.NOT_FOUND, "문제집을 찾을 수 없습니다."),
-  PROBLEM_SET_FORBIDDEN(HttpStatus.FORBIDDEN, "문제집을 생성한 사용자만 수정할 수 있습니다."),
+  PROBLEM_SET_FORBIDDEN(HttpStatus.FORBIDDEN, "문제집에 대한 권한이 없습니다."),
   PROBLEM_ALREADY_IN_SET(HttpStatus.CONFLICT, "이미 문제집에 포함된 문제가 있습니다."),
 
   // Practice

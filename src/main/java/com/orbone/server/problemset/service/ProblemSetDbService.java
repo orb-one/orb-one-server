@@ -1,5 +1,8 @@
 package com.orbone.server.problemset.service;
 
+import com.orbone.server.group.GroupRole;
+import com.orbone.server.group.entity.GroupMember;
+import com.orbone.server.group.repository.GroupMemberRepository;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
@@ -32,14 +35,17 @@ public class ProblemSetDbService implements ProblemSetService {
   private final ProblemSetRepository problemSetRepository;
   private final ProblemSetItemRepository problemSetItemRepository;
   private final ProblemCatalogService problemCatalogService;
+  private final GroupMemberRepository groupMemberRepository;
 
   public ProblemSetDbService(
       ProblemSetRepository problemSetRepository,
       ProblemSetItemRepository problemSetItemRepository,
-      ProblemCatalogService problemCatalogService) {
+      ProblemCatalogService problemCatalogService,
+      GroupMemberRepository groupMemberRepository) {
     this.problemSetRepository = problemSetRepository;
     this.problemSetItemRepository = problemSetItemRepository;
     this.problemCatalogService = problemCatalogService;
+    this.groupMemberRepository = groupMemberRepository;
   }
 
   @Override
@@ -118,6 +124,16 @@ public class ProblemSetDbService implements ProblemSetService {
         problemSet.getId(), problemSet.getGroupId(), allProblems, problemSet.getUpdatedAt());
   }
 
+  @Override
+  @Transactional
+  public void deleteProblemSet(UUID groupId, UUID problemSetId, UUID requesterId) {
+    ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
+    validateDeletePermission(problemSet, requesterId);
+
+    problemSetItemRepository.deleteAllByProblemSetId(problemSetId);
+    problemSetRepository.delete(problemSet);
+  }
+
   private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
     return requests.stream().map(problemCatalogService::resolveOrUpdate).toList();
   }
@@ -152,6 +168,20 @@ public class ProblemSetDbService implements ProblemSetService {
   private void validateOwner(ProblemSet problemSet, UUID requesterId) {
     if (!problemSet.getCreatedBy().equals(requesterId)) {
       throw new ProblemSetForbiddenException("문제집을 생성한 사용자만 수정/추가할 수 있습니다.");
+    }
+  }
+
+  /** 삭제 요청자는 현재 그룹 멤버이면서 문제집 생성자이거나 그룹 OWNER여야 한다. */
+  private void validateDeletePermission(ProblemSet problemSet, UUID requesterId) {
+    GroupMember requesterMembership =
+        groupMemberRepository
+            .findByGroupIdAndUserId(problemSet.getGroupId(), requesterId)
+            .orElseThrow(() -> new ProblemSetForbiddenException("현재 그룹 멤버만 문제집을 삭제할 수 있습니다."));
+
+    boolean isCreator = problemSet.getCreatedBy().equals(requesterId);
+    boolean isGroupOwner = requesterMembership.getRole() == GroupRole.OWNER;
+    if (!isCreator && !isGroupOwner) {
+      throw new ProblemSetForbiddenException("문제집 생성자 또는 그룹 소유자만 삭제할 수 있습니다.");
     }
   }
 }

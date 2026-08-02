@@ -69,6 +69,13 @@ public class ProblemSetMockService implements ProblemSetService {
         problemSetId, groupId, toResponses(request.problems()), LocalDateTime.now());
   }
 
+  @Override
+  public void deleteProblemSet(UUID groupId, UUID problemSetId, UUID requesterId) {
+    // 실제 DB 버전에서는 문제집의 그룹 소속과 요청자의 현재 멤버십을 확인한 뒤,
+    // 생성자 또는 그룹 OWNER만 problem_set_item과 problem_set을 순서대로 삭제한다.
+    // mock은 저장 상태가 없으므로 성공 응답(204)을 위한 호출만 지원한다.
+  }
+
   private List<ProblemResponse> toResponses(List<ProblemRequest> problems) {
     return problems.stream().map(ProblemResponse::from).toList();
   }
