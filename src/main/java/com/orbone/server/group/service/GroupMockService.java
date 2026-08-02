@@ -80,6 +80,15 @@ public class GroupMockService implements GroupService {
   }
 
   @Override
+  public void removeMember(UUID groupId, UUID requesterId, UUID memberId) {
+    // mock은 그룹·멤버 상태를 보관하지 않아 OWNER 또는 대상 멤버 여부를 판별할 수 없다.
+    // 다만 OWNER 자신을 강퇴하는 요청은 실제 DB 구현과 동일하게 거부한다.
+    if (requesterId.equals(memberId)) {
+      throw new InvalidGroupMemberRemovalException();
+    }
+  }
+
+  @Override
   public GroupOwnershipTransferResponse transferOwnership(
       UUID groupId, UUID requesterId, UUID newOwnerId) {
     if (requesterId.equals(newOwnerId)) {

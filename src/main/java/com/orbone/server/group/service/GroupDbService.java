@@ -139,9 +139,23 @@ public class GroupDbService implements GroupService {
 
   @Override
   @Transactional
+  public void removeMember(UUID groupId, UUID requesterId, UUID memberId) {
+    Group group = getGroupForMutationOrThrow(groupId);
+    validateOwner(group, requesterId);
+
+    if (requesterId.equals(memberId)) {
+      throw new InvalidGroupMemberRemovalException();
+    }
+
+    GroupMember targetMember = getMemberOrThrow(groupId, memberId);
+    groupMemberRepository.delete(targetMember);
+  }
+
+  @Override
+  @Transactional
   public GroupOwnershipTransferResponse transferOwnership(
       UUID groupId, UUID requesterId, UUID newOwnerId) {
-    Group group = getGroupForOwnershipTransferOrThrow(groupId);
+    Group group = getGroupForMutationOrThrow(groupId);
     validateOwner(group, requesterId);
 
     if (requesterId.equals(newOwnerId)) {
@@ -158,7 +172,8 @@ public class GroupDbService implements GroupService {
     return new GroupOwnershipTransferResponse(groupId, requesterId, newOwnerId, "그룹 소유권이 이전되었습니다.");
   }
 
-  private Group getGroupForOwnershipTransferOrThrow(UUID groupId) {
+  /** 소유권 이전과 멤버 강퇴를 직렬화해 그룹 OWNER 정합성을 보장한다. */
+  private Group getGroupForMutationOrThrow(UUID groupId) {
     return groupRepository.findByIdForUpdate(groupId).orElseThrow(GroupNotFoundException::new);
   }
 

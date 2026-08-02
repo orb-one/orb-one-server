@@ -60,6 +60,12 @@ public interface GroupService {
    */
   GroupLeaveResponse leaveGroup(UUID groupId, UUID userId);
 
+  /**
+   * 그룹 OWNER가 다른 현재 그룹 멤버의 멤버십을 강퇴한다.
+   * 대상이 만든 그룹 콘텐츠는 보존한다.
+   */
+  void removeMember(UUID groupId, UUID requesterId, UUID memberId);
+
   /** 현재 OWNER가 현재 멤버에게 그룹 소유권을 이전한다. */
   GroupOwnershipTransferResponse transferOwnership(UUID groupId, UUID requesterId, UUID newOwnerId);
 }

@@ -37,8 +37,8 @@ import org.springframework.web.bind.annotation.RestController;
  * 그룹 컨트롤러.
  *
  * <p>그룹 생성, 홈 조회, 가입 및 탈퇴 API를 제공한다. SecurityConfig에 따라 모든 API는 유효한
- * access_token Cookie가 필요하다. 사용자 식별 정보는 아직 인증 principal과 연결되지 않아
- * 요청 body 또는 path에서 직접 받는다.
+ * access_token Cookie가 필요하다. 사용자 식별 정보는 인증 principal에서만 가져오며,
+ * 요청 body 또는 path의 사용자 ID를 신뢰하지 않는다.
  */
 @RestController
 @RequestMapping("/groups")
@@ -194,6 +194,34 @@ public class GroupController {
       @PathVariable UUID groupId, @AuthenticationPrincipal String userId) {
     GroupLeaveResponse response = groupService.leaveGroup(groupId, UUID.fromString(userId));
     return ResponseEntity.ok(response);
+  }
+
+  @Operation(
+      summary = "그룹 멤버 강퇴",
+      description = "그룹 OWNER가 다른 현재 그룹 멤버를 강퇴한다. 대상이 만든 문제집·연습 등 그룹 콘텐츠는 보존한다.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "그룹 멤버 강퇴 성공"),
+    @ApiResponse(responseCode = "400", description = "경로 ID 형식 오류 또는 OWNER 자신 강퇴 요청"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "그룹 OWNER 권한 필요",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "그룹 또는 대상 멤버를 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @DeleteMapping("/{groupId}/members/{memberId}")
+  public ResponseEntity<Void> removeMember(
+      @PathVariable UUID groupId,
+      @PathVariable UUID memberId,
+      @AuthenticationPrincipal String requesterId) {
+    groupService.removeMember(groupId, UUID.fromString(requesterId), memberId);
+    return ResponseEntity.noContent().build();
   }
 
   @Operation(summary = "그룹 소유권 이전", description = "현재 그룹 소유자가 현재 멤버에게 소유권을 이전합니다.")

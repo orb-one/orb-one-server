@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.orbone.server.auth.repository.UserAccountRepository;
@@ -130,6 +131,104 @@ class GroupDbServiceTests {
 
     assertThatThrownBy(() -> service().transferOwnership(groupId, ownerId, ownerId))
         .isInstanceOf(InvalidGroupOwnershipTransferException.class);
+    verify(groupMemberRepository, never()).findByGroupIdAndUserId(any(), any());
+  }
+
+  @Test
+  void removeMemberDeletesOnlyTargetMembershipForOwner() {
+    UUID groupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    UUID memberId = UUID.randomUUID();
+    GroupMember targetMember = new GroupMember(groupId, memberId, GroupRole.MEMBER);
+    when(groupRepository.findByIdForUpdate(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", ownerId)));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, memberId))
+        .thenReturn(Optional.of(targetMember));
+
+    service().removeMember(groupId, ownerId, memberId);
+
+    verify(groupRepository).findByIdForUpdate(groupId);
+    verify(groupMemberRepository).delete(targetMember);
+    verifyNoInteractions(userAccountRepository);
+  }
+
+  @Test
+  void removeMemberAllowsOwnerToRemoveAdmin() {
+    UUID groupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    UUID adminId = UUID.randomUUID();
+    GroupMember targetAdmin = new GroupMember(groupId, adminId, GroupRole.ADMIN);
+    when(groupRepository.findByIdForUpdate(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", ownerId)));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, adminId))
+        .thenReturn(Optional.of(targetAdmin));
+
+    service().removeMember(groupId, ownerId, adminId);
+
+    verify(groupMemberRepository).delete(targetAdmin);
+  }
+
+  @Test
+  void removeMemberRejectsGeneralMemberRequester() {
+    UUID groupId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", UUID.randomUUID())));
+
+    assertThatThrownBy(() -> service().removeMember(groupId, requesterId, UUID.randomUUID()))
+        .isInstanceOf(GroupOwnerRequiredException.class);
+
+    verify(groupMemberRepository, never()).findByGroupIdAndUserId(any(), any());
+  }
+
+  @Test
+  void removeMemberRejectsAdminRequester() {
+    UUID groupId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", UUID.randomUUID())));
+
+    assertThatThrownBy(() -> service().removeMember(groupId, requesterId, UUID.randomUUID()))
+        .isInstanceOf(GroupOwnerRequiredException.class);
+
+    verify(groupMemberRepository, never()).findByGroupIdAndUserId(any(), any());
+  }
+
+  @Test
+  void removeMemberRejectsOwnerRemovingSelf() {
+    UUID groupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", ownerId)));
+
+    assertThatThrownBy(() -> service().removeMember(groupId, ownerId, ownerId))
+        .isInstanceOf(InvalidGroupMemberRemovalException.class);
+
+    verify(groupMemberRepository, never()).findByGroupIdAndUserId(any(), any());
+  }
+
+  @Test
+  void removeMemberRejectsMissingTargetMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    UUID memberId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", ownerId)));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, memberId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service().removeMember(groupId, ownerId, memberId))
+        .isInstanceOf(GroupMemberNotFoundException.class);
+  }
+
+  @Test
+  void removeMemberRejectsMissingGroup() {
+    UUID groupId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service().removeMember(groupId, UUID.randomUUID(), UUID.randomUUID()))
+        .isInstanceOf(GroupNotFoundException.class);
+
     verify(groupMemberRepository, never()).findByGroupIdAndUserId(any(), any());
   }
 
