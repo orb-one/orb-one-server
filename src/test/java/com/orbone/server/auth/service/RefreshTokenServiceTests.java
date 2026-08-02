@@ -109,6 +109,7 @@ class RefreshTokenServiceTests {
         .findByTokenHashForUpdate(refreshTokenService.hash(currentRawToken));
     verify(refreshTokenRepository, never())
         .findByTokenHash(refreshTokenService.hash(currentRawToken));
+    verify(refreshTokenRepository, never()).revokeActiveByTokenFamilyId(any(), any());
   }
 
   @Test
@@ -119,6 +120,7 @@ class RefreshTokenServiceTests {
 
     assertThatThrownBy(() -> refreshTokenService.rotate("missing-refresh-token"))
         .isInstanceOf(InvalidRefreshTokenException.class);
+    verify(refreshTokenRepository, never()).revokeActiveByTokenFamilyId(any(), any());
   }
 
   @Test
@@ -137,6 +139,7 @@ class RefreshTokenServiceTests {
 
     assertThatThrownBy(() -> refreshTokenService.rotate(currentRawToken))
         .isInstanceOf(InvalidRefreshTokenException.class);
+    verify(refreshTokenRepository, never()).revokeActiveByTokenFamilyId(any(), any());
   }
 
   @Test
@@ -155,6 +158,9 @@ class RefreshTokenServiceTests {
 
     assertThatThrownBy(() -> refreshTokenService.rotate(currentRawToken))
         .isInstanceOf(InvalidRefreshTokenException.class);
+    verify(refreshTokenRepository)
+        .revokeActiveByTokenFamilyId(
+            eq(revokedRefreshToken.getTokenFamilyId()), any(LocalDateTime.class));
   }
 
   @Test
