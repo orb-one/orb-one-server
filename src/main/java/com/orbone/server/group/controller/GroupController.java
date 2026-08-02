@@ -153,6 +153,10 @@ public class GroupController {
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "그룹을 찾을 수 없음",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping("/{groupId}/members")
@@ -221,6 +225,35 @@ public class GroupController {
       @PathVariable UUID memberId,
       @AuthenticationPrincipal String requesterId) {
     groupService.removeMember(groupId, UUID.fromString(requesterId), memberId);
+    return ResponseEntity.noContent().build();
+  }
+
+  @Operation(
+      summary = "그룹 폐쇄",
+      description = "현재 그룹 OWNER가 자신만 남은 그룹을 폐쇄한다. 그룹 콘텐츠와 멤버십은 삭제하지만 전역 문제·사용자·풀이 데이터는 유지한다.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "그룹 폐쇄 성공"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "그룹 OWNER 권한 필요",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "그룹을 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "그룹 OWNER 외 멤버가 남아 있음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @DeleteMapping("/{groupId}")
+  public ResponseEntity<Void> closeGroup(
+      @PathVariable UUID groupId, @AuthenticationPrincipal String requesterId) {
+    groupService.closeGroup(groupId, UUID.fromString(requesterId));
     return ResponseEntity.noContent().build();
   }
 

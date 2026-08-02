@@ -16,10 +16,19 @@ import com.orbone.server.group.entity.Group;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
 import com.orbone.server.group.repository.GroupRepository;
+import com.orbone.server.practice.entity.Practice;
+import com.orbone.server.practice.repository.PracticeItemRepository;
+import com.orbone.server.practice.repository.PracticeRepository;
+import com.orbone.server.problemset.entity.ProblemSet;
+import com.orbone.server.problemset.repository.ProblemSetItemRepository;
+import com.orbone.server.problemset.repository.ProblemSetRepository;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -29,6 +38,10 @@ class GroupDbServiceTests {
   @Mock private GroupRepository groupRepository;
   @Mock private GroupMemberRepository groupMemberRepository;
   @Mock private UserAccountRepository userAccountRepository;
+  @Mock private ProblemSetRepository problemSetRepository;
+  @Mock private ProblemSetItemRepository problemSetItemRepository;
+  @Mock private PracticeRepository practiceRepository;
+  @Mock private PracticeItemRepository practiceItemRepository;
 
   @Test
   void leaveGroupRejectsOwnerBeforeDeletingMembership() {
@@ -232,7 +245,130 @@ class GroupDbServiceTests {
     verify(groupMemberRepository, never()).findByGroupIdAndUserId(any(), any());
   }
 
+  @Test
+  void closeGroupDeletesChildrenMembershipAndGroupInOrderForSoleOwner() {
+    UUID groupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    Group group = new Group("알고리즘 스터디", ownerId);
+    GroupMember ownerMember = new GroupMember(groupId, ownerId, GroupRole.OWNER);
+    Practice practice =
+        new Practice(
+            groupId,
+            "연습",
+            LocalDateTime.now().minusDays(1),
+            LocalDateTime.now().plusDays(1),
+            ownerId);
+    ProblemSet problemSet = new ProblemSet(groupId, "문제집", ownerId);
+    when(groupRepository.findByIdForUpdate(groupId)).thenReturn(Optional.of(group));
+    when(groupMemberRepository.findAllByGroupId(groupId)).thenReturn(List.of(ownerMember));
+    when(practiceRepository.findAllByGroupId(groupId)).thenReturn(List.of(practice));
+    when(problemSetRepository.findAllByGroupId(groupId)).thenReturn(List.of(problemSet));
+
+    service().closeGroup(groupId, ownerId);
+
+    InOrder deletionOrder =
+        org.mockito.Mockito.inOrder(
+            practiceItemRepository,
+            practiceRepository,
+            problemSetItemRepository,
+            problemSetRepository,
+            groupMemberRepository,
+            groupRepository);
+    deletionOrder.verify(practiceItemRepository).deleteAllByPracticeId(any());
+    deletionOrder.verify(practiceRepository).delete(practice);
+    deletionOrder.verify(problemSetItemRepository).deleteAllByProblemSetId(any());
+    deletionOrder.verify(problemSetRepository).delete(problemSet);
+    deletionOrder.verify(groupMemberRepository).deleteAll(List.of(ownerMember));
+    deletionOrder.verify(groupRepository).delete(group);
+    verify(groupRepository).findByIdForUpdate(groupId);
+    verifyNoInteractions(userAccountRepository);
+  }
+
+  @Test
+  void closeGroupRejectsWhenMemberRemains() {
+    UUID groupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", ownerId)));
+    when(groupMemberRepository.findAllByGroupId(groupId))
+        .thenReturn(
+            List.of(
+                new GroupMember(groupId, ownerId, GroupRole.OWNER),
+                new GroupMember(groupId, UUID.randomUUID(), GroupRole.MEMBER)));
+
+    assertThatThrownBy(() -> service().closeGroup(groupId, ownerId))
+        .isInstanceOf(GroupNotEmptyException.class);
+
+    verifyNoInteractions(
+        practiceRepository,
+        practiceItemRepository,
+        problemSetRepository,
+        problemSetItemRepository,
+        userAccountRepository);
+  }
+
+  @Test
+  void closeGroupRejectsWhenAdminRemains() {
+    UUID groupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", ownerId)));
+    when(groupMemberRepository.findAllByGroupId(groupId))
+        .thenReturn(
+            List.of(
+                new GroupMember(groupId, ownerId, GroupRole.OWNER),
+                new GroupMember(groupId, UUID.randomUUID(), GroupRole.ADMIN)));
+
+    assertThatThrownBy(() -> service().closeGroup(groupId, ownerId))
+        .isInstanceOf(GroupNotEmptyException.class);
+  }
+
+  @Test
+  void closeGroupRejectsNonOwnerRequester() {
+    UUID groupId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", UUID.randomUUID())));
+
+    assertThatThrownBy(() -> service().closeGroup(groupId, UUID.randomUUID()))
+        .isInstanceOf(GroupOwnerRequiredException.class);
+
+    verify(groupMemberRepository, never()).findAllByGroupId(groupId);
+  }
+
+  @Test
+  void closeGroupRejectsMissingGroup() {
+    UUID groupId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service().closeGroup(groupId, UUID.randomUUID()))
+        .isInstanceOf(GroupNotFoundException.class);
+
+    verify(groupMemberRepository, never()).findAllByGroupId(groupId);
+  }
+
+  @Test
+  void joinGroupUsesLockedGroupLookup() {
+    UUID groupId = UUID.randomUUID();
+    UUID userId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", UUID.randomUUID())));
+    when(groupMemberRepository.existsByGroupIdAndUserId(groupId, userId)).thenReturn(false);
+
+    service().joinGroup(groupId, userId);
+
+    verify(groupRepository).findByIdForUpdate(groupId);
+    verify(groupRepository, never()).findById(groupId);
+    verify(groupMemberRepository).save(any(GroupMember.class));
+  }
+
   private GroupDbService service() {
-    return new GroupDbService(groupRepository, groupMemberRepository, userAccountRepository);
+    return new GroupDbService(
+        groupRepository,
+        groupMemberRepository,
+        userAccountRepository,
+        problemSetRepository,
+        problemSetItemRepository,
+        practiceRepository,
+        practiceItemRepository);
   }
 }

@@ -15,6 +15,12 @@ import com.orbone.server.group.entity.Group;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
 import com.orbone.server.group.repository.GroupRepository;
+import com.orbone.server.practice.entity.Practice;
+import com.orbone.server.practice.repository.PracticeItemRepository;
+import com.orbone.server.practice.repository.PracticeRepository;
+import com.orbone.server.problemset.entity.ProblemSet;
+import com.orbone.server.problemset.repository.ProblemSetItemRepository;
+import com.orbone.server.problemset.repository.ProblemSetRepository;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
@@ -36,14 +42,26 @@ public class GroupDbService implements GroupService {
   private final GroupRepository groupRepository;
   private final GroupMemberRepository groupMemberRepository;
   private final UserAccountRepository userAccountRepository;
+  private final ProblemSetRepository problemSetRepository;
+  private final ProblemSetItemRepository problemSetItemRepository;
+  private final PracticeRepository practiceRepository;
+  private final PracticeItemRepository practiceItemRepository;
 
   public GroupDbService(
       GroupRepository groupRepository,
       GroupMemberRepository groupMemberRepository,
-      UserAccountRepository userAccountRepository) {
+      UserAccountRepository userAccountRepository,
+      ProblemSetRepository problemSetRepository,
+      ProblemSetItemRepository problemSetItemRepository,
+      PracticeRepository practiceRepository,
+      PracticeItemRepository practiceItemRepository) {
     this.groupRepository = groupRepository;
     this.groupMemberRepository = groupMemberRepository;
     this.userAccountRepository = userAccountRepository;
+    this.problemSetRepository = problemSetRepository;
+    this.problemSetItemRepository = problemSetItemRepository;
+    this.practiceRepository = practiceRepository;
+    this.practiceItemRepository = practiceItemRepository;
   }
 
   @Override
@@ -99,10 +117,8 @@ public class GroupDbService implements GroupService {
   @Transactional
   public GroupJoinResponse joinGroup(UUID groupId, UUID userId) {
     // 그룹이 실제로 존재하는지 먼저 확인한다.
-    groupRepository
-        .findById(groupId)
-        // TODO: ErrorCode.GROUP_NOT_FOUND로 교체
-        .orElseThrow(() -> new IllegalArgumentException("그룹을 찾을 수 없습니다. groupId=" + groupId));
+    // 그룹 폐쇄와 동시에 가입하는 경우를 직렬화한다.
+    getGroupForMutationOrThrow(groupId);
 
     // 이미 가입된 사용자인지 확인한다 (user_group_member의 group_id+user_id UNIQUE 제약과 대응).
     if (groupMemberRepository.existsByGroupIdAndUserId(groupId, userId)) {
@@ -153,6 +169,34 @@ public class GroupDbService implements GroupService {
 
   @Override
   @Transactional
+  public void closeGroup(UUID groupId, UUID requesterId) {
+    Group group = getGroupForMutationOrThrow(groupId);
+    validateOwner(group, requesterId);
+
+    List<GroupMember> members = groupMemberRepository.findAllByGroupId(groupId);
+    if (members.size() != 1 || !members.get(0).getUserId().equals(requesterId)) {
+      throw new GroupNotEmptyException();
+    }
+
+    List<Practice> practices = practiceRepository.findAllByGroupId(groupId);
+    for (Practice practice : practices) {
+      practiceItemRepository.deleteAllByPracticeId(practice.getId());
+      practiceRepository.delete(practice);
+    }
+
+    List<ProblemSet> problemSets = problemSetRepository.findAllByGroupId(groupId);
+    for (ProblemSet problemSet : problemSets) {
+      problemSetItemRepository.deleteAllByProblemSetId(problemSet.getId());
+      problemSetRepository.delete(problemSet);
+    }
+
+    // user_group_member FK는 ON DELETE CASCADE지만, 의도와 삭제 순서를 명확히 하기 위해 직접 삭제한다.
+    groupMemberRepository.deleteAll(members);
+    groupRepository.delete(group);
+  }
+
+  @Override
+  @Transactional
   public GroupOwnershipTransferResponse transferOwnership(
       UUID groupId, UUID requesterId, UUID newOwnerId) {
     Group group = getGroupForMutationOrThrow(groupId);
@@ -172,7 +216,7 @@ public class GroupDbService implements GroupService {
     return new GroupOwnershipTransferResponse(groupId, requesterId, newOwnerId, "그룹 소유권이 이전되었습니다.");
   }
 
-  /** 소유권 이전과 멤버 강퇴를 직렬화해 그룹 OWNER 정합성을 보장한다. */
+  /** 그룹 변경 작업을 직렬화해 소유권·멤버십 정합성을 보장한다. */
   private Group getGroupForMutationOrThrow(UUID groupId) {
     return groupRepository.findByIdForUpdate(groupId).orElseThrow(GroupNotFoundException::new);
   }

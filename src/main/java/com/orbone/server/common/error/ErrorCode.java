@@ -26,6 +26,7 @@ public enum ErrorCode {
   GROUP_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "그룹 멤버를 찾을 수 없습니다."),
   GROUP_OWNERSHIP_TRANSFER_INVALID(HttpStatus.BAD_REQUEST, "자기 자신에게는 소유권을 이전할 수 없습니다."),
   GROUP_MEMBER_REMOVAL_INVALID(HttpStatus.BAD_REQUEST, "그룹 OWNER 자신은 강퇴할 수 없습니다."),
+  GROUP_NOT_EMPTY(HttpStatus.CONFLICT, "그룹 OWNER 외 멤버가 남아 있어 그룹을 폐쇄할 수 없습니다."),
 
   // Problem
   PROBLEM_NOT_FOUND(HttpStatus.NOT_FOUND, "문제를 찾을 수 없습니다."),

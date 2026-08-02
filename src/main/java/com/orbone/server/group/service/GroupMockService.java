@@ -89,6 +89,11 @@ public class GroupMockService implements GroupService {
   }
 
   @Override
+  public void closeGroup(UUID groupId, UUID requesterId) {
+    // mock은 그룹·멤버·콘텐츠 상태를 보관하지 않으므로 폐쇄 성공만 표현한다.
+  }
+
+  @Override
   public GroupOwnershipTransferResponse transferOwnership(
       UUID groupId, UUID requesterId, UUID newOwnerId) {
     if (requesterId.equals(newOwnerId)) {
