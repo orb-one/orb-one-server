@@ -51,7 +51,7 @@ public class SolutionDbService implements SolutionService {
             request.isDraft(),
             request.memoryUsage(),
             request.timeElapsed(),
-            request.solution());
+            request.description());
     problemSolutionRepository.save(solution);
 
     return new SolutionCreateResponse(solution.getId());
