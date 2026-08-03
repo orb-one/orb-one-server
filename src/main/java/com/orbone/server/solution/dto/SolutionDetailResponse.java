@@ -15,7 +15,7 @@ public record SolutionDetailResponse(
     @Schema(description = "작성자 ID") String userId,
     @Schema(description = "사용 언어") String language,
     @Schema(description = "소스 코드") String code,
-    @Schema(description = "풀이 설명") String solution,
+    @Schema(description = "풀이 설명") String description,
     @Schema(description = "정답 여부") Boolean isSolved,
     @Schema(description = "임시 저장 여부") Boolean isDraft,
     @Schema(description = "메모리 사용량") Integer memoryUsage,
