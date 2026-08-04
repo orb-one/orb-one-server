@@ -121,10 +121,17 @@ public class GroupController {
         responseCode = "200",
         description = "그룹 홈 정보 조회 성공",
         content = @Content(schema = @Schema(implementation = GroupHomeResponse.class))),
-    @ApiResponse(responseCode = "400", description = "그룹 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "그룹 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "그룹을 찾을 수 없음",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @GetMapping("/{groupId}")
@@ -149,7 +156,10 @@ public class GroupController {
         responseCode = "201",
         description = "그룹 가입 성공",
         content = @Content(schema = @Schema(implementation = GroupJoinResponse.class))),
-    @ApiResponse(responseCode = "400", description = "요청 값 또는 그룹 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 또는 그룹 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
@@ -157,6 +167,10 @@ public class GroupController {
     @ApiResponse(
         responseCode = "404",
         description = "그룹을 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "이미 가입한 그룹",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping("/{groupId}/members")
@@ -183,7 +197,10 @@ public class GroupController {
         responseCode = "200",
         description = "그룹 탈퇴 성공",
         content = @Content(schema = @Schema(implementation = GroupLeaveResponse.class))),
-    @ApiResponse(responseCode = "400", description = "그룹 또는 사용자 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "그룹 또는 사용자 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
@@ -191,6 +208,10 @@ public class GroupController {
     @ApiResponse(
         responseCode = "409",
         description = "그룹 OWNER는 소유권 이전 또는 그룹 폐쇄 전 탈퇴할 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "그룹 멤버를 찾을 수 없음",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @DeleteMapping("/{groupId}/members/me")

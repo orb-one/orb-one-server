@@ -1,0 +1,85 @@
+package com.orbone.server.group.controller;
+
+import static org.mockito.Mockito.doThrow;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.orbone.server.auth.jwt.JwtProvider;
+import com.orbone.server.group.service.GroupAlreadyJoinedException;
+import com.orbone.server.group.service.GroupMemberNotFoundException;
+import com.orbone.server.group.service.GroupNotFoundException;
+import com.orbone.server.group.service.GroupService;
+import jakarta.servlet.http.Cookie;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class GroupMembershipErrorIntegrationTests {
+
+  private static final UUID USER_ID = UUID.fromString("70000000-0000-0000-0000-000000000001");
+  private static final UUID GROUP_ID = UUID.fromString("70000000-0000-0000-0000-000000000002");
+
+  @Autowired private MockMvc mockMvc;
+  @Autowired private JwtProvider jwtProvider;
+
+  @MockitoBean private GroupService groupService;
+
+  @Test
+  void getGroupHomeReturnsNotFoundErrorResponse() throws Exception {
+    doThrow(new GroupNotFoundException()).when(groupService).getGroupHome(GROUP_ID);
+
+    mockMvc
+        .perform(get("/groups/{groupId}", GROUP_ID).cookie(accessTokenCookie()))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("GROUP_NOT_FOUND"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
+  }
+
+  @Test
+  void joinGroupReturnsConflictErrorResponseForExistingMember() throws Exception {
+    doThrow(new GroupAlreadyJoinedException()).when(groupService).joinGroup(GROUP_ID, USER_ID);
+
+    mockMvc
+        .perform(post("/groups/{groupId}/members", GROUP_ID).cookie(accessTokenCookie()))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("GROUP_ALREADY_JOINED"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
+  }
+
+  @Test
+  void leaveGroupReturnsNotFoundErrorResponseForMissingMembership() throws Exception {
+    doThrow(new GroupMemberNotFoundException()).when(groupService).leaveGroup(GROUP_ID, USER_ID);
+
+    mockMvc
+        .perform(delete("/groups/{groupId}/members/me", GROUP_ID).cookie(accessTokenCookie()))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("GROUP_MEMBER_NOT_FOUND"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
+  }
+
+  @Test
+  void groupMembershipEndpointWithoutAuthenticationReturnsUnauthorized() throws Exception {
+    mockMvc
+        .perform(post("/groups/{groupId}/members", GROUP_ID))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
+  }
+
+  private Cookie accessTokenCookie() {
+    return new Cookie("access_token", jwtProvider.createAccessToken(USER_ID.toString()));
+  }
+}

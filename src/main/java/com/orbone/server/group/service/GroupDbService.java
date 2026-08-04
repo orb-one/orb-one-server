@@ -95,11 +95,7 @@ public class GroupDbService implements GroupService {
 
   @Override
   public GroupHomeResponse getGroupHome(UUID groupId) {
-    Group group =
-        groupRepository
-            .findById(groupId)
-            // TODO: 팀 공통 에러 처리 컨벤션(ErrorCode.GROUP_NOT_FOUND 등)이 정해지면 이 부분을 그걸로 교체할 것.
-            .orElseThrow(() -> new IllegalArgumentException("그룹을 찾을 수 없습니다. groupId=" + groupId));
+    Group group = groupRepository.findById(groupId).orElseThrow(GroupNotFoundException::new);
 
     List<GroupMember> members = groupMemberRepository.findAllByGroupId(groupId);
 
@@ -129,8 +125,7 @@ public class GroupDbService implements GroupService {
 
     // 이미 가입된 사용자인지 확인한다 (user_group_member의 group_id+user_id UNIQUE 제약과 대응).
     if (groupMemberRepository.existsByGroupIdAndUserId(groupId, userId)) {
-      // TODO: ErrorCode.GROUP_ALREADY_JOINED (409 Conflict)로 교체
-      throw new IllegalStateException("이미 가입된 그룹입니다. groupId=" + groupId + ", userId=" + userId);
+      throw new GroupAlreadyJoinedException();
     }
 
     GroupMember member = new GroupMember(groupId, userId, GroupRole.MEMBER);
@@ -145,11 +140,7 @@ public class GroupDbService implements GroupService {
     GroupMember member =
         groupMemberRepository
             .findByGroupIdAndUserId(groupId, userId)
-            // TODO: ErrorCode.GROUP_MEMBER_NOT_FOUND로 교체
-            .orElseThrow(
-                () ->
-                    new IllegalArgumentException(
-                        "그룹 멤버를 찾을 수 없습니다. groupId=" + groupId + ", userId=" + userId));
+            .orElseThrow(GroupMemberNotFoundException::new);
 
     if (member.getRole() == GroupRole.OWNER) {
       throw new GroupOwnerCannotLeaveException();

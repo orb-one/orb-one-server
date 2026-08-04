@@ -81,6 +81,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | GROUP_OWNER_CANNOT_LEAVE | 409 | 그룹 소유자는 소유권을 이전하거나 그룹을 폐쇄한 뒤 탈퇴할 수 있습니다. | 그룹 OWNER가 소유권 이전 또는 그룹 폐쇄 전 탈퇴를 시도한 경우 |
 | GROUP_OWNER_REQUIRED | 403 | 그룹 소유자만 수행할 수 있습니다. | 그룹 OWNER만 가능한 소유권 이전, 멤버 강퇴 또는 그룹 폐쇄를 시도한 경우 |
 | GROUP_NOT_FOUND | 404 | 그룹을 찾을 수 없습니다. | 요청한 그룹이 존재하지 않는 경우 |
+| GROUP_ALREADY_JOINED | 409 | 이미 가입한 그룹입니다. | 현재 그룹 멤버가 같은 그룹에 다시 가입하려는 경우 |
 | GROUP_MEMBER_NOT_FOUND | 404 | 그룹 멤버를 찾을 수 없습니다. | 요청한 대상 사용자가 현재 그룹 멤버가 아닌 경우 |
 | GROUP_OWNERSHIP_TRANSFER_INVALID | 400 | 자기 자신에게 그룹 소유권을 이전할 수 없습니다. | 그룹 OWNER가 자기 자신을 소유권 이전 대상으로 지정한 경우 |
 | GROUP_MEMBER_REMOVAL_INVALID | 400 | 그룹 OWNER 자신은 강퇴할 수 없습니다. | 그룹 OWNER가 자기 자신을 강퇴하려는 경우 |
@@ -91,7 +92,10 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | API | HTTP Status | Code |
 | --- | --- | --- |
 | DELETE /groups/{groupId}/members/me | 409 | GROUP_OWNER_CANNOT_LEAVE |
+| GET /groups/{groupId} | 404 | GROUP_NOT_FOUND |
 | POST /groups/{groupId}/members | 404 | GROUP_NOT_FOUND |
+| POST /groups/{groupId}/members | 409 | GROUP_ALREADY_JOINED |
+| DELETE /groups/{groupId}/members/me | 404 | GROUP_MEMBER_NOT_FOUND |
 | PATCH /groups/{groupId}/owner | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, GROUP_OWNERSHIP_TRANSFER_INVALID |
 | PATCH /groups/{groupId}/owner | 401 | UNAUTHENTICATED |
 | PATCH /groups/{groupId}/owner | 403 | GROUP_OWNER_REQUIRED |
