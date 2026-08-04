@@ -67,7 +67,10 @@ public class SolutionController {
         responseCode = "201",
         description = "풀이 등록 성공",
         content = @Content(schema = @Schema(implementation = SolutionCreateResponse.class))),
-    @ApiResponse(responseCode = "400", description = "요청 값 형식 오류"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
@@ -107,6 +110,10 @@ public class SolutionController {
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "조회 조건 형식 오류",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @GetMapping
@@ -135,6 +142,10 @@ public class SolutionController {
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "풀이 ID 형식 오류",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "404",

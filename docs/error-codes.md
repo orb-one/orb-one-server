@@ -27,7 +27,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | FORBIDDEN | 403 | 요청을 수행할 권한이 없습니다. | 인증은 됐지만 해당 작업 권한이 없는 경우 |
 | INVALID_FIELD | 400 | 요청 값이 올바르지 않습니다. | Bean Validation 실패. `fieldErrors`에 필드와 원인이 포함됨 |
 | MALFORMED_REQUEST | 400 | 요청 본문 형식이 올바르지 않습니다. | JSON 문법, enum 등 요청 본문을 읽을 수 없는 경우 |
-| INVALID_PATH_VARIABLE | 400 | 요청 경로 값이 올바르지 않습니다. | UUID 등 path variable 형식이 잘못된 경우 |
+| INVALID_PATH_VARIABLE | 400 | 요청 경로 값이 올바르지 않습니다. | UUID 등 경로 또는 조회 조건 값의 형식이 잘못된 경우 |
 | METHOD_NOT_ALLOWED | 405 | 지원하지 않는 HTTP 메서드입니다. | 해당 경로가 요청 메서드를 지원하지 않는 경우 |
 | UNSUPPORTED_MEDIA_TYPE | 415 | 지원하지 않는 콘텐츠 형식입니다. | API가 받지 않는 `Content-Type`인 경우 |
 | INTERNAL_SERVER_ERROR | 500 | 서버 내부 오류가 발생했습니다. | 처리하지 못한 서버 예외. `requestId`로 로그 추적 |
@@ -46,12 +46,11 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 
 | API | HTTP Status | Code |
 | --- | --- | --- |
+| POST /auth/register | 400 | INVALID_FIELD, MALFORMED_REQUEST |
 | POST /auth/register | 409 | DUPLICATE_EMAIL |
+| POST /auth/login | 400 | INVALID_FIELD, MALFORMED_REQUEST |
 | POST /auth/login | 401 | INVALID_CREDENTIALS |
 | POST /auth/refresh | 401 | INVALID_REFRESH_TOKEN |
-| GET /users/me | 401 | UNAUTHENTICATED |
-| PATCH /users/me/password | 401 | UNAUTHENTICATED |
-| PATCH /users/me/password | 401 | INVALID_CREDENTIALS |
 
 `INVALID_CREDENTIALS` is deliberately shared by login and current-password verification so that the API does not reveal authentication details beyond the endpoint context.
 
@@ -59,7 +58,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 
 | Code | HTTP Status | Message | Description |
 | --- | --- | --- | --- |
-| UNAUTHENTICATED | 401 | 인증이 필요합니다. | `/users/me`, `/users/me/groups` 및 비밀번호 변경 요청에 Access Token이 없거나 유효하지 않은 경우 |
+| UNAUTHENTICATED | 401 | 인증이 필요합니다. | `/users/me`, `/users/me/groups`, 닉네임·비밀번호 수정 및 회원탈퇴 요청에 Access Token이 없거나 유효하지 않은 경우 |
 | INVALID_CREDENTIALS | 401 | 이메일 또는 비밀번호가 올바르지 않습니다. | 비밀번호 변경 시 현재 비밀번호가 일치하지 않는 경우 |
 | USER_OWNS_GROUP | 409 | 소유 중인 그룹의 소유권을 이전하거나 그룹을 폐쇄한 뒤 탈퇴할 수 있습니다. | 소유 중인 그룹이 남아 있는 사용자가 탈퇴를 시도한 경우 |
 
@@ -69,6 +68,8 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | --- | --- | --- |
 | GET /users/me | 401 | UNAUTHENTICATED |
 | GET /users/me/groups | 401 | UNAUTHENTICATED |
+| PATCH /users/me | 400 | INVALID_FIELD, MALFORMED_REQUEST |
+| PATCH /users/me | 401 | UNAUTHENTICATED |
 | PATCH /users/me/password | 400 | INVALID_FIELD, MALFORMED_REQUEST |
 | PATCH /users/me/password | 401 | UNAUTHENTICATED, INVALID_CREDENTIALS |
 | DELETE /users/me | 401 | UNAUTHENTICATED |
@@ -83,7 +84,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | GROUP_NOT_FOUND | 404 | 그룹을 찾을 수 없습니다. | 요청한 그룹이 존재하지 않는 경우 |
 | GROUP_ALREADY_JOINED | 409 | 이미 가입한 그룹입니다. | 현재 그룹 멤버가 같은 그룹에 다시 가입하려는 경우 |
 | GROUP_MEMBER_NOT_FOUND | 404 | 그룹 멤버를 찾을 수 없습니다. | 요청한 대상 사용자가 현재 그룹 멤버가 아닌 경우 |
-| GROUP_OWNERSHIP_TRANSFER_INVALID | 400 | 자기 자신에게 그룹 소유권을 이전할 수 없습니다. | 그룹 OWNER가 자기 자신을 소유권 이전 대상으로 지정한 경우 |
+| GROUP_OWNERSHIP_TRANSFER_INVALID | 400 | 자기 자신에게는 소유권을 이전할 수 없습니다. | 그룹 OWNER가 자기 자신을 소유권 이전 대상으로 지정한 경우 |
 | GROUP_MEMBER_REMOVAL_INVALID | 400 | 그룹 OWNER 자신은 강퇴할 수 없습니다. | 그룹 OWNER가 자기 자신을 강퇴하려는 경우 |
 | GROUP_NOT_EMPTY | 409 | 그룹 OWNER 외 멤버가 남아 있어 그룹을 폐쇄할 수 없습니다. | MEMBER 또는 ADMIN이 한 명이라도 남은 그룹을 폐쇄하려는 경우 |
 
@@ -91,10 +92,19 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 
 | API | HTTP Status | Code |
 | --- | --- | --- |
+| POST /groups | 400 | INVALID_FIELD, MALFORMED_REQUEST |
+| POST /groups | 401 | UNAUTHENTICATED |
+| GET /groups | 401 | UNAUTHENTICATED |
+| GET /groups/{groupId} | 400 | INVALID_PATH_VARIABLE |
+| GET /groups/{groupId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/members/me | 409 | GROUP_OWNER_CANNOT_LEAVE |
 | GET /groups/{groupId} | 404 | GROUP_NOT_FOUND |
+| POST /groups/{groupId}/members | 400 | INVALID_PATH_VARIABLE |
+| POST /groups/{groupId}/members | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/members | 404 | GROUP_NOT_FOUND |
 | POST /groups/{groupId}/members | 409 | GROUP_ALREADY_JOINED |
+| DELETE /groups/{groupId}/members/me | 400 | INVALID_PATH_VARIABLE |
+| DELETE /groups/{groupId}/members/me | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/members/me | 404 | GROUP_MEMBER_NOT_FOUND |
 | PATCH /groups/{groupId}/owner | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, GROUP_OWNERSHIP_TRANSFER_INVALID |
 | PATCH /groups/{groupId}/owner | 401 | UNAUTHENTICATED |
@@ -112,7 +122,9 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 
 ## Problem
 
-To be defined.
+| Code | HTTP Status | Message | Description |
+| --- | --- | --- | --- |
+| PROBLEM_NOT_FOUND | 404 | 문제를 찾을 수 없습니다. | 풀이 등록 시 요청한 전역 문제가 존재하지 않는 경우 |
 
 ## Problem Set
 
@@ -126,12 +138,18 @@ To be defined.
 
 | API | HTTP Status | Code |
 | --- | --- | --- |
+| POST /groups/{groupId}/problem-sets | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| POST /groups/{groupId}/problem-sets | 401 | UNAUTHENTICATED |
+| PUT /groups/{groupId}/problem-sets/{problemSetId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| PUT /groups/{groupId}/problem-sets/{problemSetId} | 401 | UNAUTHENTICATED |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 403 | PROBLEM_SET_FORBIDDEN |
+| POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST |
+| POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 404 | PROBLEM_SET_NOT_FOUND |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 403 | PROBLEM_SET_FORBIDDEN |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 409 | PROBLEM_ALREADY_IN_SET |
-| POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 400 | DUPLICATE_PROBLEM_IN_REQUEST |
+| DELETE /groups/{groupId}/problem-sets/{problemSetId} | 400 | INVALID_PATH_VARIABLE |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 403 | PROBLEM_SET_FORBIDDEN |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
@@ -142,7 +160,7 @@ To be defined.
 | --- | --- | --- | --- |
 | PRACTICE_NOT_FOUND | 404 | 연습을 찾을 수 없습니다. | 요청한 연습이 존재하지 않거나, 요청 경로의 groupId와 다른 그룹에 속한 경우 |
 | PRACTICE_FORBIDDEN | 403 | 연습에 대한 권한이 없습니다. | 수정·문제 추가 요청자가 현재 그룹 멤버가 아니거나, 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
-| PRACTICE_ALREADY_ENDED | 409 | 종료된 연습은 조회하거나 수정할 수 없습니다. | 현재 시각이 연습의 end_date를 지난 상태에서 수정/문제등록을 시도한 경우 |
+| PRACTICE_ALREADY_ENDED | 409 | 종료된 연습은 조회하거나 수정할 수 없습니다. | 현재 시각이 연습의 end_date를 지난 상태에서 수정 또는 문제 등록을 시도한 경우 |
 | PRACTICE_INVALID_END_DATE | 400 | 종료 시각은 현재 시각보다 이후여야 합니다. | 연습 생성/수정 시 endDate가 현재 시각보다 과거인 경우 |
 | PROBLEM_ALREADY_IN_PRACTICE | 409 | 이미 연습에 포함된 문제가 있습니다. | 문제 등록 요청에 이미 연습에 등록된 문제 id가 하나라도 포함된 경우 |
 
@@ -150,16 +168,41 @@ To be defined.
 
 | API | HTTP Status | Code |
 | --- | --- | --- |
-| POST /groups/{groupId}/practices | 400 | PRACTICE_INVALID_END_DATE |
+| POST /groups/{groupId}/practices | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, PRACTICE_INVALID_END_DATE |
+| POST /groups/{groupId}/practices | 401 | UNAUTHENTICATED |
+| PUT /groups/{groupId}/practices/{practiceId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, PRACTICE_INVALID_END_DATE |
+| PUT /groups/{groupId}/practices/{practiceId} | 401 | UNAUTHENTICATED |
 | PUT /groups/{groupId}/practices/{practiceId} | 404 | PRACTICE_NOT_FOUND |
 | PUT /groups/{groupId}/practices/{practiceId} | 403 | PRACTICE_FORBIDDEN |
 | PUT /groups/{groupId}/practices/{practiceId} | 409 | PRACTICE_ALREADY_ENDED |
-| PUT /groups/{groupId}/practices/{practiceId} | 400 | PRACTICE_INVALID_END_DATE |
+| POST /groups/{groupId}/practices/{practiceId}/problems | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST |
+| POST /groups/{groupId}/practices/{practiceId}/problems | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 404 | PRACTICE_NOT_FOUND |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 403 | PRACTICE_FORBIDDEN |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PRACTICE_ALREADY_ENDED |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PROBLEM_ALREADY_IN_PRACTICE |
-| POST /groups/{groupId}/practices/{practiceId}/problems | 400 | DUPLICATE_PROBLEM_IN_REQUEST |
+| DELETE /groups/{groupId}/practices/{practiceId} | 400 | INVALID_PATH_VARIABLE |
 | DELETE /groups/{groupId}/practices/{practiceId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/practices/{practiceId} | 403 | PRACTICE_FORBIDDEN |
 | DELETE /groups/{groupId}/practices/{practiceId} | 404 | PRACTICE_NOT_FOUND |
+
+## Solution
+
+| Code | HTTP Status | Message | Description |
+| --- | --- | --- | --- |
+| SOLUTION_NOT_FOUND | 404 | 풀이를 찾을 수 없습니다. | 요청한 풀이가 없거나, 다른 사용자의 임시 저장 풀이를 조회하려는 경우 |
+
+## Solution API Error Matrix
+
+| API | HTTP Status | Code |
+| --- | --- | --- |
+| POST /solutions | 400 | INVALID_FIELD, MALFORMED_REQUEST |
+| POST /solutions | 401 | UNAUTHENTICATED |
+| POST /solutions | 404 | PROBLEM_NOT_FOUND |
+| GET /solutions | 400 | INVALID_PATH_VARIABLE |
+| GET /solutions | 401 | UNAUTHENTICATED |
+| GET /solutions/{solutionId} | 400 | INVALID_PATH_VARIABLE |
+| GET /solutions/{solutionId} | 401 | UNAUTHENTICATED |
+| GET /solutions/{solutionId} | 404 | SOLUTION_NOT_FOUND |
+
+The API error matrices describe the DB profile's production behavior. The `mock` profile does not retain domain state and is intended only for basic client-flow checks.
