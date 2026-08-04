@@ -12,6 +12,7 @@ import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
+import com.orbone.server.group.dto.MyGroupResponse;
 import com.orbone.server.group.entity.Group;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
@@ -69,6 +70,23 @@ class GroupDbServiceTests {
     assertThat(response.groupId()).isEqualTo(groupId);
     assertThat(response.userId()).isEqualTo(memberId);
     verify(groupMemberRepository).delete(member);
+  }
+
+  @Test
+  void getMyGroupsReturnsRepositoryResultsInLatestCreationOrder() {
+    UUID userId = UUID.randomUUID();
+    List<MyGroupResponse> responses =
+        List.of(
+            new MyGroupResponse(
+                UUID.randomUUID(), "최근 그룹", GroupRole.MEMBER, LocalDateTime.now().minusDays(1)),
+            new MyGroupResponse(
+                UUID.randomUUID(), "이전 그룹", GroupRole.OWNER, LocalDateTime.now().minusDays(3)));
+    when(groupMemberRepository.findMyGroupsByUserId(userId)).thenReturn(responses);
+
+    List<MyGroupResponse> result = service().getMyGroups(userId);
+
+    assertThat(result).isEqualTo(responses);
+    verify(groupMemberRepository).findMyGroupsByUserId(userId);
   }
 
   @Test

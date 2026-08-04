@@ -13,11 +13,16 @@ import com.orbone.server.auth.entity.UserAccount;
 import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.auth.service.PasswordChangeService;
 import com.orbone.server.common.security.ActiveUserNotFoundException;
+import com.orbone.server.group.GroupRole;
+import com.orbone.server.group.dto.MyGroupResponse;
+import com.orbone.server.group.service.GroupService;
 import com.orbone.server.user.dto.NicknameUpdateRequest;
 import com.orbone.server.user.dto.UserMeResponse;
 import com.orbone.server.user.service.AccountDeletionService;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
@@ -31,12 +36,14 @@ class UserControllerTests {
   private final UserAccountRepository userAccountRepository = mock();
   private final AccountDeletionService accountDeletionService = mock();
   private final AuthCookieService authCookieService = mock();
+  private final GroupService groupService = mock();
   private final UserController userController =
       new UserController(
           passwordChangeServiceProvider,
           userAccountRepositoryProvider,
           accountDeletionServiceProvider,
-          authCookieService);
+          authCookieService,
+          groupService);
 
   @Test
   void getMeReturnsMockUserWhenDbRepositoryIsUnavailable() {
@@ -78,6 +85,20 @@ class UserControllerTests {
 
     assertThatThrownBy(() -> userController.getMe(USER_ID))
         .isInstanceOf(ActiveUserNotFoundException.class);
+  }
+
+  @Test
+  void getMyGroupsUsesAuthenticatedUserId() {
+    List<MyGroupResponse> responses =
+        List.of(
+            new MyGroupResponse(
+                UUID.randomUUID(), "알고리즘 스터디", GroupRole.MEMBER, LocalDateTime.now()));
+    when(groupService.getMyGroups(UUID.fromString(USER_ID))).thenReturn(responses);
+
+    List<MyGroupResponse> response = userController.getMyGroups(USER_ID).getBody();
+
+    assertThat(response).isEqualTo(responses);
+    verify(groupService).getMyGroups(UUID.fromString(USER_ID));
   }
 
   @Test
