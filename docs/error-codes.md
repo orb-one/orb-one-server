@@ -91,14 +91,15 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | --- | --- | --- |
 | DELETE /groups/{groupId}/members/me | 409 | GROUP_OWNER_CANNOT_LEAVE |
 | POST /groups/{groupId}/members | 404 | GROUP_NOT_FOUND |
-| PATCH /groups/{groupId}/owner | 400 | GROUP_OWNERSHIP_TRANSFER_INVALID |
+| PATCH /groups/{groupId}/owner | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, GROUP_OWNERSHIP_TRANSFER_INVALID |
 | PATCH /groups/{groupId}/owner | 401 | UNAUTHENTICATED |
 | PATCH /groups/{groupId}/owner | 403 | GROUP_OWNER_REQUIRED |
 | PATCH /groups/{groupId}/owner | 404 | GROUP_NOT_FOUND, GROUP_MEMBER_NOT_FOUND |
-| DELETE /groups/{groupId}/members/{memberId} | 400 | GROUP_MEMBER_REMOVAL_INVALID |
+| DELETE /groups/{groupId}/members/{memberId} | 400 | INVALID_PATH_VARIABLE, GROUP_MEMBER_REMOVAL_INVALID |
 | DELETE /groups/{groupId}/members/{memberId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/members/{memberId} | 403 | GROUP_OWNER_REQUIRED |
 | DELETE /groups/{groupId}/members/{memberId} | 404 | GROUP_NOT_FOUND, GROUP_MEMBER_NOT_FOUND |
+| DELETE /groups/{groupId} | 400 | INVALID_PATH_VARIABLE |
 | DELETE /groups/{groupId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId} | 403 | GROUP_OWNER_REQUIRED |
 | DELETE /groups/{groupId} | 404 | GROUP_NOT_FOUND |

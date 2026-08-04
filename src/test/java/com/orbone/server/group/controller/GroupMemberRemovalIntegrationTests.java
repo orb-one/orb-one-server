@@ -2,6 +2,7 @@ package com.orbone.server.group.controller;
 
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -106,6 +107,21 @@ class GroupMemberRemovalIntegrationTests {
         .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
         .andExpect(jsonPath("$.timestamp").isNotEmpty())
         .andExpect(jsonPath("$.requestId").isNotEmpty());
+  }
+
+  @Test
+  void removeMemberReturnsBadRequestForMalformedGroupId() throws Exception {
+    mockMvc
+        .perform(
+            delete("/groups/{groupId}/members/{memberId}", "invalid-group-id", MEMBER_ID)
+                .cookie(
+                    new Cookie("access_token", jwtProvider.createAccessToken(OWNER_ID.toString()))))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PATH_VARIABLE"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
+
+    verifyNoInteractions(groupService);
   }
 
   private MockHttpServletRequestBuilder removeMemberRequest() {
