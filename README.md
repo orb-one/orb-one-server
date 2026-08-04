@@ -204,6 +204,7 @@ http://localhost:8080/v3/api-docs
 | Method | Path | Status |
 | --- | --- | --- |
 | GET | `/users/me` | Mock implemented |
+| GET | `/users/me/groups` | Mock / DB implemented |
 | PATCH | `/users/me/password` | Mock / DB implemented |
 
 ### Group

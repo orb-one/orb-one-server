@@ -8,11 +8,14 @@ import com.orbone.server.auth.service.PasswordChangeService;
 import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.security.ActiveUserNotFoundException;
 import com.orbone.server.common.security.RequireActiveUser;
+import com.orbone.server.group.dto.MyGroupResponse;
+import com.orbone.server.group.service.GroupService;
 import com.orbone.server.user.dto.NicknameUpdateRequest;
 import com.orbone.server.user.dto.PasswordChangeRequest;
 import com.orbone.server.user.dto.UserMeResponse;
 import com.orbone.server.user.service.AccountDeletionService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -22,6 +25,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
@@ -48,16 +52,19 @@ public class UserController {
   private final ObjectProvider<UserAccountRepository> userAccountRepositoryProvider;
   private final ObjectProvider<AccountDeletionService> accountDeletionServiceProvider;
   private final AuthCookieService authCookieService;
+  private final GroupService groupService;
 
   public UserController(
       ObjectProvider<PasswordChangeService> passwordChangeServiceProvider,
       ObjectProvider<UserAccountRepository> userAccountRepositoryProvider,
       ObjectProvider<AccountDeletionService> accountDeletionServiceProvider,
-      AuthCookieService authCookieService) {
+      AuthCookieService authCookieService,
+      GroupService groupService) {
     this.passwordChangeServiceProvider = passwordChangeServiceProvider;
     this.userAccountRepositoryProvider = userAccountRepositoryProvider;
     this.accountDeletionServiceProvider = accountDeletionServiceProvider;
     this.authCookieService = authCookieService;
+    this.groupService = groupService;
   }
 
   @Operation(summary = "내 정보 조회", description = "현재 인증된 사용자의 정보를 반환합니다.")
@@ -83,6 +90,26 @@ public class UserController {
     UserAccount userAccount =
         userAccountRepository.findById(userId).orElseThrow(ActiveUserNotFoundException::new);
     return ResponseEntity.ok(toUserMeResponse(userAccount));
+  }
+
+  @Operation(summary = "내 소속 그룹 조회", description = "현재 인증된 사용자가 소속된 그룹과 역할을 최신 생성순으로 반환합니다.")
+  @SecurityRequirement(name = "accessCookie")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "내 소속 그룹 조회 성공",
+        content =
+            @Content(
+                array = @ArraySchema(schema = @Schema(implementation = MyGroupResponse.class)))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @RequireActiveUser
+  @GetMapping("/me/groups")
+  public ResponseEntity<List<MyGroupResponse>> getMyGroups(@AuthenticationPrincipal String userId) {
+    return ResponseEntity.ok(groupService.getMyGroups(UUID.fromString(userId)));
   }
 
   @Operation(summary = "내 닉네임 수정", description = "현재 인증된 사용자의 닉네임을 수정합니다.")

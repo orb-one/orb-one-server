@@ -11,6 +11,7 @@ import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupMemberResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
+import com.orbone.server.group.dto.MyGroupResponse;
 import com.orbone.server.group.entity.Group;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
@@ -111,6 +112,12 @@ public class GroupDbService implements GroupService {
             .toList();
 
     return new GroupHomeResponse(group.getId(), group.getName(), memberResponses);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<MyGroupResponse> getMyGroups(UUID userId) {
+    return groupMemberRepository.findMyGroupsByUserId(userId);
   }
 
   @Override

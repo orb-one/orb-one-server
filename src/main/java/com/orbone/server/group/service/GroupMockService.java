@@ -9,6 +9,7 @@ import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupMemberResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
+import com.orbone.server.group.dto.MyGroupResponse;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -62,6 +63,21 @@ public class GroupMockService implements GroupService {
                 GroupRole.MEMBER));
 
     return new GroupHomeResponse(groupId, "알고리즘 스터디 1반 (Mock)", mockMembers);
+  }
+
+  @Override
+  public List<MyGroupResponse> getMyGroups(UUID userId) {
+    return List.of(
+        new MyGroupResponse(
+            UUID.fromString("e6b5f00d-32e4-4f78-8e6f-3aa4fd272001"),
+            "코딩테스트 준비반 (Mock)",
+            GroupRole.MEMBER,
+            LocalDateTime.now().minusDays(1)),
+        new MyGroupResponse(
+            UUID.fromString("e6b5f00d-32e4-4f78-8e6f-3aa4fd272002"),
+            "알고리즘 스터디 1반 (Mock)",
+            GroupRole.OWNER,
+            LocalDateTime.now().minusDays(3)));
   }
 
   @Override

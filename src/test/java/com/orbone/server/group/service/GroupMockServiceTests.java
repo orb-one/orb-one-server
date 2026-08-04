@@ -1,8 +1,11 @@
 package com.orbone.server.group.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.orbone.server.group.dto.MyGroupResponse;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -31,5 +34,13 @@ class GroupMockServiceTests {
   void closeGroupSupportsTheSameVoidContract() {
     assertThatCode(() -> groupMockService.closeGroup(UUID.randomUUID(), UUID.randomUUID()))
         .doesNotThrowAnyException();
+  }
+
+  @Test
+  void getMyGroupsReturnsGroupsInLatestCreationOrder() {
+    List<MyGroupResponse> responses = groupMockService.getMyGroups(UUID.randomUUID());
+
+    assertThat(responses).hasSize(2);
+    assertThat(responses.get(0).createdAt()).isAfter(responses.get(1).createdAt());
   }
 }

@@ -7,6 +7,7 @@ import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
+import com.orbone.server.group.dto.MyGroupResponse;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,6 +40,9 @@ public interface GroupService {
    * @return 그룹 홈 정보
    */
   GroupHomeResponse getGroupHome(UUID groupId);
+
+  /** 현재 인증된 사용자가 소속된 그룹을 최신 생성순으로 조회한다. */
+  List<MyGroupResponse> getMyGroups(UUID userId);
 
   /**
    * 사용자를 그룹에 가입(MEMBER로 추가)시킨다.
