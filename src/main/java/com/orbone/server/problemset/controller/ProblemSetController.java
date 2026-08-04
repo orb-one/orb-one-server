@@ -76,7 +76,10 @@ public class ProblemSetController {
         responseCode = "201",
         description = "문제집 생성 성공",
         content = @Content(schema = @Schema(implementation = ProblemSetCreateResponse.class))),
-    @ApiResponse(responseCode = "400", description = "요청 값 또는 그룹 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 또는 그룹 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
@@ -109,7 +112,10 @@ public class ProblemSetController {
         responseCode = "200",
         description = "문제집 수정 성공",
         content = @Content(schema = @Schema(implementation = ProblemSetUpdateResponse.class))),
-    @ApiResponse(responseCode = "400", description = "요청 값 또는 경로 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 또는 경로 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
@@ -153,7 +159,10 @@ public class ProblemSetController {
         responseCode = "200",
         description = "문제집 문제 추가 성공",
         content = @Content(schema = @Schema(implementation = ProblemSetAddProblemsResponse.class))),
-    @ApiResponse(responseCode = "400", description = "요청 값 또는 경로 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 또는 경로 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
@@ -191,7 +200,10 @@ public class ProblemSetController {
       description = "문제집과 연결된 항목을 삭제한다. 현재 그룹 멤버인 생성자 또는 그룹 OWNER만 삭제할 수 있으며, 전역 문제 데이터는 유지한다.")
   @ApiResponses({
     @ApiResponse(responseCode = "204", description = "문제집 삭제 성공"),
-    @ApiResponse(responseCode = "400", description = "경로 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "경로 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",

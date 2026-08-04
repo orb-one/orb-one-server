@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 연습(Practice) 도메인 API 컨트롤러.
  *
- * 현재 범위: 생성 / 수정(이름·기간만) / 문제 등록. 조회 API는 이번 범위에서 제외했다.
+ * 현재 범위: 생성 / 수정(이름·기간만) / 문제 등록 / 삭제. 조회 API는 이번 범위에서 제외했다.
  *
  *  - POST /groups/{groupId}/practices                          : 연습 생성
  *  - PUT  /groups/{groupId}/practices/{practiceId}              : 연습 수정 (이름/시작/종료 시각만)
@@ -66,6 +66,20 @@ public class PracticeController {
    * @return 생성된 연습 정보 (201 Created)
    */
   @Operation(summary = "연습 생성", description = "그룹 안에 새 연습을 생성한다. 종료 시각은 현재 시각보다 이후여야 한다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "201",
+        description = "연습 생성 성공",
+        content = @Content(schema = @Schema(implementation = PracticeCreateResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값, 그룹 ID 형식 또는 종료 시각 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
   @PostMapping
   public ResponseEntity<PracticeCreateResponse> createPractice(
       @PathVariable UUID groupId,
@@ -89,6 +103,32 @@ public class PracticeController {
   @Operation(
       summary = "연습 수정",
       description = "연습의 이름과 기간을 수정한다 (문제 목록은 수정 안 함). 현재 그룹 멤버라면 종료 전에 수정할 수 있다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "연습 수정 성공",
+        content = @Content(schema = @Schema(implementation = PracticeUpdateResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값, 경로 ID 형식 또는 종료 시각 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "연습 수정 권한 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "연습을 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "종료된 연습",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
   @PutMapping("/{practiceId}")
   public ResponseEntity<PracticeUpdateResponse> updatePractice(
       @PathVariable UUID groupId,
@@ -113,6 +153,32 @@ public class PracticeController {
   @Operation(
       summary = "연습에 문제 등록",
       description = "연습에 문제를 등록한다 (기존 목록 유지, 새 문제만 추가). 현재 그룹 멤버라면 종료 전에 가능하다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "연습 문제 등록 성공",
+        content = @Content(schema = @Schema(implementation = PracticeAddProblemsResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값, 경로 ID 형식 또는 요청 내 중복 문제 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "연습 문제 등록 권한 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "연습을 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "종료된 연습 또는 이미 등록된 문제",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
   @PostMapping("/{practiceId}/problems")
   public ResponseEntity<PracticeAddProblemsResponse> addProblems(
       @PathVariable UUID groupId,
@@ -134,7 +200,10 @@ public class PracticeController {
           "연습과 연결된 항목을 삭제한다. 현재 그룹 멤버인 생성자 또는 그룹 OWNER만 삭제할 수 있고, 종료된 연습도 삭제 가능하다. 전역 문제 데이터는 유지한다.")
   @ApiResponses({
     @ApiResponse(responseCode = "204", description = "연습 삭제 성공"),
-    @ApiResponse(responseCode = "400", description = "경로 ID 형식 오류"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "경로 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",

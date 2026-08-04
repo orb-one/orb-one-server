@@ -12,6 +12,7 @@ import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.dto.TransferGroupOwnershipRequest;
 import com.orbone.server.group.service.GroupService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -36,8 +37,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 그룹 컨트롤러.
  *
- * <p>그룹 생성, 홈 조회, 가입 및 탈퇴 API를 제공한다. SecurityConfig에 따라 모든 API는 유효한
- * access_token Cookie가 필요하다. 사용자 식별 정보는 인증 principal에서만 가져오며,
+ * <p>그룹 생성·조회·가입·탈퇴와 소유권 이전·멤버 강퇴·폐쇄 API를 제공한다. SecurityConfig에 따라
+ * 모든 API는 유효한 access_token Cookie가 필요하다. 사용자 식별 정보는 인증 principal에서만 가져오며,
  * 요청 body 또는 path의 사용자 ID를 신뢰하지 않는다.
  */
 @RestController
@@ -70,7 +71,10 @@ public class GroupController {
         responseCode = "201",
         description = "그룹 생성 성공",
         content = @Content(schema = @Schema(implementation = GroupCreateResponse.class))),
-    @ApiResponse(responseCode = "400", description = "요청 값 오류"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
@@ -95,7 +99,10 @@ public class GroupController {
     @ApiResponse(
         responseCode = "200",
         description = "그룹 목록 조회 성공",
-        content = @Content(schema = @Schema(implementation = GroupSummaryResponse.class))),
+        content =
+            @Content(
+                array =
+                    @ArraySchema(schema = @Schema(implementation = GroupSummaryResponse.class)))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",

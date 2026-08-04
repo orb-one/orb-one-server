@@ -203,18 +203,24 @@ http://localhost:8080/v3/api-docs
 
 | Method | Path | Status |
 | --- | --- | --- |
-| GET | `/users/me` | Mock implemented |
+| GET | `/users/me` | Mock / DB implemented |
 | GET | `/users/me/groups` | Mock / DB implemented |
+| PATCH | `/users/me` | Mock / DB implemented |
 | PATCH | `/users/me/password` | Mock / DB implemented |
+| DELETE | `/users/me` | Mock / DB implemented |
 
 ### Group
 
 | Method | Path | Description | Authentication | Status |
 | --- | --- | --- | --- | --- |
 | POST | `/groups` | 인증된 사용자를 OWNER로 하여 그룹 생성 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/groups` | 전체 그룹 목록 조회 | `access_token` Cookie | Mock / DB implemented |
 | GET | `/groups/{groupId}` | 그룹 기본 정보와 멤버 목록 조회 | `access_token` Cookie | Mock / DB implemented |
 | POST | `/groups/{groupId}/members` | 인증된 사용자를 그룹 멤버로 가입 | `access_token` Cookie | Mock / DB implemented |
 | DELETE | `/groups/{groupId}/members/me` | 인증된 사용자가 그룹에서 탈퇴 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}/members/{memberId}` | OWNER가 다른 현재 그룹 멤버를 강퇴 | `access_token` Cookie | Mock / DB implemented |
+| PATCH | `/groups/{groupId}/owner` | OWNER가 현재 멤버에게 소유권 이전 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}` | OWNER만 남은 그룹을 폐쇄 | `access_token` Cookie | Mock / DB implemented |
 
 그룹 API는 access token Cookie 인증과 DB profile에서 활성 사용자 검증을 요구합니다.
 그룹 생성·가입·탈퇴의 사용자 식별자는 요청 body/path가 아닌 인증 principal에서 가져옵니다.
@@ -226,13 +232,34 @@ http://localhost:8080/v3/api-docs
 | POST | `/groups/{groupId}/problem-sets` | 문제집 생성 | `access_token` Cookie | Mock / DB implemented |
 | PUT | `/groups/{groupId}/problem-sets/{problemSetId}` | 문제집 이름과 문제 목록을 전체 교체 방식으로 수정 | `access_token` Cookie | Mock / DB implemented |
 | POST | `/groups/{groupId}/problem-sets/{problemSetId}/problems` | 기존 문제집에 문제를 추가 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}/problem-sets/{problemSetId}` | 생성자 또는 OWNER가 문제집과 연결 항목을 삭제 | `access_token` Cookie | Mock / DB implemented |
 
-문제집 API는 access token Cookie 인증을 요구합니다.
-`creatorId`와 `requesterId`는 아직 인증 principal과 연결되지 않은 임시 요청 필드이며,
-인증 principal 연동 시 제거될 예정입니다.
+문제집 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다.
+생성자·수정/문제 추가·삭제 요청자의 식별자는 요청 body나 path가 아닌 인증 principal에서 가져옵니다.
 문제 목록은 `problems` 배열로 전달하며, 각 항목은 `provider`, `externalProblemId`, `name`, `url`을 가집니다.
-서버는 UUID `problemId`를 생성하고, 동일한 `provider`와 `externalProblemId`는 하나의 문제로 재사용합니다.
-요청에 포함된 `name`과 `url`이 있으면 최신 값으로 갱신합니다.
+DB profile의 서버는 UUID `problemId`를 생성하고, 동일한 `provider`와 `externalProblemId`는 하나의 문제로 재사용합니다.
+요청에 포함된 `name`과 `url`이 있으면 최신 값으로 갱신합니다. mock profile은 상태를 저장하지 않으므로 각 요청에 독립적인 응답을 반환합니다.
+
+### Practice
+
+| Method | Path | Description | Authentication | Status |
+| --- | --- | --- | --- | --- |
+| POST | `/groups/{groupId}/practices` | 연습 생성 | `access_token` Cookie | Mock / DB implemented |
+| PUT | `/groups/{groupId}/practices/{practiceId}` | 현재 그룹 멤버가 종료 전 연습의 이름·기간 수정 | `access_token` Cookie | Mock / DB implemented |
+| POST | `/groups/{groupId}/practices/{practiceId}/problems` | 현재 그룹 멤버가 종료 전 연습에 문제 등록 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}/practices/{practiceId}` | 생성자 또는 OWNER가 연습과 연결 항목을 삭제 | `access_token` Cookie | Mock / DB implemented |
+
+연습 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다. 생성자·수정/문제 추가·삭제 요청자의 식별자는 요청 body나 path가 아닌 인증 principal에서 가져옵니다.
+
+### Solution
+
+| Method | Path | Description | Authentication | Status |
+| --- | --- | --- | --- | --- |
+| POST | `/solutions` | 인증된 사용자의 풀이 등록 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/solutions` | 풀이 목록 조회 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/solutions/{solutionId}` | 풀이 상세 조회 | `access_token` Cookie | Mock / DB implemented |
+
+풀이 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다. 작성자·조회자의 식별자는 인증 principal에서 가져옵니다.
 
 ## Mock API
 
