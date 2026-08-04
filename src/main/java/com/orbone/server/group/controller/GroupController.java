@@ -237,6 +237,10 @@ public class GroupController {
   @ApiResponses({
     @ApiResponse(responseCode = "204", description = "그룹 폐쇄 성공"),
     @ApiResponse(
+        responseCode = "400",
+        description = "그룹 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),

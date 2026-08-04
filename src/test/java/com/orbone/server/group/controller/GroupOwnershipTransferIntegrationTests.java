@@ -1,6 +1,7 @@
 package com.orbone.server.group.controller;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -119,6 +120,22 @@ class GroupOwnershipTransferIntegrationTests {
         .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
         .andExpect(jsonPath("$.timestamp").isNotEmpty())
         .andExpect(jsonPath("$.requestId").isNotEmpty());
+  }
+
+  @Test
+  void transferOwnershipReturnsBadRequestForMalformedGroupId() throws Exception {
+    mockMvc
+        .perform(
+            patch("/groups/{groupId}/owner", "invalid-group-id")
+                .cookie(accessTokenCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"newOwnerId\":\"" + NEW_OWNER_ID + "\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PATH_VARIABLE"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
+
+    verifyNoInteractions(groupService);
   }
 
   private MockHttpServletRequestBuilder ownershipTransferRequest() {
