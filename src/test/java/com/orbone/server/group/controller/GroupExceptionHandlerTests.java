@@ -22,4 +22,14 @@ class GroupExceptionHandlerTests {
     assertThat(response.getBody().message())
         .isEqualTo(ErrorCode.GROUP_OWNER_CANNOT_LEAVE.message());
   }
+
+  @Test
+  void handleGroupAlreadyJoinedReturnsConflictResponse() {
+    ResponseEntity<ErrorResponse> response = groupExceptionHandler.handleGroupAlreadyJoined();
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    assertThat(response.getBody()).isNotNull();
+    assertThat(response.getBody().code()).isEqualTo(ErrorCode.GROUP_ALREADY_JOINED);
+    assertThat(response.getBody().message()).isEqualTo(ErrorCode.GROUP_ALREADY_JOINED.message());
+  }
 }

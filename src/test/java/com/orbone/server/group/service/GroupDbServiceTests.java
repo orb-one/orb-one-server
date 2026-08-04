@@ -73,6 +73,44 @@ class GroupDbServiceTests {
   }
 
   @Test
+  void leaveGroupRejectsMissingMembershipBeforeDeleting() {
+    UUID groupId = UUID.randomUUID();
+    UUID userId = UUID.randomUUID();
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, userId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service().leaveGroup(groupId, userId))
+        .isInstanceOf(GroupMemberNotFoundException.class);
+
+    verify(groupMemberRepository, never()).delete(any(GroupMember.class));
+  }
+
+  @Test
+  void getGroupHomeRejectsMissingGroupBeforeLoadingMembers() {
+    UUID groupId = UUID.randomUUID();
+    when(groupRepository.findById(groupId)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service().getGroupHome(groupId))
+        .isInstanceOf(GroupNotFoundException.class);
+
+    verify(groupMemberRepository, never()).findAllByGroupId(groupId);
+  }
+
+  @Test
+  void joinGroupRejectsAlreadyJoinedMemberBeforeSaving() {
+    UUID groupId = UUID.randomUUID();
+    UUID userId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", UUID.randomUUID())));
+    when(groupMemberRepository.existsByGroupIdAndUserId(groupId, userId)).thenReturn(true);
+
+    assertThatThrownBy(() -> service().joinGroup(groupId, userId))
+        .isInstanceOf(GroupAlreadyJoinedException.class);
+
+    verify(groupMemberRepository, never()).save(any(GroupMember.class));
+  }
+
+  @Test
   void getMyGroupsReturnsRepositoryResultsInLatestCreationOrder() {
     UUID userId = UUID.randomUUID();
     List<MyGroupResponse> responses =
