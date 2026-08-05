@@ -4,8 +4,11 @@ import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeAddProblemsResponse;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
 import com.orbone.server.practice.dto.PracticeCreateResponse;
+import com.orbone.server.practice.dto.PracticeDetailResponse;
+import com.orbone.server.practice.dto.PracticeSummaryResponse;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateResponse;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -16,6 +19,12 @@ import java.util.UUID;
  * 꺼내 파라미터로 전달한다 (ID 위조 방지).
  */
 public interface PracticeService {
+
+  /** 현재 그룹 멤버가 조회할 수 있는 연습 목록을 시작 시각 내림차순으로 반환한다. */
+  List<PracticeSummaryResponse> getPractices(UUID groupId, UUID requesterId);
+
+  /** 현재 그룹 멤버가 조회할 수 있는 연습 상세와 포함된 문제 목록을 반환한다. */
+  PracticeDetailResponse getPractice(UUID groupId, UUID practiceId, UUID requesterId);
 
   /**
    * 그룹 안에 연습을 생성한다. 그룹 멤버라면 누구나 생성할 수 있다.

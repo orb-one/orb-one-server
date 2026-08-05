@@ -12,6 +12,7 @@ import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
 import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
+import com.orbone.server.practice.dto.PracticeDetailResponse;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.entity.Practice;
 import com.orbone.server.practice.repository.PracticeItemRepository;
@@ -34,6 +35,61 @@ class PracticeDbServiceTests {
   @Mock private PracticeItemRepository practiceItemRepository;
   @Mock private ProblemCatalogService problemCatalogService;
   @Mock private GroupMemberRepository groupMemberRepository;
+
+  @Test
+  void getPracticesReturnsStartDateDescendingForCurrentMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    Practice later = practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(3));
+    later.updateInfo("나중 연습", LocalDateTime.now().plusDays(2), LocalDateTime.now().plusDays(3));
+    Practice earlier = practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(2));
+    earlier.updateInfo("먼저 연습", LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(2));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(practiceRepository.findAllByGroupIdOrderByStartDateDesc(groupId))
+        .thenReturn(List.of(later, earlier));
+
+    assertThat(
+            service().getPractices(groupId, requesterId).stream()
+                .map(practice -> practice.title())
+                .toList())
+        .containsExactly("나중 연습", "먼저 연습");
+  }
+
+  @Test
+  void getPracticesRejectsNonMemberBeforeQueryingPractices() {
+    UUID groupId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service().getPractices(groupId, requesterId))
+        .isInstanceOf(PracticeForbiddenException.class);
+
+    verify(practiceRepository, never()).findAllByGroupIdOrderByStartDateDesc(groupId);
+  }
+
+  @Test
+  void getPracticeReturnsProblemsForCurrentMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID practiceId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    Practice practice = practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1));
+    when(practiceRepository.findById(practiceId)).thenReturn(Optional.of(practice));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(practiceItemRepository.findAllByPracticeId(practiceId))
+        .thenReturn(
+            List.of(new com.orbone.server.practice.entity.PracticeItem(practiceId, problemId)));
+    when(problemCatalogService.findAll(List.of(problemId))).thenReturn(List.of());
+
+    PracticeDetailResponse response = service().getPractice(groupId, practiceId, requesterId);
+
+    assertThat(response.groupId()).isEqualTo(groupId);
+    assertThat(response.problems()).isEmpty();
+    verify(problemCatalogService).findAll(List.of(problemId));
+  }
 
   @Test
   void deletePracticeDeletesItemsBeforeEndedPracticeForCurrentCreator() {

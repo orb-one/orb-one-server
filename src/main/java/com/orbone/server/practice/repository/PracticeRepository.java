@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface PracticeRepository extends JpaRepository<Practice, UUID> {
 
   List<Practice> findAllByGroupId(UUID groupId);
+
+  List<Practice> findAllByGroupIdOrderByStartDateDesc(UUID groupId);
 }
