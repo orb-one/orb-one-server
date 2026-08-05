@@ -4,6 +4,8 @@ import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeAddProblemsResponse;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
 import com.orbone.server.practice.dto.PracticeCreateResponse;
+import com.orbone.server.practice.dto.PracticeDetailResponse;
+import com.orbone.server.practice.dto.PracticeSummaryResponse;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateResponse;
 import com.orbone.server.problem.dto.ProblemRequest;
@@ -27,6 +29,47 @@ import org.springframework.stereotype.Service;
 @Service
 @Profile("mock")
 public class PracticeMockService implements PracticeService {
+
+  private static final UUID MOCK_PRACTICE_ID =
+      UUID.fromString("40000000-0000-0000-0000-000000000001");
+  private static final UUID MOCK_PROBLEM_ID =
+      UUID.fromString("40000000-0000-0000-0000-000000000002");
+
+  @Override
+  public List<PracticeSummaryResponse> getPractices(UUID groupId, UUID requesterId) {
+    LocalDateTime now = LocalDateTime.now();
+    return List.of(
+        new PracticeSummaryResponse(
+            MOCK_PRACTICE_ID,
+            groupId,
+            "연습 예시 (Mock)",
+            now.minusDays(1),
+            now.plusDays(6),
+            requesterId,
+            now.minusDays(2),
+            now));
+  }
+
+  @Override
+  public PracticeDetailResponse getPractice(UUID groupId, UUID practiceId, UUID requesterId) {
+    LocalDateTime now = LocalDateTime.now();
+    return new PracticeDetailResponse(
+        practiceId,
+        groupId,
+        "연습 예시 (Mock)",
+        now.minusDays(1),
+        now.plusDays(6),
+        List.of(
+            new ProblemResponse(
+                MOCK_PROBLEM_ID,
+                com.orbone.server.problem.ProblemProvider.BOJ,
+                "1000",
+                "A+B",
+                "https://www.acmicpc.net/problem/1000")),
+        requesterId,
+        now.minusDays(2),
+        now);
+  }
 
   @Override
   public PracticeCreateResponse createPractice(

@@ -7,6 +7,8 @@ import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeAddProblemsResponse;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
 import com.orbone.server.practice.dto.PracticeCreateResponse;
+import com.orbone.server.practice.dto.PracticeDetailResponse;
+import com.orbone.server.practice.dto.PracticeSummaryResponse;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateResponse;
 import com.orbone.server.practice.entity.Practice;
@@ -47,6 +49,40 @@ public class PracticeDbService implements PracticeService {
     this.practiceItemRepository = practiceItemRepository;
     this.problemCatalogService = problemCatalogService;
     this.groupMemberRepository = groupMemberRepository;
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<PracticeSummaryResponse> getPractices(UUID groupId, UUID requesterId) {
+    validateGroupMember(groupId, requesterId);
+
+    return practiceRepository.findAllByGroupIdOrderByStartDateDesc(groupId).stream()
+        .map(this::toSummaryResponse)
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public PracticeDetailResponse getPractice(UUID groupId, UUID practiceId, UUID requesterId) {
+    Practice practice = findAndValidateGroup(practiceId, groupId);
+    validateGroupMember(groupId, requesterId);
+
+    List<ProblemResponse> problems =
+        problemCatalogService.findAll(
+            practiceItemRepository.findAllByPracticeId(practiceId).stream()
+                .map(PracticeItem::getProblemId)
+                .toList());
+
+    return new PracticeDetailResponse(
+        practice.getId(),
+        practice.getGroupId(),
+        practice.getName(),
+        practice.getStartDate(),
+        practice.getEndDate(),
+        problems,
+        practice.getCreatedBy(),
+        practice.getCreatedAt(),
+        practice.getUpdatedAt());
   }
 
   @Override
@@ -151,6 +187,18 @@ public class PracticeDbService implements PracticeService {
 
   private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
     return requests.stream().map(problemCatalogService::resolveOrUpdate).toList();
+  }
+
+  private PracticeSummaryResponse toSummaryResponse(Practice practice) {
+    return new PracticeSummaryResponse(
+        practice.getId(),
+        practice.getGroupId(),
+        practice.getName(),
+        practice.getStartDate(),
+        practice.getEndDate(),
+        practice.getCreatedBy(),
+        practice.getCreatedAt(),
+        practice.getUpdatedAt());
   }
 
   private void saveProblemItems(UUID practiceId, List<ProblemResponse> problems) {

@@ -244,6 +244,8 @@ DB profile의 서버는 UUID `problemId`를 생성하고, 동일한 `provider`�
 
 | Method | Path | Description | Authentication | Status |
 | --- | --- | --- | --- | --- |
+| GET | `/groups/{groupId}/practices` | 현재 그룹 멤버가 연습 목록을 시작 시각 내림차순으로 조회 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/groups/{groupId}/practices/{practiceId}` | 현재 그룹 멤버가 연습 정보와 포함된 문제 목록을 조회 | `access_token` Cookie | Mock / DB implemented |
 | POST | `/groups/{groupId}/practices` | 연습 생성 | `access_token` Cookie | Mock / DB implemented |
 | PUT | `/groups/{groupId}/practices/{practiceId}` | 현재 그룹 멤버가 종료 전 연습의 이름·기간 수정 | `access_token` Cookie | Mock / DB implemented |
 | POST | `/groups/{groupId}/practices/{practiceId}/problems` | 현재 그룹 멤버가 종료 전 연습에 문제 등록 | `access_token` Cookie | Mock / DB implemented |

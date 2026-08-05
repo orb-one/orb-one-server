@@ -6,6 +6,8 @@ import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeAddProblemsResponse;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
 import com.orbone.server.practice.dto.PracticeCreateResponse;
+import com.orbone.server.practice.dto.PracticeDetailResponse;
+import com.orbone.server.practice.dto.PracticeSummaryResponse;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateResponse;
 import com.orbone.server.practice.service.PracticeService;
@@ -17,11 +19,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -32,8 +36,10 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 연습(Practice) 도메인 API 컨트롤러.
  *
- * 현재 범위: 생성 / 수정(이름·기간만) / 문제 등록 / 삭제. 조회 API는 이번 범위에서 제외했다.
+ * 현재 범위: 목록 / 상세 조회 / 생성 / 수정(이름·기간만) / 문제 등록 / 삭제.
  *
+ *  - GET  /groups/{groupId}/practices                          : 연습 목록 조회
+ *  - GET  /groups/{groupId}/practices/{practiceId}             : 연습 상세 조회
  *  - POST /groups/{groupId}/practices                          : 연습 생성
  *  - PUT  /groups/{groupId}/practices/{practiceId}              : 연습 수정 (이름/시작/종료 시각만)
  *  - POST /groups/{groupId}/practices/{practiceId}/problems     : 연습에 문제 등록
@@ -54,6 +60,55 @@ public class PracticeController {
 
   public PracticeController(PracticeService practiceService) {
     this.practiceService = practiceService;
+  }
+
+  @Operation(summary = "연습 목록 조회", description = "현재 그룹 멤버가 연습 목록을 시작 시각 내림차순으로 조회한다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "연습 목록 조회 성공",
+        content = @Content(schema = @Schema(implementation = PracticeSummaryResponse[].class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "그룹 멤버가 아님",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @GetMapping
+  public ResponseEntity<List<PracticeSummaryResponse>> getPractices(
+      @PathVariable UUID groupId, @AuthenticationPrincipal String requesterId) {
+    return ResponseEntity.ok(practiceService.getPractices(groupId, UUID.fromString(requesterId)));
+  }
+
+  @Operation(summary = "연습 상세 조회", description = "현재 그룹 멤버가 연습 정보와 포함된 문제 목록을 조회한다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "연습 상세 조회 성공",
+        content = @Content(schema = @Schema(implementation = PracticeDetailResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "그룹 멤버가 아님",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "연습을 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @GetMapping("/{practiceId}")
+  public ResponseEntity<PracticeDetailResponse> getPractice(
+      @PathVariable UUID groupId,
+      @PathVariable UUID practiceId,
+      @AuthenticationPrincipal String requesterId) {
+    return ResponseEntity.ok(
+        practiceService.getPractice(groupId, practiceId, UUID.fromString(requesterId)));
   }
 
   /**
