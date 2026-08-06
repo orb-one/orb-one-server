@@ -3,15 +3,22 @@ package com.orbone.server.solution.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.orbone.server.problem.entity.Problem;
 import com.orbone.server.problem.repository.ProblemRepository;
+import com.orbone.server.problem.service.ProblemNotFoundException;
+import com.orbone.server.solution.dto.SolutionCreateRequest;
 import com.orbone.server.solution.dto.SolutionUpdateRequest;
 import com.orbone.server.solution.entity.ProblemSolution;
 import com.orbone.server.solution.repository.ProblemSolutionRepository;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class SolutionDbServiceTests {
 
@@ -20,8 +27,44 @@ class SolutionDbServiceTests {
 
   private final ProblemSolutionRepository problemSolutionRepository =
       mock(ProblemSolutionRepository.class);
+  private final ProblemRepository problemRepository = mock(ProblemRepository.class);
   private final SolutionDbService solutionDbService =
-      new SolutionDbService(problemSolutionRepository, mock(ProblemRepository.class));
+      new SolutionDbService(problemSolutionRepository, problemRepository);
+
+  @Test
+  void createSolutionSavesRequestedDetailsForExistingProblem() {
+    UUID problemId = UUID.randomUUID();
+    SolutionCreateRequest request =
+        new SolutionCreateRequest(
+            problemId, "Kotlin", "fun main() {}", true, false, 512, 10, "새 풀이");
+    when(problemRepository.findById(problemId)).thenReturn(Optional.of(mock(Problem.class)));
+
+    var response = solutionDbService.createSolution(AUTHOR_ID, request);
+
+    ArgumentCaptor<ProblemSolution> solutionCaptor = ArgumentCaptor.forClass(ProblemSolution.class);
+    verify(problemSolutionRepository).save(solutionCaptor.capture());
+    ProblemSolution saved = solutionCaptor.getValue();
+    assertThat(response.solutionId()).isEqualTo(saved.getId());
+    assertThat(saved.getUserId()).isEqualTo(AUTHOR_ID);
+    assertThat(saved.getProblemId()).isEqualTo(problemId);
+    assertThat(saved.getLanguage()).isEqualTo("Kotlin");
+    assertThat(saved.getCode()).isEqualTo("fun main() {}");
+    assertThat(saved.getSolution()).isEqualTo("새 풀이");
+  }
+
+  @Test
+  void createSolutionRejectsMissingProblemBeforeSaving() {
+    UUID problemId = UUID.randomUUID();
+    SolutionCreateRequest request =
+        new SolutionCreateRequest(
+            problemId, "Java", "class Main {}", false, false, null, null, null);
+    when(problemRepository.findById(problemId)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> solutionDbService.createSolution(AUTHOR_ID, request))
+        .isInstanceOf(ProblemNotFoundException.class);
+
+    verify(problemSolutionRepository, never()).save(org.mockito.ArgumentMatchers.any());
+  }
 
   @Test
   void updateSolutionReplacesAllEditableFieldsForAuthor() {
@@ -75,6 +118,83 @@ class SolutionDbServiceTests {
 
     assertThatThrownBy(
             () -> solutionDbService.updateSolution(AUTHOR_ID, solutionId, updateRequest()))
+        .isInstanceOf(SolutionNotFoundException.class);
+  }
+
+  @Test
+  void getSolutionsPrioritizesUserIdAndHidesOtherUsersDrafts() {
+    UUID problemId = UUID.randomUUID();
+    ProblemSolution publicSolution = solution(AUTHOR_ID, false);
+    ProblemSolution draftSolution = solution(AUTHOR_ID, true);
+    when(problemSolutionRepository.findAllByUserId(AUTHOR_ID))
+        .thenReturn(List.of(publicSolution, draftSolution));
+
+    var response = solutionDbService.getSolutions(OTHER_USER_ID, AUTHOR_ID, problemId);
+
+    assertThat(response.solutions())
+        .extracting(solution -> solution.solutionId())
+        .containsExactly(publicSolution.getId());
+    verify(problemSolutionRepository).findAllByUserId(AUTHOR_ID);
+    verify(problemSolutionRepository, never()).findAllByProblemId(problemId);
+    verify(problemSolutionRepository, never()).findAll();
+  }
+
+  @Test
+  void getSolutionsShowsViewersOwnDraftAndUsesProblemFilterWhenUserIsAbsent() {
+    UUID problemId = UUID.randomUUID();
+    ProblemSolution draftSolution = solution(AUTHOR_ID, true);
+    when(problemSolutionRepository.findAllByProblemId(problemId))
+        .thenReturn(List.of(draftSolution));
+
+    var response = solutionDbService.getSolutions(AUTHOR_ID, null, problemId);
+
+    assertThat(response.solutions())
+        .extracting(solution -> solution.solutionId())
+        .containsExactly(draftSolution.getId());
+    verify(problemSolutionRepository).findAllByProblemId(problemId);
+  }
+
+  @Test
+  void getSolutionsUsesAllSolutionsWhenNoFilterIsProvided() {
+    ProblemSolution publicSolution = solution(AUTHOR_ID, false);
+    when(problemSolutionRepository.findAll()).thenReturn(List.of(publicSolution));
+
+    var response = solutionDbService.getSolutions(OTHER_USER_ID, null, null);
+
+    assertThat(response.solutions())
+        .extracting(solution -> solution.solutionId())
+        .containsExactly(publicSolution.getId());
+    verify(problemSolutionRepository).findAll();
+  }
+
+  @Test
+  void getSolutionDetailReturnsPublicSolution() {
+    ProblemSolution solution = solution(AUTHOR_ID, false);
+    when(problemSolutionRepository.findById(solution.getId())).thenReturn(Optional.of(solution));
+
+    var response = solutionDbService.getSolutionDetail(OTHER_USER_ID, solution.getId());
+
+    assertThat(response.solutionId()).isEqualTo(solution.getId());
+    assertThat(response.code()).isEqualTo("class Main {}");
+  }
+
+  @Test
+  void getSolutionDetailAllowsAuthorToViewOwnDraft() {
+    ProblemSolution solution = solution(AUTHOR_ID, true);
+    when(problemSolutionRepository.findById(solution.getId())).thenReturn(Optional.of(solution));
+
+    var response = solutionDbService.getSolutionDetail(AUTHOR_ID, solution.getId());
+
+    assertThat(response.solutionId()).isEqualTo(solution.getId());
+    assertThat(response.isDraft()).isTrue();
+  }
+
+  @Test
+  void getSolutionDetailHidesDraftFromOtherUsers() {
+    ProblemSolution solution = solution(AUTHOR_ID, true);
+    when(problemSolutionRepository.findById(solution.getId())).thenReturn(Optional.of(solution));
+
+    assertThatThrownBy(() -> solutionDbService.getSolutionDetail(OTHER_USER_ID, solution.getId()))
         .isInstanceOf(SolutionNotFoundException.class);
   }
 
