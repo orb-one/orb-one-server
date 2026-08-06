@@ -1,5 +1,6 @@
 package com.orbone.server.problem.service;
 
+import com.orbone.server.problem.dto.ProblemListResponse;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.entity.Problem;
@@ -7,11 +8,13 @@ import com.orbone.server.problem.repository.ProblemRepository;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
 @Profile("db")
-public class ProblemCatalogService {
+public class ProblemCatalogService implements ProblemQueryService {
 
   private final ProblemRepository problemRepository;
 
@@ -46,7 +49,27 @@ public class ProblemCatalogService {
         problem.getProvider(),
         problem.getExternalProblemId(),
         problem.getName(),
-        problem.getUrl());
+        problem.getUrl(),
+        problem.getDifficulty());
+  }
+
+  @Override
+  public ProblemListResponse getProblems(int page, int size) {
+    PageRequest pageRequest =
+        PageRequest.of(
+            page,
+            size,
+            Sort.by("externalProblemId").ascending().and(Sort.by("provider").ascending()));
+    return ProblemListResponse.from(
+        problemRepository.findAll(pageRequest).map(ProblemCatalogService::toResponse));
+  }
+
+  @Override
+  public ProblemResponse getProblem(UUID problemId) {
+    return problemRepository
+        .findById(problemId)
+        .map(ProblemCatalogService::toResponse)
+        .orElseThrow(() -> new ProblemNotFoundException("문제를 찾을 수 없습니다. problemId=" + problemId));
   }
 
   public List<ProblemResponse> findAll(List<UUID> ids) {

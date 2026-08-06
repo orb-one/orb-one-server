@@ -33,6 +33,9 @@ public class Problem {
   @Column(name = "url", length = 500)
   private String url;
 
+  @Column(name = "difficulty", length = 32)
+  private String difficulty;
+
   @CreationTimestamp
   @Column(name = "created_at", updatable = false)
   private LocalDateTime createdAt;
@@ -45,11 +48,22 @@ public class Problem {
 
   public Problem(
       UUID id, ProblemProvider provider, String externalProblemId, String name, String url) {
+    this(id, provider, externalProblemId, name, url, null);
+  }
+
+  public Problem(
+      UUID id,
+      ProblemProvider provider,
+      String externalProblemId,
+      String name,
+      String url,
+      String difficulty) {
     this.id = id;
     this.provider = provider;
     this.externalProblemId = externalProblemId;
     this.name = name;
     this.url = url;
+    this.difficulty = difficulty;
   }
 
   public void updateDetails(String name, String url) {
@@ -75,5 +89,9 @@ public class Problem {
 
   public String getUrl() {
     return url;
+  }
+
+  public String getDifficulty() {
+    return difficulty;
   }
 }
