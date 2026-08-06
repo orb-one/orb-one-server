@@ -225,6 +225,17 @@ http://localhost:8080/v3/api-docs
 그룹 API는 access token Cookie 인증과 DB profile에서 활성 사용자 검증을 요구합니다.
 그룹 생성·가입·탈퇴의 사용자 식별자는 요청 body/path가 아닌 인증 principal에서 가져옵니다.
 
+### Problem
+
+| Method | Path | Description | Authentication | Status |
+| --- | --- | --- | --- | --- |
+| GET | `/problems?page=&size=` | 문제 번호 오름차순의 페이지 단위 문제 목록 조회 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/problems/{problemId}` | 문제 제공자·문제 번호·난이도 등 상세 조회 | `access_token` Cookie | Mock / DB implemented |
+
+문제 목록은 `page`(0부터 시작, 기본값 0)와 `size`(기본값 20, 최대 100)를 query parameter로 받습니다.
+문제 번호는 `externalProblemId` 문자열 오름차순으로, 같은 번호는 `provider` 오름차순으로 정렬합니다.
+`difficulty`는 제공자별 원본 값이며, 아직 입력되지 않은 문제는 `null`입니다.
+
 ### Problem Set
 
 | Method | Path | Description | Authentication | Status |

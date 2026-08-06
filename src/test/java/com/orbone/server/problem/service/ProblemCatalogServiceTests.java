@@ -11,9 +11,14 @@ import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.entity.Problem;
 import com.orbone.server.problem.repository.ProblemRepository;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 class ProblemCatalogServiceTests {
 
@@ -57,5 +62,35 @@ class ProblemCatalogServiceTests {
                 problemId, ProblemProvider.BOJ, "1000", "A+B", "https://new.example.com"));
     verify(problemRepository).findByProviderAndExternalProblemId(ProblemProvider.BOJ, "1000");
     verifyNoMoreInteractions(problemRepository);
+  }
+
+  @Test
+  void getProblemsUsesExternalProblemIdThenProviderAscendingOrder() {
+    Problem problem =
+        new Problem(
+            UUID.randomUUID(), ProblemProvider.BOJ, "1000", "A+B", "https://example.com/1000");
+    when(problemRepository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class)))
+        .thenReturn(new PageImpl<>(List.of(problem), PageRequest.of(1, 10), 11));
+
+    var response = problemCatalogService.getProblems(1, 10);
+
+    ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+    verify(problemRepository).findAll(pageableCaptor.capture());
+    Pageable pageable = pageableCaptor.getValue();
+    assertThat(pageable.getPageNumber()).isEqualTo(1);
+    assertThat(pageable.getPageSize()).isEqualTo(10);
+    assertThat(pageable.getSort().toString()).isEqualTo("externalProblemId: ASC,provider: ASC");
+    assertThat(response.problems()).hasSize(1);
+    assertThat(response.totalElements()).isEqualTo(11);
+  }
+
+  @Test
+  void getProblemThrowsWhenProblemDoesNotExist() {
+    UUID problemId = UUID.randomUUID();
+    when(problemRepository.findById(problemId)).thenReturn(Optional.empty());
+
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> problemCatalogService.getProblem(problemId))
+        .isInstanceOf(ProblemNotFoundException.class);
   }
 }

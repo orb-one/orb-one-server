@@ -20,6 +20,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @Order(Ordered.LOWEST_PRECEDENCE)
@@ -51,6 +52,11 @@ public class GlobalExceptionHandler {
                                 .getSimpleName())))
             .toList();
     return errorResponse(ErrorCode.INVALID_FIELD, fieldErrors);
+  }
+
+  @ExceptionHandler(HandlerMethodValidationException.class)
+  public ResponseEntity<ErrorResponse> handleHandlerMethodValidation() {
+    return errorResponse(ErrorCode.INVALID_FIELD);
   }
 
   @ExceptionHandler(MissingServletRequestParameterException.class)

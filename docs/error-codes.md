@@ -126,6 +126,16 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | --- | --- | --- | --- |
 | PROBLEM_NOT_FOUND | 404 | 문제를 찾을 수 없습니다. | 풀이 등록 시 요청한 전역 문제가 존재하지 않는 경우 |
 
+## Problem API Error Matrix
+
+| API | HTTP Status | Code |
+| --- | --- | --- |
+| GET /problems | 400 | INVALID_FIELD, INVALID_PATH_VARIABLE |
+| GET /problems | 401 | UNAUTHENTICATED |
+| GET /problems/{problemId} | 400 | INVALID_PATH_VARIABLE |
+| GET /problems/{problemId} | 401 | UNAUTHENTICATED |
+| GET /problems/{problemId} | 404 | PROBLEM_NOT_FOUND |
+
 ## Problem Set
 
 | Code | HTTP Status | Message | Description |
