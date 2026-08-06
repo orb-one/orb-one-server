@@ -120,6 +120,29 @@ class SolutionExistingApiIntegrationTests {
   }
 
   @Test
+  void getSolutionsFiltersByProblemIdWhenUserIdIsAbsent() throws Exception {
+    when(solutionService.getSolutions(AUTHOR_ID, null, PROBLEM_ID))
+        .thenReturn(
+            new SolutionListResponse(
+                List.of(
+                    new SolutionSummaryResponse(
+                        SOLUTION_ID,
+                        PROBLEM_ID,
+                        OTHER_USER_ID,
+                        "Java",
+                        true,
+                        false,
+                        LocalDateTime.of(2026, 8, 6, 0, 0)))));
+
+    mockMvc
+        .perform(getRequest("/solutions").param("problemId", PROBLEM_ID.toString()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.solutions[0].problemId").value(PROBLEM_ID.toString()));
+
+    verify(solutionService).getSolutions(AUTHOR_ID, null, PROBLEM_ID);
+  }
+
+  @Test
   void getSolutionsRejectsMalformedProblemId() throws Exception {
     mockMvc
         .perform(getRequest("/solutions").param("problemId", "not-a-uuid"))
