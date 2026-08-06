@@ -132,6 +132,23 @@ public class ProblemSolution {
     return solution;
   }
 
+  public void updateDetails(
+      String language,
+      String code,
+      Boolean isSolved,
+      Boolean isDraft,
+      Integer memoryUsage,
+      Integer timeElapsed,
+      String solution) {
+    this.language = language;
+    this.code = code;
+    this.isSolved = isSolved;
+    this.isDraft = isDraft;
+    this.memoryUsage = memoryUsage;
+    this.timeElapsed = timeElapsed;
+    this.solution = solution;
+  }
+
   public LocalDateTime getCreatedAt() {
     return createdAt;
   }

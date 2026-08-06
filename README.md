@@ -269,6 +269,7 @@ DB profile의 서버는 UUID `problemId`를 생성하고, 동일한 `provider`�
 | Method | Path | Description | Authentication | Status |
 | --- | --- | --- | --- | --- |
 | POST | `/solutions` | 인증된 사용자의 풀이 등록 | `access_token` Cookie | Mock / DB implemented |
+| PUT | `/solutions/{solutionId}` | 작성자 본인이 풀이 수정 | `access_token` Cookie | Mock / DB implemented |
 | GET | `/solutions` | 풀이 목록 조회 | `access_token` Cookie | Mock / DB implemented |
 | GET | `/solutions/{solutionId}` | 풀이 상세 조회 | `access_token` Cookie | Mock / DB implemented |
 

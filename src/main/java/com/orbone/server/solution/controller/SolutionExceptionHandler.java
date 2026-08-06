@@ -2,6 +2,7 @@ package com.orbone.server.solution.controller;
 
 import com.orbone.server.common.error.ErrorCode;
 import com.orbone.server.common.error.ErrorResponse;
+import com.orbone.server.solution.service.SolutionForbiddenException;
 import com.orbone.server.solution.service.SolutionNotFoundException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -20,6 +21,11 @@ public class SolutionExceptionHandler {
   @ExceptionHandler(SolutionNotFoundException.class)
   public ResponseEntity<ErrorResponse> handleSolutionNotFound() {
     return errorResponse(ErrorCode.SOLUTION_NOT_FOUND);
+  }
+
+  @ExceptionHandler(SolutionForbiddenException.class)
+  public ResponseEntity<ErrorResponse> handleSolutionForbidden() {
+    return errorResponse(ErrorCode.FORBIDDEN);
   }
 
   private ResponseEntity<ErrorResponse> errorResponse(ErrorCode errorCode) {

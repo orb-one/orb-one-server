@@ -209,6 +209,10 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | POST /solutions | 400 | INVALID_FIELD, MALFORMED_REQUEST |
 | POST /solutions | 401 | UNAUTHENTICATED |
 | POST /solutions | 404 | PROBLEM_NOT_FOUND |
+| PUT /solutions/{solutionId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| PUT /solutions/{solutionId} | 401 | UNAUTHENTICATED |
+| PUT /solutions/{solutionId} | 403 | FORBIDDEN |
+| PUT /solutions/{solutionId} | 404 | SOLUTION_NOT_FOUND |
 | GET /solutions | 400 | INVALID_PATH_VARIABLE |
 | GET /solutions | 401 | UNAUTHENTICATED |
 | GET /solutions/{solutionId} | 400 | INVALID_PATH_VARIABLE |

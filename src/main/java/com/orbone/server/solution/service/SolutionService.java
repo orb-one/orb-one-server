@@ -4,6 +4,7 @@ import com.orbone.server.solution.dto.SolutionCreateRequest;
 import com.orbone.server.solution.dto.SolutionCreateResponse;
 import com.orbone.server.solution.dto.SolutionDetailResponse;
 import com.orbone.server.solution.dto.SolutionListResponse;
+import com.orbone.server.solution.dto.SolutionUpdateRequest;
 import java.util.UUID;
 
 /**
@@ -20,6 +21,10 @@ public interface SolutionService {
    * @return 생성된 풀이 ID
    */
   SolutionCreateResponse createSolution(String authorId, SolutionCreateRequest request);
+
+  /** 작성자 본인이 풀이의 수정 가능 필드를 전체 교체한다. */
+  SolutionDetailResponse updateSolution(
+      String editorId, UUID solutionId, SolutionUpdateRequest request);
 
   /**
    * 풀이 목록을 조회한다. userId가 있으면 그 계정의 풀이를, 없고 problemId만 있으면 그 문제의

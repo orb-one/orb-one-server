@@ -6,6 +6,7 @@ import com.orbone.server.solution.dto.SolutionCreateRequest;
 import com.orbone.server.solution.dto.SolutionCreateResponse;
 import com.orbone.server.solution.dto.SolutionDetailResponse;
 import com.orbone.server.solution.dto.SolutionListResponse;
+import com.orbone.server.solution.dto.SolutionUpdateRequest;
 import com.orbone.server.solution.service.SolutionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -23,6 +24,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <ul>
  *   <li>POST /solutions: 풀이 등록
+ *   <li>PUT /solutions/{solutionId}: 작성자 본인의 풀이 수정
  *   <li>GET /solutions?userId=&amp;problemId=: 풀이 목록 조회
  *       (userId 우선 &gt; problemId &gt; 전체)
  *   <li>GET /solutions/{solutionId}: 풀이 상세 조회
@@ -85,6 +88,38 @@ public class SolutionController {
       @AuthenticationPrincipal String authorId, @Valid @RequestBody SolutionCreateRequest request) {
     SolutionCreateResponse response = solutionService.createSolution(authorId, request);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
+
+  @Operation(summary = "풀이 수정", description = "작성자 본인이 수정 가능 필드를 전체 교체한다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "풀이 수정 성공",
+        content = @Content(schema = @Schema(implementation = SolutionDetailResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 또는 풀이 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "다른 사용자의 공개 풀이 수정 시도",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "풀이를 찾을 수 없음 또는 다른 사용자의 임시 저장 풀이",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @PutMapping("/{solutionId}")
+  public ResponseEntity<SolutionDetailResponse> updateSolution(
+      @AuthenticationPrincipal String editorId,
+      @PathVariable UUID solutionId,
+      @Valid @RequestBody SolutionUpdateRequest request) {
+    SolutionDetailResponse response = solutionService.updateSolution(editorId, solutionId, request);
+    return ResponseEntity.ok(response);
   }
 
   /**
