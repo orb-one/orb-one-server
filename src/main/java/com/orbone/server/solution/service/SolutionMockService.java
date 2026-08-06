@@ -5,6 +5,7 @@ import com.orbone.server.solution.dto.SolutionCreateResponse;
 import com.orbone.server.solution.dto.SolutionDetailResponse;
 import com.orbone.server.solution.dto.SolutionListResponse;
 import com.orbone.server.solution.dto.SolutionSummaryResponse;
+import com.orbone.server.solution.dto.SolutionUpdateRequest;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -26,6 +27,25 @@ public class SolutionMockService implements SolutionService {
     //   2. ProblemSolution 엔티티를 생성해서 저장.
     // mock 단계에서는 이 과정 없이 새 UUID만 발급해서 응답한다.
     return new SolutionCreateResponse(UUID.randomUUID());
+  }
+
+  @Override
+  public SolutionDetailResponse updateSolution(
+      String editorId, UUID solutionId, SolutionUpdateRequest request) {
+    LocalDateTime now = LocalDateTime.now();
+    return new SolutionDetailResponse(
+        solutionId,
+        UUID.randomUUID(),
+        editorId,
+        request.language(),
+        request.code(),
+        request.description(),
+        request.isSolved(),
+        request.isDraft(),
+        request.memoryUsage(),
+        request.timeElapsed(),
+        now.minusHours(2),
+        now);
   }
 
   @Override

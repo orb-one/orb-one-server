@@ -7,6 +7,7 @@ import com.orbone.server.solution.dto.SolutionCreateResponse;
 import com.orbone.server.solution.dto.SolutionDetailResponse;
 import com.orbone.server.solution.dto.SolutionListResponse;
 import com.orbone.server.solution.dto.SolutionSummaryResponse;
+import com.orbone.server.solution.dto.SolutionUpdateRequest;
 import com.orbone.server.solution.entity.ProblemSolution;
 import com.orbone.server.solution.repository.ProblemSolutionRepository;
 import java.util.List;
@@ -58,6 +59,30 @@ public class SolutionDbService implements SolutionService {
   }
 
   @Override
+  @Transactional
+  public SolutionDetailResponse updateSolution(
+      String editorId, UUID solutionId, SolutionUpdateRequest request) {
+    ProblemSolution solution = findSolution(solutionId);
+
+    if (!solution.getUserId().equals(editorId)) {
+      if (Boolean.TRUE.equals(solution.getIsDraft())) {
+        throw new SolutionNotFoundException("풀이를 찾을 수 없습니다. solutionId=" + solutionId);
+      }
+      throw new SolutionForbiddenException("작성자만 풀이를 수정할 수 있습니다. solutionId=" + solutionId);
+    }
+
+    solution.updateDetails(
+        request.language(),
+        request.code(),
+        request.isSolved(),
+        request.isDraft(),
+        request.memoryUsage(),
+        request.timeElapsed(),
+        request.description());
+    return toDetail(solution);
+  }
+
+  @Override
   public SolutionListResponse getSolutions(String viewerId, String userId, UUID problemId) {
     List<ProblemSolution> solutions;
     if (userId != null) {
@@ -82,17 +107,24 @@ public class SolutionDbService implements SolutionService {
 
   @Override
   public SolutionDetailResponse getSolutionDetail(String viewerId, UUID solutionId) {
-    ProblemSolution solution =
-        problemSolutionRepository
-            .findById(solutionId)
-            .orElseThrow(
-                () -> new SolutionNotFoundException("풀이를 찾을 수 없습니다. solutionId=" + solutionId));
+    ProblemSolution solution = findSolution(solutionId);
 
     // 다른 사람의 임시 저장 풀이는 "존재하지 않는 것처럼" 처리한다 (존재 노출 방지).
     if (!isVisibleTo(solution, viewerId)) {
       throw new SolutionNotFoundException("풀이를 찾을 수 없습니다. solutionId=" + solutionId);
     }
 
+    return toDetail(solution);
+  }
+
+  private ProblemSolution findSolution(UUID solutionId) {
+    return problemSolutionRepository
+        .findById(solutionId)
+        .orElseThrow(
+            () -> new SolutionNotFoundException("풀이를 찾을 수 없습니다. solutionId=" + solutionId));
+  }
+
+  private SolutionDetailResponse toDetail(ProblemSolution solution) {
     return new SolutionDetailResponse(
         solution.getId(),
         solution.getProblemId(),
