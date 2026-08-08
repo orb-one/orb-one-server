@@ -49,7 +49,8 @@ public class SolutionMockService implements SolutionService {
   }
 
   @Override
-  public SolutionListResponse getSolutions(String viewerId, String userId, UUID problemId) {
+  public SolutionListResponse getSolutions(
+      String viewerId, String userId, UUID problemId, int page, int size) {
     // 실제 DB 버전에서는 userId > problemId > 전체 순으로 조회하고, 다른 사람의 임시 저장
     // 풀이는 제외한다. mock 단계에서는 고정된 더미 목록 1개를 반환한다.
     SolutionSummaryResponse dummy =
@@ -61,7 +62,7 @@ public class SolutionMockService implements SolutionService {
             true,
             false,
             LocalDateTime.now().minusHours(2));
-    return new SolutionListResponse(List.of(dummy));
+    return new SolutionListResponse(List.of(dummy), page, size, 1, 1);
   }
 
   @Override

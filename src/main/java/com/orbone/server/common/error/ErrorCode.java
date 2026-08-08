@@ -15,6 +15,7 @@ public enum ErrorCode {
   INVALID_FIELD(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다."),
   MALFORMED_REQUEST(HttpStatus.BAD_REQUEST, "요청 본문 형식이 올바르지 않습니다."),
   INVALID_PATH_VARIABLE(HttpStatus.BAD_REQUEST, "요청 경로 값이 올바르지 않습니다."),
+  RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "요청 횟수 제한을 초과했습니다."),
   METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 HTTP 메서드입니다."),
   UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 콘텐츠 형식입니다."),
   INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다."),

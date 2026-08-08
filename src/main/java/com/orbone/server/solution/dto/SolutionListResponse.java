@@ -19,4 +19,8 @@ import java.util.List;
  */
 @Schema(description = "풀이 목록 조회 응답")
 public record SolutionListResponse(
-    @Schema(description = "조회된 풀이 목록") List<SolutionSummaryResponse> solutions) {}
+    @Schema(description = "조회된 풀이 목록") List<SolutionSummaryResponse> solutions,
+    @Schema(description = "0부터 시작하는 현재 페이지") int page,
+    @Schema(description = "페이지 크기") int size,
+    @Schema(description = "전체 풀이 수") long totalElements,
+    @Schema(description = "전체 페이지 수") int totalPages) {}

@@ -36,7 +36,8 @@ public interface SolutionService {
    * @param problemId 조회할 문제 ID (선택, 없으면 null)
    * @return 조회된 풀이 목록
    */
-  SolutionListResponse getSolutions(String viewerId, String userId, UUID problemId);
+  SolutionListResponse getSolutions(
+      String viewerId, String userId, UUID problemId, int page, int size);
 
   /**
    * 풀이 상세 정보를 조회한다. 다른 사람의 임시 저장 풀이는 조회할 수 없다 (404).

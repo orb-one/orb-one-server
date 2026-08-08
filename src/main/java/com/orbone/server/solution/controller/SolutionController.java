@@ -17,6 +17,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -90,7 +92,9 @@ public class SolutionController {
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
-  @Operation(summary = "풀이 수정", description = "작성자 본인이 수정 가능 필드를 전체 교체한다.")
+  @Operation(
+      summary = "풀이 수정",
+      description = "작성자 본인이 수정 가능 필드를 전체 교체한다. 공개된 풀이는 임시 저장으로 되돌릴 수 없다.")
   @ApiResponses({
     @ApiResponse(
         responseCode = "200",
@@ -155,8 +159,16 @@ public class SolutionController {
   public ResponseEntity<SolutionListResponse> getSolutions(
       @AuthenticationPrincipal String viewerId,
       @Parameter(description = "조회할 대상 계정 ID (선택)") @RequestParam(required = false) String userId,
-      @Parameter(description = "조회할 문제 ID (선택)") @RequestParam(required = false) UUID problemId) {
-    SolutionListResponse response = solutionService.getSolutions(viewerId, userId, problemId);
+      @Parameter(description = "조회할 문제 ID (선택)") @RequestParam(required = false) UUID problemId,
+      @Parameter(description = "0부터 시작하는 페이지 번호") @RequestParam(defaultValue = "0") @Min(0)
+          int page,
+      @Parameter(description = "페이지 크기 (1~100)")
+          @RequestParam(defaultValue = "20")
+          @Min(1)
+          @Max(100)
+          int size) {
+    SolutionListResponse response =
+        solutionService.getSolutions(viewerId, userId, problemId, page, size);
     return ResponseEntity.ok(response);
   }
 

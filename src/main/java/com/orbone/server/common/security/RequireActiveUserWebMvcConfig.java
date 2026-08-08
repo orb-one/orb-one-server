@@ -8,13 +8,21 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class RequireActiveUserWebMvcConfig implements WebMvcConfigurer {
 
   private final RequireActiveUserInterceptor requireActiveUserInterceptor;
+  private final SolutionRateLimitInterceptor solutionRateLimitInterceptor;
 
-  public RequireActiveUserWebMvcConfig(RequireActiveUserInterceptor requireActiveUserInterceptor) {
+  public RequireActiveUserWebMvcConfig(
+      RequireActiveUserInterceptor requireActiveUserInterceptor,
+      SolutionRateLimitInterceptor solutionRateLimitInterceptor) {
     this.requireActiveUserInterceptor = requireActiveUserInterceptor;
+    this.solutionRateLimitInterceptor = solutionRateLimitInterceptor;
   }
 
   @Override
   public void addInterceptors(InterceptorRegistry registry) {
-    registry.addInterceptor(requireActiveUserInterceptor);
+    registry.addInterceptor(requireActiveUserInterceptor).order(0);
+    registry
+        .addInterceptor(solutionRateLimitInterceptor)
+        .addPathPatterns("/solutions", "/solutions/**")
+        .order(1);
   }
 }

@@ -19,6 +19,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 class SolutionDbServiceTests {
 
@@ -76,13 +78,13 @@ class SolutionDbServiceTests {
         solutionDbService.updateSolution(
             AUTHOR_ID,
             solutionId,
-            new SolutionUpdateRequest("Kotlin", "fun main() {}", true, true, 512, 10, "수정된 풀이"));
+            new SolutionUpdateRequest("Kotlin", "fun main() {}", true, false, 512, 10, "수정된 풀이"));
 
     assertThat(response.solutionId()).isEqualTo(solutionId);
     assertThat(response.language()).isEqualTo("Kotlin");
     assertThat(response.code()).isEqualTo("fun main() {}");
     assertThat(response.isSolved()).isTrue();
-    assertThat(response.isDraft()).isTrue();
+    assertThat(response.isDraft()).isFalse();
     assertThat(response.memoryUsage()).isEqualTo(512);
     assertThat(response.timeElapsed()).isEqualTo(10);
     assertThat(response.description()).isEqualTo("수정된 풀이");
@@ -98,6 +100,22 @@ class SolutionDbServiceTests {
     assertThatThrownBy(
             () -> solutionDbService.updateSolution(OTHER_USER_ID, solutionId, updateRequest()))
         .isInstanceOf(SolutionForbiddenException.class);
+  }
+
+  @Test
+  void updateSolutionDoesNotAllowPublicSolutionToBecomeDraftAgain() {
+    ProblemSolution solution = solution(AUTHOR_ID, false);
+    UUID solutionId = solution.getId();
+    when(problemSolutionRepository.findById(solutionId)).thenReturn(Optional.of(solution));
+
+    assertThatThrownBy(
+            () ->
+                solutionDbService.updateSolution(
+                    AUTHOR_ID,
+                    solutionId,
+                    new SolutionUpdateRequest(
+                        "Java", "class Main {}", true, true, null, null, null)))
+        .isInstanceOf(SolutionInvalidDraftTransitionException.class);
   }
 
   @Test
@@ -122,49 +140,80 @@ class SolutionDbServiceTests {
   }
 
   @Test
-  void getSolutionsPrioritizesUserIdAndHidesOtherUsersDrafts() {
+  void getSolutionsPrioritizesUserIdAndDelegatesDraftVisibilityToQuery() {
     UUID problemId = UUID.randomUUID();
     ProblemSolution publicSolution = solution(AUTHOR_ID, false);
-    ProblemSolution draftSolution = solution(AUTHOR_ID, true);
-    when(problemSolutionRepository.findAllByUserId(AUTHOR_ID))
-        .thenReturn(List.of(publicSolution, draftSolution));
+    when(problemSolutionRepository.findVisibleByUserId(
+            org.mockito.ArgumentMatchers.eq(AUTHOR_ID),
+            org.mockito.ArgumentMatchers.eq(OTHER_USER_ID),
+            org.mockito.ArgumentMatchers.any(Pageable.class)))
+        .thenReturn(new PageImpl<>(List.of(publicSolution)));
 
-    var response = solutionDbService.getSolutions(OTHER_USER_ID, AUTHOR_ID, problemId);
+    var response = solutionDbService.getSolutions(OTHER_USER_ID, AUTHOR_ID, problemId, 2, 10);
 
     assertThat(response.solutions())
         .extracting(solution -> solution.solutionId())
         .containsExactly(publicSolution.getId());
-    verify(problemSolutionRepository).findAllByUserId(AUTHOR_ID);
-    verify(problemSolutionRepository, never()).findAllByProblemId(problemId);
-    verify(problemSolutionRepository, never()).findAll();
+    assertThat(response.page()).isEqualTo(0);
+    ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+    verify(problemSolutionRepository)
+        .findVisibleByUserId(
+            org.mockito.ArgumentMatchers.eq(AUTHOR_ID),
+            org.mockito.ArgumentMatchers.eq(OTHER_USER_ID),
+            pageableCaptor.capture());
+    assertThat(pageableCaptor.getValue().getPageNumber()).isEqualTo(2);
+    assertThat(pageableCaptor.getValue().getPageSize()).isEqualTo(10);
+    assertThat(pageableCaptor.getValue().getSort().toString())
+        .isEqualTo("updatedAt: DESC,id: DESC");
+    verify(problemSolutionRepository, never())
+        .findVisibleByProblemId(
+            org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.any());
+    verify(problemSolutionRepository, never())
+        .findAllVisibleByViewerId(
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
   }
 
   @Test
   void getSolutionsShowsViewersOwnDraftAndUsesProblemFilterWhenUserIsAbsent() {
     UUID problemId = UUID.randomUUID();
     ProblemSolution draftSolution = solution(AUTHOR_ID, true);
-    when(problemSolutionRepository.findAllByProblemId(problemId))
-        .thenReturn(List.of(draftSolution));
+    when(problemSolutionRepository.findVisibleByProblemId(
+            org.mockito.ArgumentMatchers.eq(problemId),
+            org.mockito.ArgumentMatchers.eq(AUTHOR_ID),
+            org.mockito.ArgumentMatchers.any(Pageable.class)))
+        .thenReturn(new PageImpl<>(List.of(draftSolution)));
 
-    var response = solutionDbService.getSolutions(AUTHOR_ID, null, problemId);
+    var response = solutionDbService.getSolutions(AUTHOR_ID, null, problemId, 0, 20);
 
     assertThat(response.solutions())
         .extracting(solution -> solution.solutionId())
         .containsExactly(draftSolution.getId());
-    verify(problemSolutionRepository).findAllByProblemId(problemId);
+    verify(problemSolutionRepository)
+        .findVisibleByProblemId(
+            org.mockito.ArgumentMatchers.eq(problemId),
+            org.mockito.ArgumentMatchers.eq(AUTHOR_ID),
+            org.mockito.ArgumentMatchers.any(Pageable.class));
   }
 
   @Test
   void getSolutionsUsesAllSolutionsWhenNoFilterIsProvided() {
     ProblemSolution publicSolution = solution(AUTHOR_ID, false);
-    when(problemSolutionRepository.findAll()).thenReturn(List.of(publicSolution));
+    when(problemSolutionRepository.findAllVisibleByViewerId(
+            org.mockito.ArgumentMatchers.eq(OTHER_USER_ID),
+            org.mockito.ArgumentMatchers.any(Pageable.class)))
+        .thenReturn(new PageImpl<>(List.of(publicSolution)));
 
-    var response = solutionDbService.getSolutions(OTHER_USER_ID, null, null);
+    var response = solutionDbService.getSolutions(OTHER_USER_ID, null, null, 0, 20);
 
     assertThat(response.solutions())
         .extracting(solution -> solution.solutionId())
         .containsExactly(publicSolution.getId());
-    verify(problemSolutionRepository).findAll();
+    verify(problemSolutionRepository)
+        .findAllVisibleByViewerId(
+            org.mockito.ArgumentMatchers.eq(OTHER_USER_ID),
+            org.mockito.ArgumentMatchers.any(Pageable.class));
   }
 
   @Test

@@ -270,7 +270,7 @@ DB profile의 서버는 UUID `problemId`를 생성하고, 동일한 `provider`�
 | --- | --- | --- | --- | --- |
 | POST | `/solutions` | 인증된 사용자의 풀이 등록 | `access_token` Cookie | Mock / DB implemented |
 | PUT | `/solutions/{solutionId}` | 작성자 본인이 풀이 수정 | `access_token` Cookie | Mock / DB implemented |
-| GET | `/solutions` | 풀이 목록 조회 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/solutions?page=&size=` | 풀이 목록 조회 (최신 수정순) | `access_token` Cookie | Mock / DB implemented |
 | GET | `/solutions/{solutionId}` | 풀이 상세 조회 | `access_token` Cookie | Mock / DB implemented |
 
 풀이 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다. 작성자·조회자의 식별자는 인증 principal에서 가져옵니다.
