@@ -14,6 +14,7 @@ import com.orbone.server.solution.dto.SolutionCreateRequest;
 import com.orbone.server.solution.dto.SolutionUpdateRequest;
 import com.orbone.server.solution.entity.ProblemSolution;
 import com.orbone.server.solution.repository.ProblemSolutionRepository;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -140,6 +141,61 @@ class SolutionDbServiceTests {
   }
 
   @Test
+  void deleteSolutionSchedulesAuthorsSolutionForDeletion() {
+    ProblemSolution solution = solution(AUTHOR_ID, false);
+    UUID solutionId = solution.getId();
+    when(problemSolutionRepository.findById(solutionId)).thenReturn(Optional.of(solution));
+
+    solutionDbService.deleteSolution(AUTHOR_ID, solutionId);
+
+    assertThat(solution.isDeleted()).isTrue();
+    assertThat(solution.getDeleteScheduledAt()).isNotNull();
+  }
+
+  @Test
+  void deleteSolutionRejectsOtherUsersPublicSolution() {
+    ProblemSolution solution = solution(AUTHOR_ID, false);
+    UUID solutionId = solution.getId();
+    when(problemSolutionRepository.findById(solutionId)).thenReturn(Optional.of(solution));
+
+    assertThatThrownBy(() -> solutionDbService.deleteSolution(OTHER_USER_ID, solutionId))
+        .isInstanceOf(SolutionForbiddenException.class);
+  }
+
+  @Test
+  void deleteSolutionHidesOtherUsersDraftSolution() {
+    ProblemSolution solution = solution(AUTHOR_ID, true);
+    UUID solutionId = solution.getId();
+    when(problemSolutionRepository.findById(solutionId)).thenReturn(Optional.of(solution));
+
+    assertThatThrownBy(() -> solutionDbService.deleteSolution(OTHER_USER_ID, solutionId))
+        .isInstanceOf(SolutionNotFoundException.class);
+  }
+
+  @Test
+  void restoreSolutionRestoresAuthorsDeletionWithinGracePeriod() {
+    ProblemSolution solution = solution(AUTHOR_ID, false);
+    solution.scheduleDeletion(LocalDateTime.now().minusMinutes(4));
+    UUID solutionId = solution.getId();
+    when(problemSolutionRepository.findById(solutionId)).thenReturn(Optional.of(solution));
+
+    solutionDbService.restoreSolution(AUTHOR_ID, solutionId);
+
+    assertThat(solution.isDeleted()).isFalse();
+  }
+
+  @Test
+  void restoreSolutionHidesExpiredDeletion() {
+    ProblemSolution solution = solution(AUTHOR_ID, false);
+    solution.scheduleDeletion(LocalDateTime.now().minusMinutes(5));
+    UUID solutionId = solution.getId();
+    when(problemSolutionRepository.findById(solutionId)).thenReturn(Optional.of(solution));
+
+    assertThatThrownBy(() -> solutionDbService.restoreSolution(AUTHOR_ID, solutionId))
+        .isInstanceOf(SolutionNotFoundException.class);
+  }
+
+  @Test
   void getSolutionsPrioritizesUserIdAndDelegatesDraftVisibilityToQuery() {
     UUID problemId = UUID.randomUUID();
     ProblemSolution publicSolution = solution(AUTHOR_ID, false);
@@ -244,6 +300,16 @@ class SolutionDbServiceTests {
     when(problemSolutionRepository.findById(solution.getId())).thenReturn(Optional.of(solution));
 
     assertThatThrownBy(() -> solutionDbService.getSolutionDetail(OTHER_USER_ID, solution.getId()))
+        .isInstanceOf(SolutionNotFoundException.class);
+  }
+
+  @Test
+  void getSolutionDetailHidesDeletionScheduledSolutionFromAuthor() {
+    ProblemSolution solution = solution(AUTHOR_ID, false);
+    solution.scheduleDeletion(LocalDateTime.now());
+    when(problemSolutionRepository.findById(solution.getId())).thenReturn(Optional.of(solution));
+
+    assertThatThrownBy(() -> solutionDbService.getSolutionDetail(AUTHOR_ID, solution.getId()))
         .isInstanceOf(SolutionNotFoundException.class);
   }
 

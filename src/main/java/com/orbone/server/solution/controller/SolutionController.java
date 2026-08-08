@@ -23,6 +23,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -124,6 +125,33 @@ public class SolutionController {
       @Valid @RequestBody SolutionUpdateRequest request) {
     SolutionDetailResponse response = solutionService.updateSolution(editorId, solutionId, request);
     return ResponseEntity.ok(response);
+  }
+
+  @Operation(summary = "풀이 삭제", description = "작성자 본인의 풀이를 즉시 숨기고 5분 뒤 물리 삭제한다.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "풀이 삭제 예약 성공"),
+    @ApiResponse(responseCode = "401", description = "인증 실패"),
+    @ApiResponse(responseCode = "403", description = "다른 사용자의 공개 풀이 삭제 시도"),
+    @ApiResponse(responseCode = "404", description = "풀이를 찾을 수 없음 또는 다른 사용자의 임시 저장 풀이")
+  })
+  @DeleteMapping("/{solutionId}")
+  public ResponseEntity<Void> deleteSolution(
+      @AuthenticationPrincipal String deleterId, @PathVariable UUID solutionId) {
+    solutionService.deleteSolution(deleterId, solutionId);
+    return ResponseEntity.noContent().build();
+  }
+
+  @Operation(summary = "풀이 복구", description = "삭제 예약 후 5분 이내에 작성자 본인의 풀이를 복구한다.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "풀이 복구 성공"),
+    @ApiResponse(responseCode = "401", description = "인증 실패"),
+    @ApiResponse(responseCode = "404", description = "풀이를 찾을 수 없거나 복구 가능 시간이 지남")
+  })
+  @PostMapping("/{solutionId}/restore")
+  public ResponseEntity<Void> restoreSolution(
+      @AuthenticationPrincipal String restorerId, @PathVariable UUID solutionId) {
+    solutionService.restoreSolution(restorerId, solutionId);
+    return ResponseEntity.noContent().build();
   }
 
   /**

@@ -49,6 +49,16 @@ public class SolutionMockService implements SolutionService {
   }
 
   @Override
+  public void deleteSolution(String deleterId, UUID solutionId) {
+    // mock 단계에서는 삭제 상태를 유지하지 않는다.
+  }
+
+  @Override
+  public void restoreSolution(String restorerId, UUID solutionId) {
+    // mock 단계에서는 삭제 상태를 유지하지 않는다.
+  }
+
+  @Override
   public SolutionListResponse getSolutions(
       String viewerId, String userId, UUID problemId, int page, int size) {
     // 실제 DB 버전에서는 userId > problemId > 전체 순으로 조회하고, 다른 사람의 임시 저장

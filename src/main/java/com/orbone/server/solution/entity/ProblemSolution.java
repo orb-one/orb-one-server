@@ -66,6 +66,9 @@ public class ProblemSolution {
   @Column(name = "updated_at", nullable = false)
   private LocalDateTime updatedAt;
 
+  @Column(name = "delete_scheduled_at")
+  private LocalDateTime deleteScheduledAt;
+
   protected ProblemSolution() {
     // JPA 기본 생성자
   }
@@ -147,6 +150,27 @@ public class ProblemSolution {
     this.memoryUsage = memoryUsage;
     this.timeElapsed = timeElapsed;
     this.solution = solution;
+  }
+
+  /** 삭제 요청 시각을 기록해 5분 동안 복구할 수 있도록 한다. */
+  public void scheduleDeletion(LocalDateTime deletedAt) {
+    this.deleteScheduledAt = deletedAt;
+  }
+
+  public void restore() {
+    this.deleteScheduledAt = null;
+  }
+
+  public boolean isDeleted() {
+    return deleteScheduledAt != null;
+  }
+
+  public boolean isDeletionExpired(LocalDateTime now) {
+    return deleteScheduledAt != null && !now.isBefore(deleteScheduledAt.plusMinutes(5));
+  }
+
+  public LocalDateTime getDeleteScheduledAt() {
+    return deleteScheduledAt;
   }
 
   public LocalDateTime getCreatedAt() {

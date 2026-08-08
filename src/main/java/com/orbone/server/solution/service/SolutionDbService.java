@@ -10,6 +10,7 @@ import com.orbone.server.solution.dto.SolutionSummaryResponse;
 import com.orbone.server.solution.dto.SolutionUpdateRequest;
 import com.orbone.server.solution.entity.ProblemSolution;
 import com.orbone.server.solution.repository.ProblemSolutionRepository;
+import java.time.LocalDateTime;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
@@ -65,13 +66,7 @@ public class SolutionDbService implements SolutionService {
   public SolutionDetailResponse updateSolution(
       String editorId, UUID solutionId, SolutionUpdateRequest request) {
     ProblemSolution solution = findSolution(solutionId);
-
-    if (!solution.getUserId().equals(editorId)) {
-      if (Boolean.TRUE.equals(solution.getIsDraft())) {
-        throw new SolutionNotFoundException("풀이를 찾을 수 없습니다. solutionId=" + solutionId);
-      }
-      throw new SolutionForbiddenException("작성자만 풀이를 수정할 수 있습니다. solutionId=" + solutionId);
-    }
+    assertEditableBy(solution, editorId, solutionId);
     if (!Boolean.TRUE.equals(solution.getIsDraft()) && Boolean.TRUE.equals(request.isDraft())) {
       throw new SolutionInvalidDraftTransitionException(
           "공개된 풀이는 임시 저장으로 되돌릴 수 없습니다. solutionId=" + solutionId);
@@ -86,6 +81,27 @@ public class SolutionDbService implements SolutionService {
         request.timeElapsed(),
         request.description());
     return toDetail(solution);
+  }
+
+  @Override
+  @Transactional
+  public void deleteSolution(String deleterId, UUID solutionId) {
+    ProblemSolution solution = findSolution(solutionId);
+    assertEditableBy(solution, deleterId, solutionId);
+    solution.scheduleDeletion(LocalDateTime.now());
+  }
+
+  @Override
+  @Transactional
+  public void restoreSolution(String restorerId, UUID solutionId) {
+    ProblemSolution solution = findSolution(solutionId);
+    if (!solution.isDeleted() || solution.isDeletionExpired(LocalDateTime.now())) {
+      throw new SolutionNotFoundException("풀이를 찾을 수 없습니다. solutionId=" + solutionId);
+    }
+    if (!solution.getUserId().equals(restorerId)) {
+      throw new SolutionNotFoundException("풀이를 찾을 수 없습니다. solutionId=" + solutionId);
+    }
+    solution.restore();
   }
 
   @Override
@@ -151,8 +167,21 @@ public class SolutionDbService implements SolutionService {
 
   /** 임시 저장(is_draft=true) 풀이는 작성자 본인에게만 보인다. 그 외에는 전부 공개. */
   private boolean isVisibleTo(ProblemSolution solution, String viewerId) {
+    if (solution.isDeleted()) {
+      return false;
+    }
     boolean isDraft = Boolean.TRUE.equals(solution.getIsDraft());
     return !isDraft || solution.getUserId().equals(viewerId);
+  }
+
+  private void assertEditableBy(ProblemSolution solution, String editorId, UUID solutionId) {
+    if (solution.isDeleted()
+        || Boolean.TRUE.equals(solution.getIsDraft()) && !solution.getUserId().equals(editorId)) {
+      throw new SolutionNotFoundException("풀이를 찾을 수 없습니다. solutionId=" + solutionId);
+    }
+    if (!solution.getUserId().equals(editorId)) {
+      throw new SolutionForbiddenException("작성자만 풀이를 수정할 수 있습니다. solutionId=" + solutionId);
+    }
   }
 
   private SolutionSummaryResponse toSummary(ProblemSolution solution) {

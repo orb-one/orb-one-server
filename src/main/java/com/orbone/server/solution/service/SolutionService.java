@@ -26,6 +26,12 @@ public interface SolutionService {
   SolutionDetailResponse updateSolution(
       String editorId, UUID solutionId, SolutionUpdateRequest request);
 
+  /** 작성자 본인의 풀이를 즉시 숨기고 5분 뒤 물리 삭제 대상으로 예약한다. */
+  void deleteSolution(String deleterId, UUID solutionId);
+
+  /** 삭제 예약 후 5분 이내인 작성자 본인의 풀이를 복구한다. */
+  void restoreSolution(String restorerId, UUID solutionId);
+
   /**
    * 풀이 목록을 조회한다. userId가 있으면 그 계정의 풀이를, 없고 problemId만 있으면 그 문제의
    * 전체 풀이를, 둘 다 없으면 전체 풀이를 조회한다. 어떤 경우든 다른 사람의 임시 저장 풀이는
