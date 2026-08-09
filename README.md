@@ -236,6 +236,16 @@ http://localhost:8080/v3/api-docs
 문제 번호는 `externalProblemId` 문자열 오름차순으로, 같은 번호는 `provider` 오름차순으로 정렬합니다.
 `difficulty`는 제공자별 원본 값이며, 아직 입력되지 않은 문제는 `null`입니다.
 
+### Admin Problem
+
+| Method | Path | Description | Authentication | Status |
+| --- | --- | --- | --- | --- |
+| POST | `/admin/problems` | 전역 문제 카탈로그에 문제 등록 | `access_token` Cookie + global `ADMIN` | DB implemented |
+| PUT | `/admin/problems/{problemId}` | 전역 문제 카탈로그 정보 전체 수정 | `access_token` Cookie + global `ADMIN` | DB implemented |
+| DELETE | `/admin/problems/{problemId}` | 전역 문제 카탈로그에서 문제 삭제 | `access_token` Cookie + global `ADMIN` | DB implemented |
+
+전역 `ADMIN`은 문제 카탈로그 관리 권한이며, 그룹의 `OWNER` 권한과 분리됩니다.
+
 ### Problem Set
 
 | Method | Path | Description | Authentication | Status |
@@ -276,6 +286,8 @@ DB profile의 서버는 UUID `problemId`를 생성하고, 동일한 `provider`�
 | GET | `/solutions/{solutionId}` | 풀이 상세 조회 | `access_token` Cookie | Mock / DB implemented |
 
 풀이 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다. 작성자·조회자의 식별자는 인증 principal에서 가져옵니다.
+목록은 최신 수정 시각 순으로 정렬하며, `page`(0부터 시작)와 `size`(기본값 20, 최대 100)를 받습니다.
+등록·수정 요청의 `code`는 UTF-8 기준 최대 32KiB입니다. 등록은 사용자별 분당 3회·시간당 20회·일당 100회, 수정은 분당 10회·시간당 120회·일당 500회로 제한하며 초과 시 `429 RATE_LIMITED`와 `Retry-After` 헤더를 반환합니다.
 
 ## Mock API
 

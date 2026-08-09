@@ -25,6 +25,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | Code | HTTP Status | Message | Description |
 | --- | --- | --- | --- |
 | FORBIDDEN | 403 | 요청을 수행할 권한이 없습니다. | 인증은 됐지만 해당 작업 권한이 없는 경우 |
+| RATE_LIMITED | 429 | 요청 횟수 제한을 초과했습니다. | 풀이 등록 또는 수정 요청이 사용자별 제한을 초과한 경우. `Retry-After` 헤더를 함께 반환 |
 | INVALID_FIELD | 400 | 요청 값이 올바르지 않습니다. | Bean Validation 실패. `fieldErrors`에 필드와 원인이 포함됨 |
 | MALFORMED_REQUEST | 400 | 요청 본문 형식이 올바르지 않습니다. | JSON 문법, enum 등 요청 본문을 읽을 수 없는 경우 |
 | INVALID_PATH_VARIABLE | 400 | 요청 경로 값이 올바르지 않습니다. | UUID 등 경로 또는 조회 조건 값의 형식이 잘못된 경우 |
@@ -86,7 +87,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | GROUP_MEMBER_NOT_FOUND | 404 | 그룹 멤버를 찾을 수 없습니다. | 요청한 대상 사용자가 현재 그룹 멤버가 아닌 경우 |
 | GROUP_OWNERSHIP_TRANSFER_INVALID | 400 | 자기 자신에게는 소유권을 이전할 수 없습니다. | 그룹 OWNER가 자기 자신을 소유권 이전 대상으로 지정한 경우 |
 | GROUP_MEMBER_REMOVAL_INVALID | 400 | 그룹 OWNER 자신은 강퇴할 수 없습니다. | 그룹 OWNER가 자기 자신을 강퇴하려는 경우 |
-| GROUP_NOT_EMPTY | 409 | 그룹 OWNER 외 멤버가 남아 있어 그룹을 폐쇄할 수 없습니다. | MEMBER 또는 ADMIN이 한 명이라도 남은 그룹을 폐쇄하려는 경우 |
+| GROUP_NOT_EMPTY | 409 | 그룹 OWNER 외 멤버가 남아 있어 그룹을 폐쇄할 수 없습니다. | MEMBER가 한 명이라도 남은 그룹을 폐쇄하려는 경우 |
 
 ## Group API Error Matrix
 
@@ -124,7 +125,8 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 
 | Code | HTTP Status | Message | Description |
 | --- | --- | --- | --- |
-| PROBLEM_NOT_FOUND | 404 | 문제를 찾을 수 없습니다. | 풀이 등록 시 요청한 전역 문제가 존재하지 않는 경우 |
+| PROBLEM_NOT_FOUND | 404 | 문제를 찾을 수 없습니다. | 조회·풀이 등록·관리자 수정 또는 삭제 시 요청한 전역 문제가 존재하지 않는 경우 |
+| DUPLICATE_PROBLEM | 409 | 이미 등록된 문제입니다. | 관리자 등록 또는 수정 시 동일한 provider와 externalProblemId 조합이 이미 존재하는 경우 |
 
 ## Problem API Error Matrix
 
@@ -135,6 +137,19 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | GET /problems/{problemId} | 400 | INVALID_PATH_VARIABLE |
 | GET /problems/{problemId} | 401 | UNAUTHENTICATED |
 | GET /problems/{problemId} | 404 | PROBLEM_NOT_FOUND |
+| POST /admin/problems | 400 | INVALID_FIELD, MALFORMED_REQUEST |
+| POST /admin/problems | 401 | UNAUTHENTICATED |
+| POST /admin/problems | 403 | FORBIDDEN |
+| POST /admin/problems | 409 | DUPLICATE_PROBLEM |
+| PUT /admin/problems/{problemId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| PUT /admin/problems/{problemId} | 401 | UNAUTHENTICATED |
+| PUT /admin/problems/{problemId} | 403 | FORBIDDEN |
+| PUT /admin/problems/{problemId} | 404 | PROBLEM_NOT_FOUND |
+| PUT /admin/problems/{problemId} | 409 | DUPLICATE_PROBLEM |
+| DELETE /admin/problems/{problemId} | 400 | INVALID_PATH_VARIABLE |
+| DELETE /admin/problems/{problemId} | 401 | UNAUTHENTICATED |
+| DELETE /admin/problems/{problemId} | 403 | FORBIDDEN |
+| DELETE /admin/problems/{problemId} | 404 | PROBLEM_NOT_FOUND |
 
 ## Problem Set
 
