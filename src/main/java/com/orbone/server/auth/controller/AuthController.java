@@ -1,7 +1,6 @@
 package com.orbone.server.auth.controller;
 
 import com.orbone.server.auth.cookie.AuthCookieService;
-import com.orbone.server.auth.dto.CsrfTokenResponse;
 import com.orbone.server.auth.dto.LoginRequest;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.dto.RegisterRequest;
@@ -25,9 +24,7 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -62,12 +59,6 @@ public class AuthController {
     this.registerServiceProvider = registerServiceProvider;
     this.tokenRefreshServiceProvider = tokenRefreshServiceProvider;
     this.logoutServiceProvider = logoutServiceProvider;
-  }
-
-  @Operation(summary = "CSRF 토큰 발급", description = "변경 요청 전에 X-XSRF-TOKEN 헤더로 보낼 토큰을 발급합니다.")
-  @GetMapping("/csrf")
-  public CsrfTokenResponse csrf(CsrfToken csrfToken) {
-    return new CsrfTokenResponse(csrfToken.getToken(), csrfToken.getHeaderName());
   }
 
   @Operation(

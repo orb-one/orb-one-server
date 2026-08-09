@@ -3,7 +3,6 @@ package com.orbone.server.group.controller;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -103,7 +102,7 @@ class GroupMemberRemovalIntegrationTests {
   @Test
   void removeMemberWithoutAuthenticationReturnsUnauthorized() throws Exception {
     mockMvc
-        .perform(delete("/groups/{groupId}/members/{memberId}", GROUP_ID, MEMBER_ID).with(csrf()))
+        .perform(delete("/groups/{groupId}/members/{memberId}", GROUP_ID, MEMBER_ID))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
         .andExpect(jsonPath("$.timestamp").isNotEmpty())
@@ -115,7 +114,6 @@ class GroupMemberRemovalIntegrationTests {
     mockMvc
         .perform(
             delete("/groups/{groupId}/members/{memberId}", "invalid-group-id", MEMBER_ID)
-                .with(csrf())
                 .cookie(
                     new Cookie("access_token", jwtProvider.createAccessToken(OWNER_ID.toString()))))
         .andExpect(status().isBadRequest())
@@ -132,7 +130,6 @@ class GroupMemberRemovalIntegrationTests {
 
   private MockHttpServletRequestBuilder removeMemberRequest(UUID memberId) {
     return delete("/groups/{groupId}/members/{memberId}", GROUP_ID, memberId)
-        .with(csrf())
         .cookie(new Cookie("access_token", jwtProvider.createAccessToken(OWNER_ID.toString())));
   }
 }
