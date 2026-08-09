@@ -4,7 +4,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -58,7 +57,6 @@ class ExceptionHandlerPriorityIntegrationTests {
     mockMvc
         .perform(
             put("/groups/{groupId}/problem-sets/{problemSetId}", GROUP_ID, PROBLEM_SET_ID)
-                .with(csrf())
                 .cookie(accessTokenCookie())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
@@ -88,7 +86,6 @@ class ExceptionHandlerPriorityIntegrationTests {
     mockMvc
         .perform(
             put("/groups/{groupId}/practices/{practiceId}", GROUP_ID, PRACTICE_ID)
-                .with(csrf())
                 .cookie(accessTokenCookie())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
@@ -108,7 +105,7 @@ class ExceptionHandlerPriorityIntegrationTests {
     doThrow(new GroupNotEmptyException()).when(groupService).closeGroup(GROUP_ID, USER_ID);
 
     mockMvc
-        .perform(delete("/groups/{groupId}", GROUP_ID).with(csrf()).cookie(accessTokenCookie()))
+        .perform(delete("/groups/{groupId}", GROUP_ID).cookie(accessTokenCookie()))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("GROUP_NOT_EMPTY"))
         .andExpect(jsonPath("$.timestamp").isNotEmpty())

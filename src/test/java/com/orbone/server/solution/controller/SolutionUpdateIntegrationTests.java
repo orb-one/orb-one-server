@@ -3,7 +3,6 @@ package com.orbone.server.solution.controller;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -106,7 +105,6 @@ class SolutionUpdateIntegrationTests {
     mockMvc
         .perform(
             put("/solutions/{solutionId}", SOLUTION_ID)
-                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(updateRequest())))
         .andExpect(status().isUnauthorized())
@@ -165,7 +163,6 @@ class SolutionUpdateIntegrationTests {
 
   private MockHttpServletRequestBuilder putRequest(String userId) {
     return put("/solutions/{solutionId}", SOLUTION_ID)
-        .with(csrf())
         .cookie(new Cookie("access_token", jwtProvider.createAccessToken(userId)))
         .contentType(MediaType.APPLICATION_JSON);
   }
@@ -176,13 +173,11 @@ class SolutionUpdateIntegrationTests {
 
   private MockHttpServletRequestBuilder deleteRequest(String userId) {
     return delete("/solutions/{solutionId}", SOLUTION_ID)
-        .with(csrf())
         .cookie(new Cookie("access_token", jwtProvider.createAccessToken(userId)));
   }
 
   private MockHttpServletRequestBuilder restoreRequest() {
     return post("/solutions/{solutionId}/restore", SOLUTION_ID)
-        .with(csrf())
         .cookie(new Cookie("access_token", jwtProvider.createAccessToken(AUTHOR_ID)));
   }
 
