@@ -1,0 +1,101 @@
+package com.orbone.server.integration;
+
+import static com.orbone.server.support.fixture.UserAccountFixture.user;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.orbone.server.auth.repository.UserAccountRepository;
+import com.orbone.server.group.GroupRole;
+import com.orbone.server.group.entity.Group;
+import com.orbone.server.group.entity.GroupMember;
+import com.orbone.server.group.repository.GroupMemberRepository;
+import com.orbone.server.group.repository.GroupRepository;
+import com.orbone.server.problem.ProblemProvider;
+import com.orbone.server.problem.dto.ProblemRequest;
+import com.orbone.server.problem.repository.ProblemRepository;
+import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
+import com.orbone.server.problemset.repository.ProblemSetItemRepository;
+import com.orbone.server.problemset.repository.ProblemSetRepository;
+import com.orbone.server.problemset.service.ProblemSetService;
+import com.orbone.server.support.integration.MariaDbIntegrationTest;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+class ProblemSetMariaDbIntegrationTests extends MariaDbIntegrationTest {
+
+  private static final UUID OWNER_ID = UUID.fromString("20000000-0000-0000-0000-000000000001");
+  private static final UUID MEMBER_ID = UUID.fromString("20000000-0000-0000-0000-000000000002");
+
+  @Autowired private ProblemSetService problemSetService;
+  @Autowired private ProblemSetItemRepository problemSetItemRepository;
+  @Autowired private ProblemSetRepository problemSetRepository;
+  @Autowired private GroupMemberRepository groupMemberRepository;
+  @Autowired private GroupRepository groupRepository;
+  @Autowired private ProblemRepository problemRepository;
+  @Autowired private UserAccountRepository userAccountRepository;
+
+  @BeforeEach
+  void clearDatabase() {
+    problemSetItemRepository.deleteAll();
+    problemSetRepository.deleteAll();
+    groupMemberRepository.deleteAll();
+    groupRepository.deleteAll();
+    problemRepository.deleteAll();
+    userAccountRepository.deleteAll();
+  }
+
+  @Test
+  void returnsProblemSetListAndDetailToGroupMembers() {
+    UUID groupId = registerGroupWithMember();
+    var created =
+        problemSetService.createProblemSet(
+            groupId,
+            OWNER_ID,
+            new ProblemSetCreateRequest(
+                "기초 문제",
+                List.of(
+                    new ProblemRequest(
+                        ProblemProvider.BOJ,
+                        "1000",
+                        "A+B",
+                        "https://www.acmicpc.net/problem/1000"))));
+
+    var summaries = problemSetService.getProblemSets(groupId, MEMBER_ID);
+    var detail = problemSetService.getProblemSetDetail(groupId, created.problemSetId(), MEMBER_ID);
+
+    assertThat(summaries)
+        .singleElement()
+        .satisfies(
+            summary -> {
+              assertThat(summary.problemSetId()).isEqualTo(created.problemSetId());
+              assertThat(summary.name()).isEqualTo("기초 문제");
+              assertThat(summary.problemCount()).isEqualTo(1);
+              assertThat(summary.createdBy()).isEqualTo(OWNER_ID);
+            });
+    assertThat(detail.problemSetId()).isEqualTo(created.problemSetId());
+    assertThat(detail.groupId()).isEqualTo(groupId);
+    assertThat(detail.name()).isEqualTo("기초 문제");
+    assertThat(detail.createdBy()).isEqualTo(OWNER_ID);
+    assertThat(detail.problems())
+        .singleElement()
+        .satisfies(
+            problem -> {
+              assertThat(problem.provider()).isEqualTo(ProblemProvider.BOJ);
+              assertThat(problem.externalProblemId()).isEqualTo("1000");
+              assertThat(problem.name()).isEqualTo("A+B");
+              assertThat(problem.url()).isEqualTo("https://www.acmicpc.net/problem/1000");
+            });
+  }
+
+  private UUID registerGroupWithMember() {
+    userAccountRepository.save(user(OWNER_ID.toString(), "owner@example.com", "owner"));
+    userAccountRepository.save(user(MEMBER_ID.toString(), "member@example.com", "member"));
+
+    Group group = groupRepository.save(new Group("알고리즘 스터디", OWNER_ID));
+    groupMemberRepository.save(new GroupMember(group.getId(), OWNER_ID, GroupRole.OWNER));
+    groupMemberRepository.save(new GroupMember(group.getId(), MEMBER_ID, GroupRole.MEMBER));
+    return group.getId();
+  }
+}
