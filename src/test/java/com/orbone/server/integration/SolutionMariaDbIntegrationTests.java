@@ -6,8 +6,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.orbone.server.auth.repository.UserAccountRepository;
+import com.orbone.server.group.repository.GroupMemberRepository;
+import com.orbone.server.group.repository.GroupRepository;
 import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.repository.ProblemRepository;
+import com.orbone.server.problemset.repository.ProblemSetItemRepository;
+import com.orbone.server.problemset.repository.ProblemSetRepository;
 import com.orbone.server.solution.dto.SolutionCreateRequest;
 import com.orbone.server.solution.repository.ProblemSolutionRepository;
 import com.orbone.server.solution.service.SolutionNotFoundException;
@@ -25,12 +29,20 @@ class SolutionMariaDbIntegrationTests extends MariaDbIntegrationTest {
 
   @Autowired private SolutionService solutionService;
   @Autowired private ProblemSolutionRepository problemSolutionRepository;
+  @Autowired private ProblemSetItemRepository problemSetItemRepository;
+  @Autowired private ProblemSetRepository problemSetRepository;
+  @Autowired private GroupMemberRepository groupMemberRepository;
+  @Autowired private GroupRepository groupRepository;
   @Autowired private ProblemRepository problemRepository;
   @Autowired private UserAccountRepository userAccountRepository;
 
   @BeforeEach
   void clearDatabase() {
     problemSolutionRepository.deleteAll();
+    problemSetItemRepository.deleteAll();
+    problemSetRepository.deleteAll();
+    groupMemberRepository.deleteAll();
+    groupRepository.deleteAll();
     problemRepository.deleteAll();
     userAccountRepository.deleteAll();
   }
