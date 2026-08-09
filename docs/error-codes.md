@@ -207,13 +207,22 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | API | HTTP Status | Code |
 | --- | --- | --- |
 | POST /solutions | 400 | INVALID_FIELD, MALFORMED_REQUEST |
+| POST /solutions | 429 | RATE_LIMITED |
 | POST /solutions | 401 | UNAUTHENTICATED |
 | POST /solutions | 404 | PROBLEM_NOT_FOUND |
 | PUT /solutions/{solutionId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
 | PUT /solutions/{solutionId} | 401 | UNAUTHENTICATED |
 | PUT /solutions/{solutionId} | 403 | FORBIDDEN |
 | PUT /solutions/{solutionId} | 404 | SOLUTION_NOT_FOUND |
-| GET /solutions | 400 | INVALID_PATH_VARIABLE |
+| PUT /solutions/{solutionId} | 429 | RATE_LIMITED |
+| DELETE /solutions/{solutionId} | 400 | INVALID_PATH_VARIABLE |
+| DELETE /solutions/{solutionId} | 401 | UNAUTHENTICATED |
+| DELETE /solutions/{solutionId} | 403 | FORBIDDEN |
+| DELETE /solutions/{solutionId} | 404 | SOLUTION_NOT_FOUND |
+| POST /solutions/{solutionId}/restore | 400 | INVALID_PATH_VARIABLE |
+| POST /solutions/{solutionId}/restore | 401 | UNAUTHENTICATED |
+| POST /solutions/{solutionId}/restore | 404 | SOLUTION_NOT_FOUND |
+| GET /solutions | 400 | INVALID_FIELD, INVALID_PATH_VARIABLE |
 | GET /solutions | 401 | UNAUTHENTICATED |
 | GET /solutions/{solutionId} | 400 | INVALID_PATH_VARIABLE |
 | GET /solutions/{solutionId} | 401 | UNAUTHENTICATED |
