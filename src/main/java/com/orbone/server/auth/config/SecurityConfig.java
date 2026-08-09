@@ -25,6 +25,9 @@ public class SecurityConfig {
   @Value("${app.cors.allowed-origins}")
   private List<String> allowedOrigins;
 
+  @Value("${app.security.csrf.enabled}")
+  private boolean csrfEnabled;
+
   public SecurityConfig(
       JwtFilter jwtFilter,
       JsonAuthenticationEntryPoint authenticationEntryPoint,
@@ -38,7 +41,13 @@ public class SecurityConfig {
   public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
     http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
-        .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
+        .csrf(
+            csrf -> {
+              csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse());
+              if (!csrfEnabled) {
+                csrf.requireCsrfProtectionMatcher(request -> false);
+              }
+            })
         .httpBasic(httpBasic -> httpBasic.disable())
         .formLogin(formLogin -> formLogin.disable())
         .logout(logout -> logout.disable())
