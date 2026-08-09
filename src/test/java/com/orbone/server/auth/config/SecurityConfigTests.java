@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orbone.server.auth.jwt.JwtProvider;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -28,6 +30,8 @@ class SecurityConfigTests {
   @Autowired private MockMvc mockMvc;
 
   @Autowired private JwtProvider jwtProvider;
+
+  @Autowired private ObjectMapper objectMapper;
 
   @Test
   void protectedEndpointWithoutAccessTokenReturnsUnauthorizedJson() throws Exception {
@@ -76,10 +80,25 @@ class SecurityConfigTests {
   }
 
   @Test
+  void optionsRequestFromDisallowedOriginIsRejected() throws Exception {
+    mockMvc
+        .perform(
+            options("/users/me")
+                .header(HttpHeaders.ORIGIN, "https://untrusted.example")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PATCH"))
+        .andExpect(status().isForbidden())
+        .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
+  }
+
+  @Test
   void registerRequestIsAllowedWithoutAccessTokenAndValidated() throws Exception {
+    CsrfTokenFixture csrfToken = csrfToken();
+
     mockMvc
         .perform(
             post("/auth/register")
+                .cookie(csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -98,10 +117,13 @@ class SecurityConfigTests {
   @Test
   void registerRejectsNicknameLongerThanFiftyCharacters() throws Exception {
     String nickname = "a".repeat(51);
+    CsrfTokenFixture csrfToken = csrfToken();
 
     mockMvc
         .perform(
             post("/auth/register")
+                .cookie(csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -120,9 +142,13 @@ class SecurityConfigTests {
 
   @Test
   void passwordChangeRequiresAccessToken() throws Exception {
+    CsrfTokenFixture csrfToken = csrfToken();
+
     mockMvc
         .perform(
             patch("/users/me/password")
+                .cookie(csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -137,9 +163,13 @@ class SecurityConfigTests {
 
   @Test
   void nicknameChangeRequiresAccessToken() throws Exception {
+    CsrfTokenFixture csrfToken = csrfToken();
+
     mockMvc
         .perform(
             patch("/users/me")
+                .cookie(csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nickname\":\"updated-user\"}"))
         .andExpect(status().isUnauthorized())
@@ -149,11 +179,13 @@ class SecurityConfigTests {
   @Test
   void nicknameChangeWithValidAccessTokenReturnsUpdatedMockUser() throws Exception {
     String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+    CsrfTokenFixture csrfToken = csrfToken();
 
     mockMvc
         .perform(
             patch("/users/me")
-                .cookie(new Cookie("access_token", accessToken))
+                .cookie(new Cookie("access_token", accessToken), csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nickname\":\"updated-user\"}"))
         .andExpect(status().isOk())
@@ -165,11 +197,13 @@ class SecurityConfigTests {
   @Test
   void nicknameChangeWithInvalidRequestReturnsBadRequest() throws Exception {
     String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+    CsrfTokenFixture csrfToken = csrfToken();
 
     mockMvc
         .perform(
             patch("/users/me")
-                .cookie(new Cookie("access_token", accessToken))
+                .cookie(new Cookie("access_token", accessToken), csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nickname\":\"\"}"))
         .andExpect(status().isBadRequest())
@@ -179,8 +213,13 @@ class SecurityConfigTests {
 
   @Test
   void accountDeletionRequiresAccessToken() throws Exception {
+    CsrfTokenFixture csrfToken = csrfToken();
+
     mockMvc
-        .perform(delete("/users/me"))
+        .perform(
+            delete("/users/me")
+                .cookie(csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token()))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
   }
@@ -188,23 +227,33 @@ class SecurityConfigTests {
   @Test
   void accountDeletionWithValidMockAccessTokenClearsCookies() throws Exception {
     String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+    CsrfTokenFixture csrfToken = csrfToken();
 
     mockMvc
-        .perform(delete("/users/me").cookie(new Cookie("access_token", accessToken)))
+        .perform(
+            delete("/users/me")
+                .cookie(new Cookie("access_token", accessToken), csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token()))
         .andExpect(status().isNoContent())
         .andExpect(
             result ->
-                assertThat(result.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).hasSize(2));
+                assertThat(result.getResponse().getHeaders(HttpHeaders.SET_COOKIE))
+                    .hasSize(3)
+                    .anySatisfy(
+                        cookie ->
+                            assertThat(cookie).contains("XSRF-TOKEN=").contains("Max-Age=0")));
   }
 
   @Test
   void passwordChangeWithValidAccessTokenReturnsSuccess() throws Exception {
     String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+    CsrfTokenFixture csrfToken = csrfToken();
 
     mockMvc
         .perform(
             patch("/users/me/password")
-                .cookie(new Cookie("access_token", accessToken))
+                .cookie(new Cookie("access_token", accessToken), csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -220,11 +269,13 @@ class SecurityConfigTests {
   @Test
   void passwordChangeWithInvalidRequestReturnsBadRequest() throws Exception {
     String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+    CsrfTokenFixture csrfToken = csrfToken();
 
     mockMvc
         .perform(
             patch("/users/me/password")
-                .cookie(new Cookie("access_token", accessToken))
+                .cookie(new Cookie("access_token", accessToken), csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -240,9 +291,13 @@ class SecurityConfigTests {
 
   @Test
   void malformedJsonReturnsStructuredBadRequest() throws Exception {
+    CsrfTokenFixture csrfToken = csrfToken();
+
     mockMvc
         .perform(
             post("/auth/register")
+                .cookie(csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\": \"test@example.com\""))
         .andExpect(status().isBadRequest())
@@ -266,11 +321,13 @@ class SecurityConfigTests {
     String userId = "00000000-0000-0000-0000-000000000002";
     String accessToken = jwtProvider.createAccessToken(userId);
     String groupId = "00000000-0000-0000-0000-000000000003";
+    CsrfTokenFixture csrfToken = csrfToken();
 
     mockMvc
         .perform(
             post("/groups/{groupId}/members", groupId)
-                .cookie(new Cookie("access_token", accessToken))
+                .cookie(new Cookie("access_token", accessToken), csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"userId\":\"00000000-0000-0000-0000-000000000099\"}"))
         .andExpect(status().isCreated())
@@ -281,11 +338,13 @@ class SecurityConfigTests {
   void groupCreationUsesAuthenticatedPrincipalInsteadOfRequestBodyOwnerId() throws Exception {
     String userId = "00000000-0000-0000-0000-000000000004";
     String accessToken = jwtProvider.createAccessToken(userId);
+    CsrfTokenFixture csrfToken = csrfToken();
 
     mockMvc
         .perform(
             post("/groups")
-                .cookie(new Cookie("access_token", accessToken))
+                .cookie(new Cookie("access_token", accessToken), csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     "{\"name\":\"principal-group\",\"ownerId\":\"00000000-0000-0000-0000-000000000099\"}"))
@@ -295,8 +354,15 @@ class SecurityConfigTests {
 
   @Test
   void unsupportedContentTypeReturnsStructuredBadRequest() throws Exception {
+    CsrfTokenFixture csrfToken = csrfToken();
+
     mockMvc
-        .perform(post("/auth/register").contentType(MediaType.TEXT_PLAIN).content("not-json"))
+        .perform(
+            post("/auth/register")
+                .cookie(csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token())
+                .contentType(MediaType.TEXT_PLAIN)
+                .content("not-json"))
         .andExpect(status().isUnsupportedMediaType())
         .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
   }
@@ -304,9 +370,13 @@ class SecurityConfigTests {
   @Test
   void unsupportedMethodReturnsStructuredMethodNotAllowed() throws Exception {
     String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+    CsrfTokenFixture csrfToken = csrfToken();
 
     mockMvc
-        .perform(post("/users/me").cookie(new Cookie("access_token", accessToken)))
+        .perform(
+            post("/users/me")
+                .cookie(new Cookie("access_token", accessToken), csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token()))
         .andExpect(status().isMethodNotAllowed())
         .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
         .andExpect(
@@ -315,4 +385,61 @@ class SecurityConfigTests {
                     .contains("GET")
                     .contains("DELETE"));
   }
+
+  @Test
+  void csrfEndpointIssuesCookieAndReturnsHeaderName() throws Exception {
+    mockMvc
+        .perform(get("/auth/csrf"))
+        .andExpect(status().isOk())
+        .andExpect(
+            header()
+                .string(
+                    HttpHeaders.SET_COOKIE, org.hamcrest.Matchers.containsString("XSRF-TOKEN=")))
+        .andExpect(jsonPath("$.token").isNotEmpty())
+        .andExpect(jsonPath("$.headerName").value("X-XSRF-TOKEN"));
+  }
+
+  @Test
+  void unsafeRequestWithoutCsrfTokenIsForbidden() throws Exception {
+    String accessToken = jwtProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+
+    mockMvc
+        .perform(
+            patch("/users/me")
+                .cookie(new Cookie("access_token", accessToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nickname\":\"updated-user\"}"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void refreshRequiresCsrfToken() throws Exception {
+    mockMvc
+        .perform(post("/auth/refresh").cookie(new Cookie("refresh_token", "mock-refresh-token")))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void refreshAcceptsTokenIssuedByCsrfEndpoint() throws Exception {
+    CsrfTokenFixture csrfToken = csrfToken();
+
+    mockMvc
+        .perform(
+            post("/auth/refresh")
+                .cookie(new Cookie("refresh_token", "mock-refresh-token"), csrfToken.cookie())
+                .header("X-XSRF-TOKEN", csrfToken.token()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.message").value("Token refreshed"));
+  }
+
+  private CsrfTokenFixture csrfToken() throws Exception {
+    MvcResult result = mockMvc.perform(get("/auth/csrf")).andExpect(status().isOk()).andReturn();
+    Cookie csrfCookie = result.getResponse().getCookie("XSRF-TOKEN");
+    assertThat(csrfCookie).isNotNull();
+    String token =
+        objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+    return new CsrfTokenFixture(csrfCookie, token);
+  }
+
+  private record CsrfTokenFixture(Cookie cookie, String token) {}
 }
