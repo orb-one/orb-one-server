@@ -1,7 +1,6 @@
 package com.orbone.server.group.controller;
 
 import static org.mockito.Mockito.doThrow;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -51,8 +50,7 @@ class GroupMembershipErrorIntegrationTests {
     doThrow(new GroupAlreadyJoinedException()).when(groupService).joinGroup(GROUP_ID, USER_ID);
 
     mockMvc
-        .perform(
-            post("/groups/{groupId}/members", GROUP_ID).with(csrf()).cookie(accessTokenCookie()))
+        .perform(post("/groups/{groupId}/members", GROUP_ID).cookie(accessTokenCookie()))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("GROUP_ALREADY_JOINED"))
         .andExpect(jsonPath("$.timestamp").isNotEmpty())
@@ -64,10 +62,7 @@ class GroupMembershipErrorIntegrationTests {
     doThrow(new GroupMemberNotFoundException()).when(groupService).leaveGroup(GROUP_ID, USER_ID);
 
     mockMvc
-        .perform(
-            delete("/groups/{groupId}/members/me", GROUP_ID)
-                .with(csrf())
-                .cookie(accessTokenCookie()))
+        .perform(delete("/groups/{groupId}/members/me", GROUP_ID).cookie(accessTokenCookie()))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.code").value("GROUP_MEMBER_NOT_FOUND"))
         .andExpect(jsonPath("$.timestamp").isNotEmpty())
@@ -77,7 +72,7 @@ class GroupMembershipErrorIntegrationTests {
   @Test
   void groupMembershipEndpointWithoutAuthenticationReturnsUnauthorized() throws Exception {
     mockMvc
-        .perform(post("/groups/{groupId}/members", GROUP_ID).with(csrf()))
+        .perform(post("/groups/{groupId}/members", GROUP_ID))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
         .andExpect(jsonPath("$.timestamp").isNotEmpty())
