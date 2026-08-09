@@ -1,22 +1,16 @@
 package com.orbone.server.auth.controller;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
 import com.orbone.server.auth.cookie.AuthCookieService;
-import com.orbone.server.auth.dto.ErrorResponse;
 import com.orbone.server.auth.dto.LoginRequest;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.dto.RegisterRequest;
 import com.orbone.server.auth.jwt.JwtProvider;
-
-import io.swagger.v3.oas.annotations.Hidden;
+import com.orbone.server.auth.service.LoginResult;
+import com.orbone.server.auth.service.LoginService;
+import com.orbone.server.auth.service.LogoutService;
+import com.orbone.server.auth.service.RegisterService;
+import com.orbone.server.auth.service.TokenRefreshService;
+import com.orbone.server.common.error.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -24,8 +18,17 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/auth")
@@ -33,152 +36,151 @@ import jakarta.validation.Valid;
 @Tag(name = "Auth", description = "회원가입, 로그인, 토큰 갱신 및 로그아웃 API")
 public class AuthController {
 
-    private static final String MOCK_ACCESS_TOKEN = "mock-access-token";
-    private static final String MOCK_REFRESH_TOKEN = "mock-refresh-token";
+  private static final String MOCK_USER_ID = "550e8400-e29b-41d4-a716-446655440000";
+  private static final String MOCK_REFRESH_TOKEN = "mock-refresh-token";
 
-    private final AuthCookieService authCookieService;
+  private final AuthCookieService authCookieService;
+  private final JwtProvider jwtProvider;
+  private final ObjectProvider<LoginService> loginServiceProvider;
+  private final ObjectProvider<RegisterService> registerServiceProvider;
+  private final ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider;
+  private final ObjectProvider<LogoutService> logoutServiceProvider;
 
-    public AuthController(AuthCookieService authCookieService) {
-        this.authCookieService = authCookieService;
+  public AuthController(
+      AuthCookieService authCookieService,
+      JwtProvider jwtProvider,
+      ObjectProvider<LoginService> loginServiceProvider,
+      ObjectProvider<RegisterService> registerServiceProvider,
+      ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider,
+      ObjectProvider<LogoutService> logoutServiceProvider) {
+    this.authCookieService = authCookieService;
+    this.jwtProvider = jwtProvider;
+    this.loginServiceProvider = loginServiceProvider;
+    this.registerServiceProvider = registerServiceProvider;
+    this.tokenRefreshServiceProvider = tokenRefreshServiceProvider;
+    this.logoutServiceProvider = logoutServiceProvider;
+  }
+
+  @Operation(
+      summary = "회원가입",
+      description = "db profile에서는 회원 정보를 저장하고, mock profile에서는 고정응답을 반환합니다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "201",
+        description = "회원가입 성공",
+        content = @Content(schema = @Schema(implementation = MessageResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "이미 가입된 이메일",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @PostMapping("/register")
+  public ResponseEntity<MessageResponse> register(@Valid @RequestBody RegisterRequest request) {
+    registerServiceProvider.ifAvailable(registerService -> registerService.register(request));
+
+    MessageResponse response = new MessageResponse("Registration successful");
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
+
+  @Operation(
+      summary = "로그인",
+      description =
+          "db profile에서는 사용자 검증 후 실제 인증 Cookie를 발급하고, mock profile에서는 Mock 인증 Cookie를 반환합니다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "로그인 성공",
+        content = @Content(schema = @Schema(implementation = MessageResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "로그인 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @PostMapping("/login")
+  public ResponseEntity<MessageResponse> login(
+      @Valid @RequestBody LoginRequest request, HttpServletResponse servletResponse) {
+
+    LoginService loginService = loginServiceProvider.getIfAvailable();
+    LoginResult loginResult =
+        loginService == null ? createMockLoginResult() : loginService.login(request);
+
+    MessageResponse response = new MessageResponse("Login successful");
+
+    authCookieService.addAuthCookies(
+        servletResponse, loginResult.accessToken(), loginResult.refreshToken());
+
+    return ResponseEntity.ok(response);
+  }
+
+  @Operation(
+      summary = "토큰 갱신",
+      description =
+          "db profile에서는 Refresh Token Cookie 검증 후 Access Token과 Refresh Token을 함께 재발급하고, mock profile에서는 Mock 인증 Cookie를 반환합니다.")
+  @SecurityRequirement(name = "refreshCookie")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "토큰 갱신 성공",
+        content = @Content(schema = @Schema(implementation = MessageResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "Refresh Token이 없거나 유효하지 않음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @PostMapping("/refresh")
+  public ResponseEntity<MessageResponse> refresh(
+      HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
+
+    TokenRefreshService tokenRefreshService = tokenRefreshServiceProvider.getIfAvailable();
+    LoginResult refreshResult =
+        tokenRefreshService == null
+            ? createMockLoginResult()
+            : tokenRefreshService.refresh(authCookieService.getRefreshToken(servletRequest));
+
+    MessageResponse response = new MessageResponse("Token refreshed");
+
+    authCookieService.addAuthCookies(
+        servletResponse, refreshResult.accessToken(), refreshResult.refreshToken());
+
+    return ResponseEntity.ok(response);
+  }
+
+  @Operation(
+      summary = "로그아웃",
+      description =
+          "db profile에서는 현재 Refresh Token을 폐기하고 인증 Cookie 삭제 응답을 반환합니다. mock profile에서는 Cookie 삭제 응답만 반환합니다.")
+  @SecurityRequirement(name = "refreshCookie")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "로그아웃 성공",
+        content = @Content(schema = @Schema(implementation = MessageResponse.class)))
+  })
+  @PostMapping("/logout")
+  public ResponseEntity<MessageResponse> logout(
+      HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
+
+    LogoutService logoutService = logoutServiceProvider.getIfAvailable();
+    if (logoutService != null) {
+      logoutService.logout(authCookieService.getRefreshToken(servletRequest));
     }
 
-    @Operation(
-        summary = "[Mock] 회원가입",
-        description = "실제 회원내역 저장 없이 고정응답을 반환합니다."
-    )
-    @ApiResponses({
-            @ApiResponse(
-                    responseCode = "201",
-                    description = "회원가입 성공",
-                    content = @Content(schema = @Schema(implementation = MessageResponse.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "요청 값 오류",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
-            @ApiResponse(
-                    responseCode = "409",
-                    description = "이미 가입된 이메일",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            )
-    })
-    @PostMapping("/register")
-    public ResponseEntity<MessageResponse> register(
-            @Valid @RequestBody RegisterRequest request) {
-        MessageResponse response =
-                new MessageResponse("Registration successful");
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
+    MessageResponse response = new MessageResponse("Logout successful");
 
-    @Operation(
-            summary = "[Mock] 로그인",
-            description = "실제 사용자 검증 없이 Mock 인증 Cookie와 고정된 성공 응답을 반환합니다."
-    )
-    @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "로그인 성공",
-                    content = @Content(schema = @Schema(implementation = MessageResponse.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "요청 값 오류",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "로그인 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            )
-    })
-    @PostMapping("/login")
-    public ResponseEntity<MessageResponse> login(
-            @Valid @RequestBody LoginRequest request,
-            HttpServletResponse servletResponse) {
+    authCookieService.clearAuthCookies(servletResponse);
 
-        MessageResponse response =
-                new MessageResponse("Login successful");
+    return ResponseEntity.ok(response);
+  }
 
-        authCookieService.addAuthCookies(
-                servletResponse,
-                MOCK_ACCESS_TOKEN,
-                MOCK_REFRESH_TOKEN);
-
-        return ResponseEntity.ok(response);
-    }
-
-    @Operation(
-            summary = "[Mock] 토큰 갱신",
-            description = "Refresh Token Cookie 검증 없이 Mock 인증 Cookie와 고정응답을 반환합니다."
-    )
-    @SecurityRequirement(name = "refreshCookie")
-    @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "토큰 갱신 성공",
-                    content = @Content(schema = @Schema(implementation = MessageResponse.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Refresh Token이 없거나 유효하지 않음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            )
-    })
-    @PostMapping("/refresh")
-    public ResponseEntity<MessageResponse> refresh(
-            HttpServletResponse servletResponse) {
-
-        MessageResponse response =
-                new MessageResponse("Token refreshed");
-
-        authCookieService.addAuthCookies(
-                servletResponse,
-                MOCK_ACCESS_TOKEN,
-                MOCK_REFRESH_TOKEN);
-
-        return ResponseEntity.ok(response);
-    }
-
-    @Operation(
-            summary = "[Mock] 로그아웃",
-            description = "현재 세션의 Refresh Token 폐기 없이 인증 Cookie 삭제 응답과 고정 응답을 반환합니다."
-    )
-    @SecurityRequirement(name = "accessCookie")
-    @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "로그아웃 성공",
-                    content = @Content(schema = @Schema(implementation = MessageResponse.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            )
-    })
-    @PostMapping("/logout")
-    public ResponseEntity<MessageResponse> logout(
-            HttpServletResponse servletResponse) {
-
-        MessageResponse response =
-                new MessageResponse("Logout successful");
-
-        authCookieService.clearAuthCookies(servletResponse);
-
-        return ResponseEntity.ok(response);
-    }
-
-    @Hidden
-    @GetMapping("/token")
-    public String token() {
-        JwtProvider jwtProvider = new JwtProvider();
-        return jwtProvider.createToken("test@test.com");
-    }
-
-    @Hidden
-    @GetMapping("/test")
-    public String test() {
-        return "success";
-    }
+  private LoginResult createMockLoginResult() {
+    return new LoginResult(jwtProvider.createAccessToken(MOCK_USER_ID), MOCK_REFRESH_TOKEN);
+  }
 }

@@ -1,0 +1,86 @@
+name: Server CI
+
+on:
+  pull_request:
+    branches:
+      - master
+      - dev
+  push:
+    branches:
+      - master
+      - dev
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Grant Maven wrapper execute permission
+        run: chmod +x ./mvnw
+
+      - name: Check formatting
+        run: ./mvnw spotless:check
+
+      - name: Verify
+        run: ./mvnw verify
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: surefire-reports
+          path: target/surefire-reports
+          if-no-files-found: ignore
+          retention-days: 7
+
+  deploy-dev:
+    name: Deploy dev to Jetson
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    needs: verify
+    runs-on: [self-hosted, linux, arm64, jetson]
+    timeout-minutes: 20
+    concurrency:
+      group: jetson-dev-deploy
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build and deploy
+        env:
+          DEPLOY_ENV_FILE: /home/zener/Projects/orb-one-server/.env.docker
+        run: |
+          test -f "$DEPLOY_ENV_FILE"
+          bash ./mvnw clean package -DskipTests
+          docker compose -p orb-one-server --env-file "$DEPLOY_ENV_FILE" up -d --build --remove-orphans
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8083/swagger-ui/index.html; then
+              exit 0
+            fi
+            echo "Waiting for server readiness (${attempt}/20)"
+            sleep 3
+          done
+          echo "Server did not become ready within 60 seconds."
+          exit 1

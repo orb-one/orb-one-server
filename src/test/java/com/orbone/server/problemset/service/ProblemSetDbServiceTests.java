@@ -1,0 +1,290 @@
+package com.orbone.server.problemset.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.orbone.server.group.GroupRole;
+import com.orbone.server.group.entity.GroupMember;
+import com.orbone.server.group.repository.GroupMemberRepository;
+import com.orbone.server.problem.service.ProblemCatalogService;
+import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
+import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
+import com.orbone.server.problemset.entity.ProblemSet;
+import com.orbone.server.problemset.repository.ProblemSetItemRepository;
+import com.orbone.server.problemset.repository.ProblemSetRepository;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class ProblemSetDbServiceTests {
+
+  @Mock private ProblemSetRepository problemSetRepository;
+  @Mock private ProblemSetItemRepository problemSetItemRepository;
+  @Mock private ProblemCatalogService problemCatalogService;
+  @Mock private GroupMemberRepository groupMemberRepository;
+
+  @Test
+  void deleteProblemSetDeletesItemsAndProblemSetForCurrentCreator() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    ProblemSet problemSet = problemSet(groupId, creatorId);
+    when(problemSetRepository.findById(problemSetId)).thenReturn(Optional.of(problemSet));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
+
+    service().deleteProblemSet(groupId, problemSetId, creatorId);
+
+    verify(problemSetItemRepository).deleteAllByProblemSetId(problemSetId);
+    verify(problemSetRepository).delete(problemSet);
+    verify(problemCatalogService, never()).resolveOrUpdate(org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void deleteProblemSetAllowsGroupOwnerToDeleteAnotherMembersProblemSet() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    ProblemSet problemSet = problemSet(groupId, creatorId);
+    when(problemSetRepository.findById(problemSetId)).thenReturn(Optional.of(problemSet));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, ownerId))
+        .thenReturn(Optional.of(new GroupMember(groupId, ownerId, GroupRole.OWNER)));
+
+    service().deleteProblemSet(groupId, problemSetId, ownerId);
+
+    verify(problemSetItemRepository).deleteAllByProblemSetId(problemSetId);
+    verify(problemSetRepository).delete(problemSet);
+  }
+
+  @Test
+  void deleteProblemSetRejectsGeneralMemberWhoIsNotCreator() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+
+    assertThatThrownBy(() -> service().deleteProblemSet(groupId, problemSetId, requesterId))
+        .isInstanceOf(ProblemSetForbiddenException.class);
+
+    verify(problemSetItemRepository, never()).deleteAllByProblemSetId(problemSetId);
+    verify(problemSetRepository, never())
+        .delete(org.mockito.ArgumentMatchers.any(ProblemSet.class));
+  }
+
+  @Test
+  void deleteProblemSetRejectsMemberWhoIsNotCreator() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID memberId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, memberId))
+        .thenReturn(Optional.of(new GroupMember(groupId, memberId, GroupRole.MEMBER)));
+
+    assertThatThrownBy(() -> service().deleteProblemSet(groupId, problemSetId, memberId))
+        .isInstanceOf(ProblemSetForbiddenException.class);
+
+    verify(problemSetItemRepository, never()).deleteAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void deleteProblemSetRejectsFormerCreatorWhoIsNoLongerMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, creatorId)));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service().deleteProblemSet(groupId, problemSetId, creatorId))
+        .isInstanceOf(ProblemSetForbiddenException.class);
+
+    verify(problemSetItemRepository, never()).deleteAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void deleteProblemSetRejectsMissingProblemSet() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service().deleteProblemSet(groupId, problemSetId, UUID.randomUUID()))
+        .isInstanceOf(ProblemSetNotFoundException.class);
+
+    verify(groupMemberRepository, never())
+        .findByGroupIdAndUserId(
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void deleteProblemSetRejectsProblemSetFromAnotherGroup() {
+    UUID requestedGroupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(UUID.randomUUID(), UUID.randomUUID())));
+
+    assertThatThrownBy(
+            () -> service().deleteProblemSet(requestedGroupId, problemSetId, UUID.randomUUID()))
+        .isInstanceOf(ProblemSetNotFoundException.class);
+
+    verify(groupMemberRepository, never())
+        .findByGroupIdAndUserId(
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void updateProblemSetAllowsCurrentCreator() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    ProblemSet problemSet = problemSet(groupId, creatorId);
+    when(problemSetRepository.findById(problemSetId)).thenReturn(Optional.of(problemSet));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
+
+    service()
+        .updateProblemSet(
+            groupId, problemSetId, creatorId, new ProblemSetUpdateRequest("수정된 문제집", List.of()));
+
+    assertThat(problemSet.getName()).isEqualTo("수정된 문제집");
+    verify(problemSetItemRepository).deleteAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void addProblemsAllowsGroupOwnerForAnotherMembersProblemSet() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, ownerId))
+        .thenReturn(Optional.of(new GroupMember(groupId, ownerId, GroupRole.OWNER)));
+
+    service()
+        .addProblems(groupId, problemSetId, ownerId, new ProblemSetAddProblemsRequest(List.of()));
+
+    verify(problemSetItemRepository).findAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void updateProblemSetAllowsGroupOwnerForAnotherMembersProblemSet() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    ProblemSet problemSet = problemSet(groupId, UUID.randomUUID());
+    when(problemSetRepository.findById(problemSetId)).thenReturn(Optional.of(problemSet));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, ownerId))
+        .thenReturn(Optional.of(new GroupMember(groupId, ownerId, GroupRole.OWNER)));
+
+    service()
+        .updateProblemSet(
+            groupId, problemSetId, ownerId, new ProblemSetUpdateRequest("OWNER 수정", List.of()));
+
+    assertThat(problemSet.getName()).isEqualTo("OWNER 수정");
+  }
+
+  @Test
+  void addProblemsAllowsCurrentMemberForAnotherMembersProblemSet() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+
+    service()
+        .addProblems(
+            groupId, problemSetId, requesterId, new ProblemSetAddProblemsRequest(List.of()));
+
+    verify(problemSetItemRepository).findAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void updateProblemSetAllowsCurrentMemberForAnotherMembersProblemSet() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+
+    service()
+        .updateProblemSet(
+            groupId, problemSetId, requesterId, new ProblemSetUpdateRequest("수정", List.of()));
+
+    verify(problemSetItemRepository).deleteAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void addProblemsRejectsFormerCreatorWhoIsNoLongerMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, creatorId)));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .addProblems(
+                        groupId,
+                        problemSetId,
+                        creatorId,
+                        new ProblemSetAddProblemsRequest(List.of())))
+        .isInstanceOf(ProblemSetForbiddenException.class);
+
+    verify(problemSetItemRepository, never()).findAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void updateProblemSetRejectsFormerCreatorWhoIsNoLongerMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, creatorId)));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .updateProblemSet(
+                        groupId,
+                        problemSetId,
+                        creatorId,
+                        new ProblemSetUpdateRequest("수정", List.of())))
+        .isInstanceOf(ProblemSetForbiddenException.class);
+
+    verify(problemSetItemRepository, never()).deleteAllByProblemSetId(problemSetId);
+  }
+
+  private ProblemSetDbService service() {
+    return new ProblemSetDbService(
+        problemSetRepository,
+        problemSetItemRepository,
+        problemCatalogService,
+        groupMemberRepository);
+  }
+
+  private ProblemSet problemSet(UUID groupId, UUID creatorId) {
+    return new ProblemSet(groupId, "문제집", creatorId);
+  }
+}

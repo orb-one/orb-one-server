@@ -1,0 +1,82 @@
+package com.orbone.server.problemset.service;
+
+import com.orbone.server.problem.dto.ProblemRequest;
+import com.orbone.server.problem.dto.ProblemResponse;
+import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
+import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
+import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
+import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
+import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
+import com.orbone.server.problemset.dto.ProblemSetUpdateResponse;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Service;
+
+/**
+ * mock profile에서 사용하는 ProblemSet 서비스 구현체.
+ * DB 없이, 요청받은 값을 그대로 담아 응답한다.
+ */
+@Service
+@Profile("mock")
+public class ProblemSetMockService implements ProblemSetService {
+
+  @Override
+  public ProblemSetCreateResponse createProblemSet(
+      UUID groupId, UUID creatorId, ProblemSetCreateRequest request) {
+    // 실제 DB 버전(ProblemSetDbService)에서는:
+    //   1. ProblemSet 엔티티를 생성 (group_id, name, created_by=creatorId).
+    //   2. 요청받은 problems 각각에 대해 ProblemSetItem을 함께 저장한다.
+    // mock 단계에서는 이 과정 없이 새 UUID만 발급해서 응답한다.
+    UUID problemSetId = UUID.randomUUID();
+    return new ProblemSetCreateResponse(
+        problemSetId,
+        groupId,
+        request.name(),
+        toResponses(request.problems()),
+        creatorId,
+        LocalDateTime.now());
+  }
+
+  @Override
+  public ProblemSetUpdateResponse updateProblemSet(
+      UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetUpdateRequest request) {
+    // 실제 DB 버전에서는:
+    //   1. problemSetId + groupId로 문제집을 조회 (없으면 404).
+    //   2. requesterId가 현재 그룹 멤버가 아니면 수정 거부 (403).
+    //   3. 이름 수정 + 기존 ProblemSetItem 전부 삭제 후 새 목록으로 재저장 (전체 교체).
+    // mock 단계에서는 이 과정 없이 받은 값을 그대로 반영한 것처럼 응답한다.
+    return new ProblemSetUpdateResponse(
+        problemSetId,
+        groupId,
+        request.name(),
+        toResponses(request.problems()),
+        LocalDateTime.now());
+  }
+
+  @Override
+  public ProblemSetAddProblemsResponse addProblems(
+      UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetAddProblemsRequest request) {
+    // 실제 DB 버전에서는:
+    //   1. problemSetId + groupId로 문제집 조회 (없으면 404), requesterId가 created_by와
+    //      다르면 거부 (403).
+    //   2. 요청받은 problems 중 이미 등록된 항목이 있으면 요청 전체를 거부하고,
+    //      없으면 모두 저장한다.
+    //   3. 응답에는 추가 후 "전체" 문제 id 목록을 담아야 하는데, mock은 기존 목록을 모르므로
+    //      이번에 요청받은 problems만 담아 반환한다 (실제 DB 버전과 달리 누적 목록이 아님에 주의).
+    return new ProblemSetAddProblemsResponse(
+        problemSetId, groupId, toResponses(request.problems()), LocalDateTime.now());
+  }
+
+  @Override
+  public void deleteProblemSet(UUID groupId, UUID problemSetId, UUID requesterId) {
+    // 실제 DB 버전에서는 문제집의 그룹 소속과 요청자의 현재 멤버십을 확인한 뒤,
+    // 생성자 또는 그룹 OWNER만 problem_set_item과 problem_set을 순서대로 삭제한다.
+    // mock은 저장 상태가 없으므로 성공 응답(204)을 위한 호출만 지원한다.
+  }
+
+  private List<ProblemResponse> toResponses(List<ProblemRequest> problems) {
+    return problems.stream().map(ProblemResponse::from).toList();
+  }
+}

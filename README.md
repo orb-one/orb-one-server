@@ -38,6 +38,8 @@ Windows PowerShell 또는 CMD에서는 다음 명령을 사용할 수 있습니�
 ```bash
 ./mvnw spring-boot:run   # Spring Boot dev server 실행
 ./mvnw test              # test 실행
+./mvnw spotless:check    # code format / source encoding 검증
+./mvnw spotless:apply    # code format 자동 적용
 ./mvnw clean package     # test 후 jar build
 ./mvnw clean             # build output 삭제
 ```
@@ -47,8 +49,21 @@ Windows에서는 `./mvnw` 대신 `.\mvnw.cmd`를 사용합니다.
 PR 전에는 최소한 아래 명령이 통과해야 합니다.
 
 ```bash
+./mvnw spotless:check
 ./mvnw test
 ```
+
+## AI 사용 규칙
+
+AI agent가 작업할 때는 [AGENTS.md](./AGENTS.md)의 팀 공통 규칙을 따릅니다.
+
+개인별 또는 환경별 추가 규칙은 `AGENTS.local.md`에 작성합니다.
+`AGENTS.local.md`는 git에 포함하지 않습니다.
+
+정리:
+
+- `AGENTS.md`: 팀 공통 AI agent 규칙, repository에 포함
+- `AGENTS.local.md`: 개인별 추가 규칙, repository에 미포함
 
 ## Docker
 
@@ -66,6 +81,10 @@ cp .env.docker.example .env.docker
 `.env.docker`의 DB 계정 정보와 비밀번호를 실제 서버 로컬 값으로 변경한 뒤 실행합니다.
 이 파일은 커밋되지 않습니다.
 
+`AUTH_JWT_SECRET`은 반드시 실제 실행 환경에서 설정해야 합니다.
+빈 값이거나 32자 미만이면 서버가 시작되지 않습니다.
+개발용 예시는 `.env.docker.example`에만 두고, 실제 값은 공유하지 않습니다.
+
 ```bash
 docker compose --env-file .env.docker up -d --build
 ```
@@ -73,7 +92,13 @@ docker compose --env-file .env.docker up -d --build
 상태 확인:
 
 ```bash
-docker compose ps
+docker compose --env-file .env.docker ps
+```
+
+로그 확인:
+
+```bash
+docker compose --env-file .env.docker logs -f orbone-server
 ```
 
 Swagger UI:
@@ -85,7 +110,7 @@ http://localhost:8083/swagger-ui.html
 종료:
 
 ```bash
-docker compose down
+docker compose --env-file .env.docker down
 ```
 
 ## Project Structure
@@ -127,13 +152,19 @@ APP_CORS_ALLOWED_ORIGINS=http://localhost:5173
 DB_URL=jdbc:mariadb://localhost:3306/orbone
 DB_USERNAME=change_this_db_username
 DB_PASSWORD=change_this_db_password
+DB_ROOT_PASSWORD=change_this_root_password
+AUTH_JWT_SECRET=change_this_jwt_secret_at_least_32_chars
+AUTH_JWT_ISSUER=orbone
+AUTH_JWT_AUDIENCE=orbone-web
+AUTH_JWT_ACCESS_TOKEN_TTL=PT30M
 ```
 
 주의:
 
 - `.env`는 로컬 전용 파일이며 커밋되지 않습니다.
 - `.env.docker`는 Docker Compose 실행용 로컬 파일이며 커밋되지 않습니다.
-- 공유 가능한 예시는 `.env.example`에만 작성합니다.
+- 공유 가능한 예시는 `.env.example`, `.env.docker.example`에만 작성합니다.
+- `AUTH_JWT_SECRET`은 32자 이상이어야 하며 실제 서비스 값은 repository, Jira, PR, 채팅에 공유하지 않습니다.
 - Spring Boot는 `.env` 파일을 자동으로 읽지 않습니다.
 - 실제 실행 환경에서는 OS 환경변수, systemd EnvironmentFile, Docker 환경변수, 또는 Spring 설정 파일을 통해 값을 주입해야 합니다.
 
@@ -163,23 +194,116 @@ http://localhost:8080/v3/api-docs
 
 | Method | Path | Status |
 | --- | --- | --- |
-| POST | `/auth/register` | Mock |
-| POST | `/auth/login` | Mock |
-| POST | `/auth/refresh` | Mock |
-| POST | `/auth/logout` | Mock |
+| POST | `/auth/register` | Mock / DB implemented |
+| POST | `/auth/login` | Mock / DB implemented |
+| POST | `/auth/refresh` | Mock / DB implemented |
+| POST | `/auth/logout` | Mock / DB implemented |
 
 ### User
 
 | Method | Path | Status |
 | --- | --- | --- |
-| GET | `/users/me` | Contract only |
+| GET | `/users/me` | Mock / DB implemented |
+| GET | `/users/me/groups` | Mock / DB implemented |
+| PATCH | `/users/me` | Mock / DB implemented |
+| PATCH | `/users/me/password` | Mock / DB implemented |
+| DELETE | `/users/me` | Mock / DB implemented |
+
+### Group
+
+| Method | Path | Description | Authentication | Status |
+| --- | --- | --- | --- | --- |
+| POST | `/groups` | 인증된 사용자를 OWNER로 하여 그룹 생성 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/groups` | 전체 그룹 목록 조회 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/groups/{groupId}` | 그룹 기본 정보와 멤버 목록 조회 | `access_token` Cookie | Mock / DB implemented |
+| POST | `/groups/{groupId}/members` | 인증된 사용자를 그룹 멤버로 가입 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}/members/me` | 인증된 사용자가 그룹에서 탈퇴 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}/members/{memberId}` | OWNER가 다른 현재 그룹 멤버를 강퇴 | `access_token` Cookie | Mock / DB implemented |
+| PATCH | `/groups/{groupId}/owner` | OWNER가 현재 멤버에게 소유권 이전 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}` | OWNER만 남은 그룹을 폐쇄 | `access_token` Cookie | Mock / DB implemented |
+
+그룹 API는 access token Cookie 인증과 DB profile에서 활성 사용자 검증을 요구합니다.
+그룹 생성·가입·탈퇴의 사용자 식별자는 요청 body/path가 아닌 인증 principal에서 가져옵니다.
+
+### Problem
+
+| Method | Path | Description | Authentication | Status |
+| --- | --- | --- | --- | --- |
+| GET | `/problems?page=&size=` | 문제 번호 오름차순의 페이지 단위 문제 목록 조회 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/problems/{problemId}` | 문제 제공자·문제 번호·난이도 등 상세 조회 | `access_token` Cookie | Mock / DB implemented |
+
+문제 목록은 `page`(0부터 시작, 기본값 0)와 `size`(기본값 20, 최대 100)를 query parameter로 받습니다.
+문제 번호는 `externalProblemId` 문자열 오름차순으로, 같은 번호는 `provider` 오름차순으로 정렬합니다.
+`difficulty`는 제공자별 원본 값이며, 아직 입력되지 않은 문제는 `null`입니다.
+
+### Admin Problem
+
+| Method | Path | Description | Authentication | Status |
+| --- | --- | --- | --- | --- |
+| POST | `/admin/problems` | 전역 문제 카탈로그에 문제 등록 | `access_token` Cookie + global `ADMIN` | DB implemented |
+| PUT | `/admin/problems/{problemId}` | 전역 문제 카탈로그 정보 전체 수정 | `access_token` Cookie + global `ADMIN` | DB implemented |
+| DELETE | `/admin/problems/{problemId}` | 전역 문제 카탈로그에서 문제 삭제 | `access_token` Cookie + global `ADMIN` | DB implemented |
+
+전역 `ADMIN`은 문제 카탈로그 관리 권한이며, 그룹의 `OWNER` 권한과 분리됩니다.
+
+### Problem Set
+
+| Method | Path | Description | Authentication | Status |
+| --- | --- | --- | --- | --- |
+| POST | `/groups/{groupId}/problem-sets` | 문제집 생성 | `access_token` Cookie | Mock / DB implemented |
+| PUT | `/groups/{groupId}/problem-sets/{problemSetId}` | 문제집 이름과 문제 목록을 전체 교체 방식으로 수정 | `access_token` Cookie | Mock / DB implemented |
+| POST | `/groups/{groupId}/problem-sets/{problemSetId}/problems` | 기존 문제집에 문제를 추가 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}/problem-sets/{problemSetId}` | 생성자 또는 OWNER가 문제집과 연결 항목을 삭제 | `access_token` Cookie | Mock / DB implemented |
+
+문제집 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다.
+생성자·수정/문제 추가·삭제 요청자의 식별자는 요청 body나 path가 아닌 인증 principal에서 가져옵니다.
+문제 목록은 `problems` 배열로 전달하며, 각 항목은 `provider`, `externalProblemId`, `name`, `url`을 가집니다.
+DB profile의 서버는 UUID `problemId`를 생성하고, 동일한 `provider`와 `externalProblemId`는 하나의 문제로 재사용합니다.
+요청에 포함된 `name`과 `url`이 있으면 최신 값으로 갱신합니다. mock profile은 상태를 저장하지 않으므로 각 요청에 독립적인 응답을 반환합니다.
+
+### Practice
+
+| Method | Path | Description | Authentication | Status |
+| --- | --- | --- | --- | --- |
+| GET | `/groups/{groupId}/practices` | 현재 그룹 멤버가 연습 목록을 시작 시각 내림차순으로 조회 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/groups/{groupId}/practices/{practiceId}` | 현재 그룹 멤버가 연습 정보와 포함된 문제 목록을 조회 | `access_token` Cookie | Mock / DB implemented |
+| POST | `/groups/{groupId}/practices` | 연습 생성 | `access_token` Cookie | Mock / DB implemented |
+| PUT | `/groups/{groupId}/practices/{practiceId}` | 현재 그룹 멤버가 종료 전 연습의 이름·기간 수정 | `access_token` Cookie | Mock / DB implemented |
+| POST | `/groups/{groupId}/practices/{practiceId}/problems` | 현재 그룹 멤버가 종료 전 연습에 문제 등록 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}/practices/{practiceId}` | 생성자 또는 OWNER가 연습과 연결 항목을 삭제 | `access_token` Cookie | Mock / DB implemented |
+
+연습 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다. 생성자·수정/문제 추가·삭제 요청자의 식별자는 요청 body나 path가 아닌 인증 principal에서 가져옵니다.
+
+### Solution
+
+| Method | Path | Description | Authentication | Status |
+| --- | --- | --- | --- | --- |
+| POST | `/solutions` | 인증된 사용자의 풀이 등록 | `access_token` Cookie | Mock / DB implemented |
+| PUT | `/solutions/{solutionId}` | 작성자 본인이 풀이 수정 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/solutions/{solutionId}` | 풀이 삭제 예약 (5분 뒤 물리 삭제) | `access_token` Cookie | Mock / DB implemented |
+| POST | `/solutions/{solutionId}/restore` | 삭제 예약 풀이 복구 (5분 이내) | `access_token` Cookie | Mock / DB implemented |
+| GET | `/solutions?page=&size=` | 풀이 목록 조회 (최신 수정순) | `access_token` Cookie | Mock / DB implemented |
+| GET | `/solutions/{solutionId}` | 풀이 상세 조회 | `access_token` Cookie | Mock / DB implemented |
+
+풀이 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다. 작성자·조회자의 식별자는 인증 principal에서 가져옵니다.
+목록은 최신 수정 시각 순으로 정렬하며, `page`(0부터 시작)와 `size`(기본값 20, 최대 100)를 받습니다.
+등록·수정 요청의 `code`는 UTF-8 기준 최대 32KiB입니다. 등록은 사용자별 분당 3회·시간당 20회·일당 100회, 수정은 분당 10회·시간당 120회·일당 500회로 제한하며 초과 시 `429 RATE_LIMITED`와 `Retry-After` 헤더를 반환합니다.
 
 ## Mock API
+
+`mock` profile에서는 DB 연결 없이 인증 API 흐름을 확인할 수 있습니다.
+로그인과 토큰 갱신은 고정된 Mock 사용자 ID로 서명된 Access Token Cookie를 발급합니다.
+
+```txt
+Mock user id: 550e8400-e29b-41d4-a716-446655440000
+Mock user email: user@example.com
+Mock user nickname: orbone-user
+```
 
 ### Login
 
 ```bash
-curl -i -X POST http://localhost:8080/auth/login \
+curl -i -c cookies.txt -X POST http://localhost:8080/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com","password":"password"}'
 ```
@@ -191,6 +315,9 @@ curl -i -X POST http://localhost:8080/auth/login \
   "message": "Login successful"
 }
 ```
+
+로그인 성공 시 `access_token`, `refresh_token` Cookie가 발급됩니다.
+Mock login은 요청 형식 검증만 수행하며 실제 계정 비밀번호 검증은 하지 않습니다.
 
 ### Register
 
@@ -207,6 +334,74 @@ curl -i -X POST http://localhost:8080/auth/register \
   "message": "Registration successful"
 }
 ```
+
+### Refresh
+
+```bash
+curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:8080/auth/refresh
+```
+
+응답 예시:
+
+```json
+{
+  "message": "Token refreshed"
+}
+```
+
+Mock refresh는 새 `access_token`, `refresh_token` Cookie를 다시 발급합니다.
+
+### Logout
+
+```bash
+curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:8080/auth/logout
+```
+
+응답 예시:
+
+```json
+{
+  "message": "Logout successful"
+}
+```
+
+### Get current user
+
+```bash
+curl -i -b cookies.txt -X GET http://localhost:8080/users/me
+```
+
+응답 예시:
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "email": "user@example.com",
+  "nickname": "orbone-user"
+}
+```
+
+`/users/me`는 유효한 `access_token` Cookie가 필요합니다.
+인증 Cookie가 없거나 유효하지 않으면 `UNAUTHENTICATED` 응답을 반환합니다.
+
+### Change password
+
+```bash
+curl -i -b cookies.txt -X PATCH http://localhost:8080/users/me/password \
+  -H "Content-Type: application/json" \
+  -d '{"currentPassword":"password","newPassword":"newPassword123!"}'
+```
+
+응답 예시:
+
+```json
+{
+  "message": "Password changed successfully"
+}
+```
+
+Mock password change는 요청 형식과 인증 Cookie만 검증하며 실제 비밀번호 변경은 수행하지 않습니다.
+공통 인증 오류 코드는 [docs/error-codes.md](docs/error-codes.md)를 참고합니다.
 
 ## Database / Migration
 
@@ -238,3 +433,20 @@ src/main/resources/db/migration/V1__create_auth_tables.sql
 ```
 
 API 변경 시 controller/service test 추가를 고려합니다.
+
+## Formatting
+
+Java 코드 포맷과 소스 파일 기본 규칙은 Spotless와 `.editorconfig`로 관리합니다.
+
+```bash
+./mvnw spotless:check
+```
+
+포맷 위반은 다음 명령으로 자동 수정합니다.
+
+```bash
+./mvnw spotless:apply
+```
+
+기본 소스 파일 규칙은 UTF-8, LF, final newline, trailing whitespace 제거입니다.
+SQL 파일도 동일한 기본 규칙을 적용하되, 이미 적용된 Flyway migration SQL은 checksum 보호를 위해 포맷 대상에서 제외합니다.
