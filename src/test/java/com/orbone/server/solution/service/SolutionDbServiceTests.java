@@ -7,6 +7,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.orbone.server.auth.entity.UserAccount;
+import com.orbone.server.auth.repository.UserAccountRepository;
+import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.entity.Problem;
 import com.orbone.server.problem.repository.ProblemRepository;
 import com.orbone.server.problem.service.ProblemNotFoundException;
@@ -31,8 +34,9 @@ class SolutionDbServiceTests {
   private final ProblemSolutionRepository problemSolutionRepository =
       mock(ProblemSolutionRepository.class);
   private final ProblemRepository problemRepository = mock(ProblemRepository.class);
+  private final UserAccountRepository userAccountRepository = mock(UserAccountRepository.class);
   private final SolutionDbService solutionDbService =
-      new SolutionDbService(problemSolutionRepository, problemRepository);
+      new SolutionDbService(problemSolutionRepository, problemRepository, userAccountRepository);
 
   @Test
   void createSolutionSavesRequestedDetailsForExistingProblem() {
@@ -256,6 +260,13 @@ class SolutionDbServiceTests {
   @Test
   void getSolutionsUsesAllSolutionsWhenNoFilterIsProvided() {
     ProblemSolution publicSolution = solution(AUTHOR_ID, false);
+    Problem problem =
+        new Problem(
+            publicSolution.getProblemId(), ProblemProvider.BOJ, "1000", "A+B", null, "BRONZE_5");
+    when(userAccountRepository.findAllById(org.mockito.ArgumentMatchers.any()))
+        .thenReturn(List.of(userAccount(AUTHOR_ID, "algo_master")));
+    when(problemRepository.findAllById(org.mockito.ArgumentMatchers.any()))
+        .thenReturn(List.of(problem));
     when(problemSolutionRepository.findAllVisibleByViewerId(
             org.mockito.ArgumentMatchers.eq(OTHER_USER_ID),
             org.mockito.ArgumentMatchers.any(Pageable.class)))
@@ -266,6 +277,14 @@ class SolutionDbServiceTests {
     assertThat(response.solutions())
         .extracting(solution -> solution.solutionId())
         .containsExactly(publicSolution.getId());
+    assertThat(response.solutions().get(0))
+        .extracting(
+            solution -> solution.authorNickname(),
+            solution -> solution.problemName(),
+            solution -> solution.problemProvider(),
+            solution -> solution.problemNumber(),
+            solution -> solution.problemDifficulty())
+        .containsExactly("algo_master", "A+B", ProblemProvider.BOJ, "1000", "BRONZE_5");
     verify(problemSolutionRepository)
         .findAllVisibleByViewerId(
             org.mockito.ArgumentMatchers.eq(OTHER_USER_ID),
@@ -276,10 +295,13 @@ class SolutionDbServiceTests {
   void getSolutionDetailReturnsPublicSolution() {
     ProblemSolution solution = solution(AUTHOR_ID, false);
     when(problemSolutionRepository.findById(solution.getId())).thenReturn(Optional.of(solution));
+    when(userAccountRepository.findById(AUTHOR_ID))
+        .thenReturn(Optional.of(userAccount(AUTHOR_ID, "algo_master")));
 
     var response = solutionDbService.getSolutionDetail(OTHER_USER_ID, solution.getId());
 
     assertThat(response.solutionId()).isEqualTo(solution.getId());
+    assertThat(response.authorNickname()).isEqualTo("algo_master");
     assertThat(response.code()).isEqualTo("class Main {}");
   }
 
@@ -320,5 +342,15 @@ class SolutionDbServiceTests {
 
   private SolutionUpdateRequest updateRequest() {
     return new SolutionUpdateRequest("Java", "class Main {}", true, false, null, null, null);
+  }
+
+  private UserAccount userAccount(String userId, String nickname) {
+    return new UserAccount(
+        userId,
+        "user@example.com",
+        nickname,
+        "hashed",
+        LocalDateTime.of(2026, 8, 1, 0, 0),
+        LocalDateTime.of(2026, 8, 1, 0, 0));
   }
 }
