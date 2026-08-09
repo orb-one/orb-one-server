@@ -75,4 +75,12 @@ jobs:
           test -f "$DEPLOY_ENV_FILE"
           bash ./mvnw clean package -DskipTests
           docker compose -p orb-one-server --env-file "$DEPLOY_ENV_FILE" up -d --build --remove-orphans
-          curl --fail --retry 10 --retry-delay 3 http://127.0.0.1:8083/swagger-ui.html
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8083/swagger-ui/index.html; then
+              exit 0
+            fi
+            echo "Waiting for server readiness (${attempt}/20)"
+            sleep 3
+          done
+          echo "Server did not become ready within 60 seconds."
+          exit 1
