@@ -11,6 +11,8 @@ import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
+import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateResponse;
 import com.orbone.server.problemset.entity.ProblemSet;
@@ -132,6 +134,44 @@ public class ProblemSetDbService implements ProblemSetService {
 
     problemSetItemRepository.deleteAllByProblemSetId(problemSetId);
     problemSetRepository.delete(problemSet);
+  }
+
+  @Override
+  public List<ProblemSetSummaryResponse> getProblemSets(UUID groupId, UUID viewerId) {
+    validateGroupMember(groupId, viewerId);
+
+    return problemSetRepository.findAllByGroupId(groupId).stream()
+        .map(
+            problemSet ->
+                new ProblemSetSummaryResponse(
+                    problemSet.getId(),
+                    problemSet.getName(),
+                    (int) problemSetItemRepository.countByProblemSetId(problemSet.getId()),
+                    problemSet.getCreatedBy(),
+                    problemSet.getCreatedAt()))
+        .toList();
+  }
+
+  @Override
+  public ProblemSetDetailResponse getProblemSetDetail(
+      UUID groupId, UUID problemSetId, UUID viewerId) {
+    ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
+    validateGroupMember(groupId, viewerId);
+
+    List<UUID> problemIds =
+        problemSetItemRepository.findAllByProblemSetId(problemSetId).stream()
+            .map(ProblemSetItem::getProblemId)
+            .toList();
+    List<ProblemResponse> problems = problemCatalogService.findAll(problemIds);
+
+    return new ProblemSetDetailResponse(
+        problemSet.getId(),
+        problemSet.getGroupId(),
+        problemSet.getName(),
+        problems,
+        problemSet.getCreatedBy(),
+        problemSet.getCreatedAt(),
+        problemSet.getUpdatedAt());
   }
 
   private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {

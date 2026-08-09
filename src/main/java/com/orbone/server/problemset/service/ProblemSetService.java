@@ -4,15 +4,18 @@ import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
+import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateResponse;
+import java.util.List;
 import java.util.UUID;
 
 /**
  * 문제집 관련 비즈니스 로직 인터페이스.
- * 현재 범위: 생성 / 전체 수정(교체) / 문제 추가. 목록·상세 조회는 필요 없다고 판단해 제외했다.
+ * 범위: 생성 / 전체 수정(교체) / 문제 추가 / 삭제 / 목록·상세 조회.
  *
- * 생성자/요청자 id는 더 이상 요청 body에서 받지 않고, 컨트롤러에서 인증 principal로부터
+ * 생성자/요청자/조회자 id는 요청 body에서 받지 않고, 컨트롤러에서 인증 principal로부터
  * 꺼내 파라미터로 전달한다 (ID 위조 방지).
  */
 public interface ProblemSetService {
@@ -62,4 +65,24 @@ public interface ProblemSetService {
    * @param requesterId 인증된 삭제 요청자 ID
    */
   void deleteProblemSet(UUID groupId, UUID problemSetId, UUID requesterId);
+
+  /**
+   * 그룹 안의 문제집 목록을 조회한다 (요약 정보: 이름, 문제 개수 등). 현재 그룹 멤버만
+   * 조회할 수 있다.
+   *
+   * @param groupId  조회할 그룹의 ID
+   * @param viewerId 인증된 조회자 ID (그룹 멤버십 확인용)
+   * @return 문제집 요약 목록
+   */
+  List<ProblemSetSummaryResponse> getProblemSets(UUID groupId, UUID viewerId);
+
+  /**
+   * 문제집 상세 정보(포함된 문제 전체 목록 포함)를 조회한다. 현재 그룹 멤버만 조회할 수 있다.
+   *
+   * @param groupId      문제집이 속한 그룹의 ID
+   * @param problemSetId 조회할 문제집의 ID
+   * @param viewerId     인증된 조회자 ID (그룹 멤버십 확인용)
+   * @return 문제집 상세 정보
+   */
+  ProblemSetDetailResponse getProblemSetDetail(UUID groupId, UUID problemSetId, UUID viewerId);
 }
