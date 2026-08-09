@@ -62,6 +62,8 @@ public class SecurityConfig {
             auth ->
                 auth.requestMatchers(HttpMethod.OPTIONS, "/**")
                     .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/auth/csrf")
+                    .permitAll()
                     .requestMatchers(
                         HttpMethod.POST,
                         "/auth/register",

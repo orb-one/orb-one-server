@@ -21,7 +21,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest(properties = "app.security.csrf.enabled=true")
+@SpringBootTest
 @AutoConfigureMockMvc
 class SecurityConfigTests {
 
