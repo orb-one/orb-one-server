@@ -13,6 +13,7 @@ public record SolutionDetailResponse(
     @Schema(description = "풀이 ID") UUID solutionId,
     @Schema(description = "문제 ID") UUID problemId,
     @Schema(description = "작성자 ID") String userId,
+    @Schema(description = "작성자 닉네임") String authorNickname,
     @Schema(description = "사용 언어") String language,
     @Schema(description = "소스 코드") String code,
     @Schema(description = "풀이 설명") String description,

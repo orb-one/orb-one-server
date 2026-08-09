@@ -1,5 +1,6 @@
 package com.orbone.server.solution.service;
 
+import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.solution.dto.SolutionCreateRequest;
 import com.orbone.server.solution.dto.SolutionCreateResponse;
 import com.orbone.server.solution.dto.SolutionDetailResponse;
@@ -37,6 +38,7 @@ public class SolutionMockService implements SolutionService {
         solutionId,
         UUID.randomUUID(),
         editorId,
+        "mock-author",
         request.language(),
         request.code(),
         request.description(),
@@ -68,6 +70,11 @@ public class SolutionMockService implements SolutionService {
             UUID.randomUUID(),
             problemId != null ? problemId : UUID.randomUUID(),
             userId != null ? userId : viewerId,
+            "mock-author",
+            "A+B",
+            ProblemProvider.BOJ,
+            "1000",
+            "BRONZE_5",
             "Java",
             true,
             false,
@@ -82,6 +89,7 @@ public class SolutionMockService implements SolutionService {
         solutionId,
         UUID.randomUUID(),
         viewerId,
+        "mock-author",
         "Java",
         "public class Main { public static void main(String[] args) { } }",
         "간단한 완전탐색으로 풀었습니다. (Mock)",
