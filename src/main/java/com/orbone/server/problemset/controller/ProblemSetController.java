@@ -6,6 +6,8 @@ import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
+import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateResponse;
 import com.orbone.server.problemset.service.ProblemSetService;
@@ -17,11 +19,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -41,6 +45,9 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>POST /groups/{groupId}/problem-sets/{problemSetId}/problems:
  *       기존 문제집에 문제 추가
  *   <li>DELETE /groups/{groupId}/problem-sets/{problemSetId}: 문제집 삭제
+ *   <li>GET /groups/{groupId}/problem-sets: 그룹 내 문제집 목록 조회
+ *   <li>GET /groups/{groupId}/problem-sets/{problemSetId}: 문제집 상세 조회
+ *       (포함된 문제 전체 목록 포함)
  * </ul>
  *
  * <p>SecurityConfig에 따라 모든 API는 유효한 access_token Cookie가 필요하다.
@@ -224,5 +231,77 @@ public class ProblemSetController {
       @AuthenticationPrincipal String requesterId) {
     problemSetService.deleteProblemSet(groupId, problemSetId, UUID.fromString(requesterId));
     return ResponseEntity.noContent().build();
+  }
+
+  /**
+   * 그룹 안의 문제집 목록을 조회한다 (요약 정보: 이름, 문제 개수 등). 현재 그룹 멤버만
+   * 조회할 수 있다.
+   *
+   * @param groupId  조회할 그룹의 ID
+   * @param viewerId 인증된 조회자 ID
+   * @return 문제집 요약 목록
+   */
+  @Operation(
+      summary = "그룹 내 문제집 목록 조회",
+      description = "그룹 안의 문제집을 요약 정보(이름, 문제 개수 등)로 조회한다. 현재 그룹 멤버만 조회할 수 있다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "문제집 목록 조회 성공",
+        content = @Content(schema = @Schema(implementation = ProblemSetSummaryResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "그룹 멤버가 아님",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @GetMapping
+  public ResponseEntity<List<ProblemSetSummaryResponse>> getProblemSets(
+      @PathVariable UUID groupId, @AuthenticationPrincipal String viewerId) {
+    List<ProblemSetSummaryResponse> response =
+        problemSetService.getProblemSets(groupId, UUID.fromString(viewerId));
+    return ResponseEntity.ok(response);
+  }
+
+  /**
+   * 문제집 상세 정보(포함된 문제 전체 목록 포함)를 조회한다. 현재 그룹 멤버만 조회할 수 있다.
+   *
+   * @param groupId      문제집이 속한 그룹의 ID
+   * @param problemSetId 조회할 문제집의 ID
+   * @param viewerId     인증된 조회자 ID
+   * @return 문제집 상세 정보
+   */
+  @Operation(
+      summary = "문제집 상세 조회",
+      description = "문제집의 상세 정보와 포함된 문제 전체 목록을 조회한다. 현재 그룹 멤버만 조회할 수 있다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "문제집 상세 조회 성공",
+        content = @Content(schema = @Schema(implementation = ProblemSetDetailResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "그룹 멤버가 아님",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "문제집을 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @GetMapping("/{problemSetId}")
+  public ResponseEntity<ProblemSetDetailResponse> getProblemSetDetail(
+      @PathVariable UUID groupId,
+      @PathVariable UUID problemSetId,
+      @AuthenticationPrincipal String viewerId) {
+    ProblemSetDetailResponse response =
+        problemSetService.getProblemSetDetail(groupId, problemSetId, UUID.fromString(viewerId));
+    return ResponseEntity.ok(response);
   }
 }

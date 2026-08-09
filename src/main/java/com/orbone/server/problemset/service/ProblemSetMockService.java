@@ -6,6 +6,8 @@ import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
+import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateResponse;
 import java.time.LocalDateTime;
@@ -74,6 +76,29 @@ public class ProblemSetMockService implements ProblemSetService {
     // 실제 DB 버전에서는 문제집의 그룹 소속과 요청자의 현재 멤버십을 확인한 뒤,
     // 생성자 또는 그룹 OWNER만 problem_set_item과 problem_set을 순서대로 삭제한다.
     // mock은 저장 상태가 없으므로 성공 응답(204)을 위한 호출만 지원한다.
+  }
+
+  @Override
+  public List<ProblemSetSummaryResponse> getProblemSets(UUID groupId, UUID viewerId) {
+    // 실제 DB 버전에서는 groupId로 문제집들을 조회하고 문제집별 문제 개수를 센다.
+    // mock 단계에서는 고정된 더미 목록 1개를 반환한다.
+    return List.of(
+        new ProblemSetSummaryResponse(
+            UUID.randomUUID(), "예제 문제집 (Mock)", 3, viewerId, LocalDateTime.now().minusDays(1)));
+  }
+
+  @Override
+  public ProblemSetDetailResponse getProblemSetDetail(
+      UUID groupId, UUID problemSetId, UUID viewerId) {
+    // mock 단계에서는 요청받은 groupId/problemSetId를 그대로 담은 고정 더미 데이터를 반환한다.
+    return new ProblemSetDetailResponse(
+        problemSetId,
+        groupId,
+        "예제 문제집 (Mock)",
+        List.of(),
+        viewerId,
+        LocalDateTime.now().minusDays(1),
+        LocalDateTime.now());
   }
 
   private List<ProblemResponse> toResponses(List<ProblemRequest> problems) {
