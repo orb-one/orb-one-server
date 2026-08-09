@@ -2,6 +2,7 @@ package com.orbone.server.common.error;
 
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemNotFoundException;
+import com.orbone.server.solution.service.SolutionInvalidDraftTransitionException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -105,6 +106,11 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(ProblemNotFoundException.class)
   public ResponseEntity<ErrorResponse> handleProblemNotFound() {
     return errorResponse(ErrorCode.PROBLEM_NOT_FOUND);
+  }
+
+  @ExceptionHandler(SolutionInvalidDraftTransitionException.class)
+  public ResponseEntity<ErrorResponse> handleSolutionInvalidDraftTransition() {
+    return errorResponse(ErrorCode.INVALID_FIELD);
   }
 
   @ExceptionHandler(Exception.class)

@@ -76,7 +76,24 @@ class SolutionExistingApiIntegrationTests {
   @Test
   void createSolutionRejectsMissingRequiredFields() throws Exception {
     mockMvc
-        .perform(postRequest().content("{\"problemId\":\"" + PROBLEM_ID + "\",\"code\":\"\"}"))
+        .perform(
+            postRequest("30000000-0000-0000-0000-000000000010")
+                .content("{\"problemId\":\"" + PROBLEM_ID + "\",\"code\":\"\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_FIELD"));
+  }
+
+  @Test
+  void createSolutionRejectsCodeLargerThan32KiBInUtf8() throws Exception {
+    String oversizedCode = "가".repeat(10_923);
+
+    mockMvc
+        .perform(
+            postRequest("30000000-0000-0000-0000-000000000011")
+                .content(
+                    objectMapper.writeValueAsString(
+                        new SolutionCreateRequest(
+                            PROBLEM_ID, "Java", oversizedCode, true, false, null, null, null))))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_FIELD"));
   }
@@ -94,7 +111,7 @@ class SolutionExistingApiIntegrationTests {
 
   @Test
   void getSolutionsReturnsFilteredList() throws Exception {
-    when(solutionService.getSolutions(AUTHOR_ID, OTHER_USER_ID, PROBLEM_ID))
+    when(solutionService.getSolutions(AUTHOR_ID, OTHER_USER_ID, PROBLEM_ID, 0, 20))
         .thenReturn(
             new SolutionListResponse(
                 List.of(
@@ -105,7 +122,11 @@ class SolutionExistingApiIntegrationTests {
                         "Java",
                         true,
                         false,
-                        LocalDateTime.of(2026, 8, 6, 0, 0)))));
+                        LocalDateTime.of(2026, 8, 6, 0, 0))),
+                0,
+                20,
+                1,
+                1));
 
     mockMvc
         .perform(
@@ -114,14 +135,16 @@ class SolutionExistingApiIntegrationTests {
                 .param("problemId", PROBLEM_ID.toString()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.solutions[0].solutionId").value(SOLUTION_ID.toString()))
-        .andExpect(jsonPath("$.solutions[0].userId").value(OTHER_USER_ID));
+        .andExpect(jsonPath("$.solutions[0].userId").value(OTHER_USER_ID))
+        .andExpect(jsonPath("$.page").value(0))
+        .andExpect(jsonPath("$.size").value(20));
 
-    verify(solutionService).getSolutions(AUTHOR_ID, OTHER_USER_ID, PROBLEM_ID);
+    verify(solutionService).getSolutions(AUTHOR_ID, OTHER_USER_ID, PROBLEM_ID, 0, 20);
   }
 
   @Test
   void getSolutionsFiltersByProblemIdWhenUserIdIsAbsent() throws Exception {
-    when(solutionService.getSolutions(AUTHOR_ID, null, PROBLEM_ID))
+    when(solutionService.getSolutions(AUTHOR_ID, null, PROBLEM_ID, 0, 20))
         .thenReturn(
             new SolutionListResponse(
                 List.of(
@@ -132,14 +155,18 @@ class SolutionExistingApiIntegrationTests {
                         "Java",
                         true,
                         false,
-                        LocalDateTime.of(2026, 8, 6, 0, 0)))));
+                        LocalDateTime.of(2026, 8, 6, 0, 0))),
+                0,
+                20,
+                1,
+                1));
 
     mockMvc
         .perform(getRequest("/solutions").param("problemId", PROBLEM_ID.toString()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.solutions[0].problemId").value(PROBLEM_ID.toString()));
 
-    verify(solutionService).getSolutions(AUTHOR_ID, null, PROBLEM_ID);
+    verify(solutionService).getSolutions(AUTHOR_ID, null, PROBLEM_ID, 0, 20);
   }
 
   @Test
@@ -148,6 +175,14 @@ class SolutionExistingApiIntegrationTests {
         .perform(getRequest("/solutions").param("problemId", "not-a-uuid"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_PATH_VARIABLE"));
+  }
+
+  @Test
+  void getSolutionsRejectsOutOfRangePageSize() throws Exception {
+    mockMvc
+        .perform(getRequest("/solutions").param("size", "101"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_FIELD"));
   }
 
   @Test
@@ -221,8 +256,12 @@ class SolutionExistingApiIntegrationTests {
   }
 
   private MockHttpServletRequestBuilder postRequest() {
+    return postRequest(AUTHOR_ID);
+  }
+
+  private MockHttpServletRequestBuilder postRequest(String userId) {
     return post("/solutions")
-        .cookie(accessTokenCookie(AUTHOR_ID))
+        .cookie(accessTokenCookie(userId))
         .contentType(MediaType.APPLICATION_JSON);
   }
 

@@ -2,6 +2,7 @@ package com.orbone.server.solution.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.orbone.server.common.validation.Utf8ByteSize;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -24,7 +25,10 @@ public record SolutionCreateRequest(
     @NotNull(message = "problemId는 필수입니다.") @Schema(description = "풀이를 등록할 문제 ID") UUID problemId,
     @NotBlank(message = "language는 필수입니다.") @Schema(description = "사용 언어", example = "Java")
         String language,
-    @NotBlank(message = "code는 필수입니다.") @Schema(description = "소스 코드") String code,
+    @NotBlank(message = "code는 필수입니다.")
+        @Utf8ByteSize(max = 32 * 1024)
+        @Schema(description = "소스 코드 (UTF-8 기준 최대 32KiB)")
+        String code,
     @Schema(description = "정답 여부 (선택, 기본값 false)", example = "true") Boolean isSolved,
     @Schema(description = "임시 저장 여부 (선택, 기본값 false)", example = "false") Boolean isDraft,
     @Schema(description = "메모리 사용량 (선택, 단위는 프론트/채점 환경에서 정의)") Integer memoryUsage,

@@ -3,6 +3,8 @@ package com.orbone.server.solution.controller;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -115,6 +117,44 @@ class SolutionUpdateIntegrationTests {
         .andExpect(jsonPath("$.code").value("INVALID_FIELD"));
   }
 
+  @Test
+  void deleteSolutionSchedulesDeletionForAuthor() throws Exception {
+    mockMvc.perform(deleteRequest()).andExpect(status().isNoContent());
+
+    verify(solutionService).deleteSolution(AUTHOR_ID, SOLUTION_ID);
+  }
+
+  @Test
+  void deleteSolutionRejectsOtherUsersPublicSolution() throws Exception {
+    doThrow(new SolutionForbiddenException("작성자만 풀이를 삭제할 수 있습니다."))
+        .when(solutionService)
+        .deleteSolution(OTHER_USER_ID, SOLUTION_ID);
+
+    mockMvc
+        .perform(deleteRequest(OTHER_USER_ID))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+  }
+
+  @Test
+  void restoreSolutionRestoresDeletionWithinGracePeriod() throws Exception {
+    mockMvc.perform(restoreRequest()).andExpect(status().isNoContent());
+
+    verify(solutionService).restoreSolution(AUTHOR_ID, SOLUTION_ID);
+  }
+
+  @Test
+  void restoreSolutionReturnsNotFoundAfterGracePeriod() throws Exception {
+    doThrow(new SolutionNotFoundException("풀이를 찾을 수 없습니다."))
+        .when(solutionService)
+        .restoreSolution(AUTHOR_ID, SOLUTION_ID);
+
+    mockMvc
+        .perform(restoreRequest())
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("SOLUTION_NOT_FOUND"));
+  }
+
   private MockHttpServletRequestBuilder putRequest() {
     return putRequest(AUTHOR_ID);
   }
@@ -123,6 +163,20 @@ class SolutionUpdateIntegrationTests {
     return put("/solutions/{solutionId}", SOLUTION_ID)
         .cookie(new Cookie("access_token", jwtProvider.createAccessToken(userId)))
         .contentType(MediaType.APPLICATION_JSON);
+  }
+
+  private MockHttpServletRequestBuilder deleteRequest() {
+    return deleteRequest(AUTHOR_ID);
+  }
+
+  private MockHttpServletRequestBuilder deleteRequest(String userId) {
+    return delete("/solutions/{solutionId}", SOLUTION_ID)
+        .cookie(new Cookie("access_token", jwtProvider.createAccessToken(userId)));
+  }
+
+  private MockHttpServletRequestBuilder restoreRequest() {
+    return post("/solutions/{solutionId}/restore", SOLUTION_ID)
+        .cookie(new Cookie("access_token", jwtProvider.createAccessToken(AUTHOR_ID)));
   }
 
   private SolutionUpdateRequest updateRequest() {
