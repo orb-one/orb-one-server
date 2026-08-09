@@ -1,5 +1,6 @@
 package com.orbone.server.user.controller;
 
+import static com.orbone.server.support.fixture.UserAccountFixture.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -59,14 +60,7 @@ class UserControllerTests {
 
   @Test
   void getMeReturnsAuthenticatedDbUser() {
-    UserAccount userAccount =
-        new UserAccount(
-            USER_ID,
-            "member@example.com",
-            "member",
-            "hashed-password",
-            LocalDateTime.now(),
-            LocalDateTime.now());
+    UserAccount userAccount = user(USER_ID, "member@example.com", "member");
     when(userAccountRepositoryProvider.getIfAvailable()).thenReturn(userAccountRepository);
     when(userAccountRepository.findById(USER_ID)).thenReturn(Optional.of(userAccount));
 
@@ -116,14 +110,7 @@ class UserControllerTests {
 
   @Test
   void updateNicknameChangesAuthenticatedDbUser() {
-    UserAccount userAccount =
-        new UserAccount(
-            USER_ID,
-            "member@example.com",
-            "member",
-            "hashed-password",
-            LocalDateTime.now(),
-            LocalDateTime.now());
+    UserAccount userAccount = user(USER_ID, "member@example.com", "member");
     when(userAccountRepositoryProvider.getIfAvailable()).thenReturn(userAccountRepository);
     when(userAccountRepository.findById(USER_ID)).thenReturn(Optional.of(userAccount));
 
