@@ -84,16 +84,16 @@ class ProblemSetDbServiceTests {
   }
 
   @Test
-  void deleteProblemSetRejectsAdminWhoIsNotCreator() {
+  void deleteProblemSetRejectsMemberWhoIsNotCreator() {
     UUID groupId = UUID.randomUUID();
     UUID problemSetId = UUID.randomUUID();
-    UUID adminId = UUID.randomUUID();
+    UUID memberId = UUID.randomUUID();
     when(problemSetRepository.findById(problemSetId))
         .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
-    when(groupMemberRepository.findByGroupIdAndUserId(groupId, adminId))
-        .thenReturn(Optional.of(new GroupMember(groupId, adminId, GroupRole.ADMIN)));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, memberId))
+        .thenReturn(Optional.of(new GroupMember(groupId, memberId, GroupRole.MEMBER)));
 
-    assertThatThrownBy(() -> service().deleteProblemSet(groupId, problemSetId, adminId))
+    assertThatThrownBy(() -> service().deleteProblemSet(groupId, problemSetId, memberId))
         .isInstanceOf(ProblemSetForbiddenException.class);
 
     verify(problemSetItemRepository, never()).deleteAllByProblemSetId(problemSetId);

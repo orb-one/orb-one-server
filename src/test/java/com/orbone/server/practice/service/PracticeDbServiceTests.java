@@ -144,17 +144,17 @@ class PracticeDbServiceTests {
   }
 
   @Test
-  void deletePracticeRejectsAdminWhoIsNotCreator() {
+  void deletePracticeRejectsMemberWhoIsNotCreator() {
     UUID groupId = UUID.randomUUID();
     UUID practiceId = UUID.randomUUID();
-    UUID adminId = UUID.randomUUID();
+    UUID memberId = UUID.randomUUID();
     when(practiceRepository.findById(practiceId))
         .thenReturn(
             Optional.of(practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1))));
-    when(groupMemberRepository.findByGroupIdAndUserId(groupId, adminId))
-        .thenReturn(Optional.of(new GroupMember(groupId, adminId, GroupRole.ADMIN)));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, memberId))
+        .thenReturn(Optional.of(new GroupMember(groupId, memberId, GroupRole.MEMBER)));
 
-    assertThatThrownBy(() -> service().deletePractice(groupId, practiceId, adminId))
+    assertThatThrownBy(() -> service().deletePractice(groupId, practiceId, memberId))
         .isInstanceOf(PracticeForbiddenException.class);
 
     verify(practiceItemRepository, never()).deleteAllByPracticeId(practiceId);

@@ -2,6 +2,7 @@ package com.orbone.server.group.entity;
 
 import com.orbone.server.group.GroupRole;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
@@ -15,7 +16,7 @@ import org.hibernate.annotations.CreationTimestamp;
  * 계정(User)과 그룹(Group)의 N:M 관계를 표현하는 브릿지 엔티티.
  * 컬럼정의서 기준 {@code user_group_member} 테이블과 매핑된다.
  *
- * 컬럼: id(UUID, PK) / group_id / user_id / role(TINYINT: 0=일반,1=관리자,2=소유자) / joined_at
+ * 컬럼: id(UUID, PK) / group_id / user_id / role(TINYINT: 0=일반,2=소유자) / joined_at
  * (group_id, user_id) 조합은 유일해야 한다 (한 사용자가 같은 그룹에 중복 가입 불가).
  */
 @Entity
@@ -38,7 +39,8 @@ public class GroupMember {
   @Column(name = "user_id", nullable = false, columnDefinition = "CHAR(36)")
   private UUID userId;
 
-  /** role은 GroupRoleConverter를 통해 TINYINT(0/1/2) <-> GroupRole enum으로 변환된다. */
+  /** role은 GroupRoleConverter를 통해 TINYINT(0/2) <-> GroupRole enum으로 변환된다. */
+  @Convert(converter = GroupRoleConverter.class)
   @Column(name = "role", nullable = false, columnDefinition = "TINYINT")
   private GroupRole role;
 

@@ -6,7 +6,6 @@ package com.orbone.server.group;
  * 컬럼정의서 기준 {@code user_group_member.role}은 TINYINT로 저장되며 값의 의미는 다음과 같다.
  * <pre>
  *   0 : 일반 사용자 (MEMBER)
- *   1 : 관리자      (ADMIN)
  *   2 : 소유자      (OWNER)
  * </pre>
  * DB 연결 전인 지금은 이 enum이 Mock 응답을 만드는 데만 쓰이지만,
@@ -14,7 +13,6 @@ package com.orbone.server.group;
  */
 public enum GroupRole {
   MEMBER(0),
-  ADMIN(1),
   OWNER(2);
 
   private final int code;

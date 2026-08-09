@@ -31,6 +31,7 @@ public enum ErrorCode {
 
   // Problem
   PROBLEM_NOT_FOUND(HttpStatus.NOT_FOUND, "문제를 찾을 수 없습니다."),
+  DUPLICATE_PROBLEM(HttpStatus.CONFLICT, "이미 등록된 문제입니다."),
 
   // Problem Set
   PROBLEM_SET_NOT_FOUND(HttpStatus.NOT_FOUND, "문제집을 찾을 수 없습니다."),

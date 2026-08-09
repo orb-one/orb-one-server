@@ -1,5 +1,6 @@
 package com.orbone.server.problem.service;
 
+import com.orbone.server.problem.dto.AdminProblemRequest;
 import com.orbone.server.problem.dto.ProblemListResponse;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Profile("db")
-public class ProblemCatalogService implements ProblemQueryService {
+public class ProblemCatalogService implements ProblemQueryService, ProblemAdminService {
 
   private final ProblemRepository problemRepository;
 
@@ -43,6 +44,48 @@ public class ProblemCatalogService implements ProblemQueryService {
     return toResponse(problem);
   }
 
+  @Override
+  public ProblemResponse createProblem(AdminProblemRequest request) {
+    if (problemRepository.existsByProviderAndExternalProblemId(
+        request.provider(), request.externalProblemId())) {
+      throw new DuplicateProblemException("이미 등록된 문제입니다.");
+    }
+    Problem problem =
+        problemRepository.save(
+            new Problem(
+                UUID.randomUUID(),
+                request.provider(),
+                request.externalProblemId(),
+                request.name(),
+                request.url(),
+                request.difficulty()));
+    return toResponse(problem);
+  }
+
+  @Override
+  public ProblemResponse updateProblem(UUID problemId, AdminProblemRequest request) {
+    Problem problem = findProblem(problemId);
+    problemRepository
+        .findByProviderAndExternalProblemId(request.provider(), request.externalProblemId())
+        .filter(existing -> !existing.getId().equals(problemId))
+        .ifPresent(
+            existing -> {
+              throw new DuplicateProblemException("이미 등록된 문제입니다.");
+            });
+    problem.updateDetails(
+        request.provider(),
+        request.externalProblemId(),
+        request.name(),
+        request.url(),
+        request.difficulty());
+    return toResponse(problem);
+  }
+
+  @Override
+  public void deleteProblem(UUID problemId) {
+    problemRepository.delete(findProblem(problemId));
+  }
+
   public static ProblemResponse toResponse(Problem problem) {
     return new ProblemResponse(
         problem.getId(),
@@ -66,10 +109,7 @@ public class ProblemCatalogService implements ProblemQueryService {
 
   @Override
   public ProblemResponse getProblem(UUID problemId) {
-    return problemRepository
-        .findById(problemId)
-        .map(ProblemCatalogService::toResponse)
-        .orElseThrow(() -> new ProblemNotFoundException("문제를 찾을 수 없습니다. problemId=" + problemId));
+    return toResponse(findProblem(problemId));
   }
 
   public List<ProblemResponse> findAll(List<UUID> ids) {
@@ -81,5 +121,11 @@ public class ProblemCatalogService implements ProblemQueryService {
                     .map(ProblemCatalogService::toResponse)
                     .orElseThrow(() -> new IllegalStateException("등록된 문제를 찾을 수 없습니다: " + id)))
         .toList();
+  }
+
+  private Problem findProblem(UUID problemId) {
+    return problemRepository
+        .findById(problemId)
+        .orElseThrow(() -> new ProblemNotFoundException("문제를 찾을 수 없습니다. problemId=" + problemId));
   }
 }

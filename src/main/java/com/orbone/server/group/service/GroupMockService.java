@@ -56,7 +56,7 @@ public class GroupMockService implements GroupService {
             new GroupMemberResponse(
                 UUID.fromString("7c9e6679-7425-40de-944b-e07fc1f90ae7"),
                 "coding_beaver",
-                GroupRole.ADMIN),
+                GroupRole.MEMBER),
             new GroupMemberResponse(
                 UUID.fromString("e2a1a2e0-9c1a-4b1e-9a3b-2f6a1c9d5e11"),
                 "newbie_dev",

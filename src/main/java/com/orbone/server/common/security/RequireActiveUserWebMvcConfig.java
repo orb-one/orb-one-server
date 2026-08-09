@@ -8,13 +8,18 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class RequireActiveUserWebMvcConfig implements WebMvcConfigurer {
 
   private final RequireActiveUserInterceptor requireActiveUserInterceptor;
+  private final RequireAdminInterceptor requireAdminInterceptor;
 
-  public RequireActiveUserWebMvcConfig(RequireActiveUserInterceptor requireActiveUserInterceptor) {
+  public RequireActiveUserWebMvcConfig(
+      RequireActiveUserInterceptor requireActiveUserInterceptor,
+      RequireAdminInterceptor requireAdminInterceptor) {
     this.requireActiveUserInterceptor = requireActiveUserInterceptor;
+    this.requireAdminInterceptor = requireAdminInterceptor;
   }
 
   @Override
   public void addInterceptors(InterceptorRegistry registry) {
     registry.addInterceptor(requireActiveUserInterceptor);
+    registry.addInterceptor(requireAdminInterceptor);
   }
 }

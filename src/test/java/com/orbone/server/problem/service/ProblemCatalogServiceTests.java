@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.orbone.server.problem.ProblemProvider;
+import com.orbone.server.problem.dto.AdminProblemRequest;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.entity.Problem;
@@ -92,5 +93,59 @@ class ProblemCatalogServiceTests {
     org.assertj.core.api.Assertions.assertThatThrownBy(
             () -> problemCatalogService.getProblem(problemId))
         .isInstanceOf(ProblemNotFoundException.class);
+  }
+
+  @Test
+  void createProblemStoresDifficultyWhenProblemIdentityIsNew() {
+    AdminProblemRequest request =
+        new AdminProblemRequest(
+            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
+    when(problemRepository.existsByProviderAndExternalProblemId(ProblemProvider.BOJ, "1000"))
+        .thenReturn(false);
+    when(problemRepository.save(org.mockito.ArgumentMatchers.any(Problem.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    ProblemResponse response = problemCatalogService.createProblem(request);
+
+    assertThat(response.difficulty()).isEqualTo("BRONZE_5");
+    verify(problemRepository).save(org.mockito.ArgumentMatchers.any(Problem.class));
+  }
+
+  @Test
+  void updateProblemChangesAllCatalogFields() {
+    UUID problemId = UUID.randomUUID();
+    Problem problem =
+        new Problem(problemId, ProblemProvider.BOJ, "1000", "A+B", "https://old.example.com");
+    when(problemRepository.findById(problemId)).thenReturn(Optional.of(problem));
+    when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.SWEA, "1204"))
+        .thenReturn(Optional.empty());
+
+    ProblemResponse response =
+        problemCatalogService.updateProblem(
+            problemId,
+            new AdminProblemRequest(
+                ProblemProvider.SWEA, "1204", "최빈수 구하기", "https://example.com/1204", "D3"));
+
+    assertThat(response)
+        .isEqualTo(
+            new ProblemResponse(
+                problemId,
+                ProblemProvider.SWEA,
+                "1204",
+                "최빈수 구하기",
+                "https://example.com/1204",
+                "D3"));
+  }
+
+  @Test
+  void deleteProblemDeletesExistingProblem() {
+    UUID problemId = UUID.randomUUID();
+    Problem problem =
+        new Problem(problemId, ProblemProvider.BOJ, "1000", "A+B", "https://example.com/1000");
+    when(problemRepository.findById(problemId)).thenReturn(Optional.of(problem));
+
+    problemCatalogService.deleteProblem(problemId);
+
+    verify(problemRepository).delete(problem);
   }
 }
