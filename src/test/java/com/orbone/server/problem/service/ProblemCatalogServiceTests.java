@@ -1,5 +1,6 @@
 package com.orbone.server.problem.service;
 
+import static com.orbone.server.support.fixture.ProblemFixture.problem;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -48,8 +49,8 @@ class ProblemCatalogServiceTests {
   @Test
   void resolveOrUpdateUpdatesMetadataWhenProblemAlreadyExists() {
     UUID problemId = UUID.randomUUID();
-    Problem existing =
-        new Problem(problemId, ProblemProvider.BOJ, "1000", "기존 제목", "https://old.example.com");
+    var existing =
+        problem(problemId, ProblemProvider.BOJ, "1000", "기존 제목", "https://old.example.com");
     when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.BOJ, "1000"))
         .thenReturn(Optional.of(existing));
 
@@ -67,9 +68,8 @@ class ProblemCatalogServiceTests {
 
   @Test
   void getProblemsUsesExternalProblemIdThenProviderAscendingOrder() {
-    Problem problem =
-        new Problem(
-            UUID.randomUUID(), ProblemProvider.BOJ, "1000", "A+B", "https://example.com/1000");
+    var problem =
+        problem(UUID.randomUUID(), ProblemProvider.BOJ, "1000", "A+B", "https://example.com/1000");
     when(problemRepository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class)))
         .thenReturn(new PageImpl<>(List.of(problem), PageRequest.of(1, 10), 11));
 
@@ -114,8 +114,7 @@ class ProblemCatalogServiceTests {
   @Test
   void updateProblemChangesAllCatalogFields() {
     UUID problemId = UUID.randomUUID();
-    Problem problem =
-        new Problem(problemId, ProblemProvider.BOJ, "1000", "A+B", "https://old.example.com");
+    var problem = problem(problemId, ProblemProvider.BOJ, "1000", "A+B", "https://old.example.com");
     when(problemRepository.findById(problemId)).thenReturn(Optional.of(problem));
     when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.SWEA, "1204"))
         .thenReturn(Optional.empty());
@@ -140,8 +139,8 @@ class ProblemCatalogServiceTests {
   @Test
   void deleteProblemDeletesExistingProblem() {
     UUID problemId = UUID.randomUUID();
-    Problem problem =
-        new Problem(problemId, ProblemProvider.BOJ, "1000", "A+B", "https://example.com/1000");
+    var problem =
+        problem(problemId, ProblemProvider.BOJ, "1000", "A+B", "https://example.com/1000");
     when(problemRepository.findById(problemId)).thenReturn(Optional.of(problem));
 
     problemCatalogService.deleteProblem(problemId);
