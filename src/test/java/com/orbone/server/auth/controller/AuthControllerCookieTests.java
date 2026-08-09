@@ -1,6 +1,7 @@
 package com.orbone.server.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -36,6 +37,7 @@ class AuthControllerCookieTests {
     mockMvc
         .perform(
             post("/auth/register")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -55,6 +57,7 @@ class AuthControllerCookieTests {
         mockMvc
             .perform(
                 post("/auth/login")
+                    .with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         """
@@ -92,7 +95,7 @@ class AuthControllerCookieTests {
   void refreshSetsMockAuthCookies() throws Exception {
     List<String> cookies =
         mockMvc
-            .perform(post("/auth/refresh"))
+            .perform(post("/auth/refresh").with(csrf()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.message").value("Token refreshed"))
             .andReturn()
@@ -123,7 +126,7 @@ class AuthControllerCookieTests {
   void logoutClearsAuthCookies() throws Exception {
     List<String> cookies =
         mockMvc
-            .perform(post("/auth/logout"))
+            .perform(post("/auth/logout").with(csrf()))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()

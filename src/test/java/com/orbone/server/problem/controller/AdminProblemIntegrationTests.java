@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -59,6 +60,7 @@ class AdminProblemIntegrationTests {
     mockMvc
         .perform(
             post("/admin/problems")
+                .with(csrf())
                 .cookie(accessCookie(ADMIN_ID))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
@@ -87,6 +89,7 @@ class AdminProblemIntegrationTests {
     mockMvc
         .perform(
             put("/admin/problems/{problemId}", PROBLEM_ID)
+                .with(csrf())
                 .cookie(accessCookie(USER_ID))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
@@ -103,7 +106,7 @@ class AdminProblemIntegrationTests {
   @Test
   void unauthenticatedUserCannotDeleteProblem() throws Exception {
     mockMvc
-        .perform(delete("/admin/problems/{problemId}", PROBLEM_ID))
+        .perform(delete("/admin/problems/{problemId}", PROBLEM_ID).with(csrf()))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
 

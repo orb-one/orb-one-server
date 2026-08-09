@@ -2,6 +2,7 @@ package com.orbone.server.problemset.controller;
 
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -67,7 +68,9 @@ class ProblemSetDeletionIntegrationTests {
   @Test
   void deleteProblemSetWithoutAuthenticationReturnsUnauthorized() throws Exception {
     mockMvc
-        .perform(delete("/groups/{groupId}/problem-sets/{problemSetId}", GROUP_ID, PROBLEM_SET_ID))
+        .perform(
+            delete("/groups/{groupId}/problem-sets/{problemSetId}", GROUP_ID, PROBLEM_SET_ID)
+                .with(csrf()))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
   }
@@ -75,6 +78,7 @@ class ProblemSetDeletionIntegrationTests {
   private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
       deleteRequest() {
     return delete("/groups/{groupId}/problem-sets/{problemSetId}", GROUP_ID, PROBLEM_SET_ID)
+        .with(csrf())
         .cookie(new Cookie("access_token", jwtProvider.createAccessToken(REQUESTER_ID.toString())));
   }
 }

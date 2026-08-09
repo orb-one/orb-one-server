@@ -3,6 +3,7 @@ package com.orbone.server.group.controller;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -114,6 +115,7 @@ class GroupOwnershipTransferIntegrationTests {
     mockMvc
         .perform(
             patch("/groups/{groupId}/owner", GROUP_ID)
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"newOwnerId\":\"" + NEW_OWNER_ID + "\"}"))
         .andExpect(status().isUnauthorized())
@@ -127,6 +129,7 @@ class GroupOwnershipTransferIntegrationTests {
     mockMvc
         .perform(
             patch("/groups/{groupId}/owner", "invalid-group-id")
+                .with(csrf())
                 .cookie(accessTokenCookie())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"newOwnerId\":\"" + NEW_OWNER_ID + "\"}"))
@@ -144,6 +147,7 @@ class GroupOwnershipTransferIntegrationTests {
 
   private MockHttpServletRequestBuilder ownershipTransferRequest(UUID newOwnerId) {
     return patch("/groups/{groupId}/owner", GROUP_ID)
+        .with(csrf())
         .cookie(accessTokenCookie())
         .contentType(MediaType.APPLICATION_JSON)
         .content("{\"newOwnerId\":\"" + newOwnerId + "\"}");

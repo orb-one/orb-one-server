@@ -3,6 +3,7 @@ package com.orbone.server.solution.controller;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -104,6 +105,7 @@ class SolutionExistingApiIntegrationTests {
     mockMvc
         .perform(
             post("/solutions")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(createRequest())))
         .andExpect(status().isUnauthorized())
@@ -279,6 +281,7 @@ class SolutionExistingApiIntegrationTests {
 
   private MockHttpServletRequestBuilder postRequest(String userId) {
     return post("/solutions")
+        .with(csrf())
         .cookie(accessTokenCookie(userId))
         .contentType(MediaType.APPLICATION_JSON);
   }
