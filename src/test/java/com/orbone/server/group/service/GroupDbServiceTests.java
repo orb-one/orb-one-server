@@ -134,7 +134,7 @@ class GroupDbServiceTests {
     UUID newOwnerId = UUID.randomUUID();
     Group group = new Group("알고리즘 스터디", previousOwnerId);
     GroupMember previousOwner = new GroupMember(groupId, previousOwnerId, GroupRole.OWNER);
-    GroupMember newOwner = new GroupMember(groupId, newOwnerId, GroupRole.ADMIN);
+    GroupMember newOwner = new GroupMember(groupId, newOwnerId, GroupRole.MEMBER);
     when(groupRepository.findByIdForUpdate(groupId)).thenReturn(Optional.of(group));
     when(groupMemberRepository.findByGroupIdAndUserId(groupId, previousOwnerId))
         .thenReturn(Optional.of(previousOwner));
@@ -222,19 +222,19 @@ class GroupDbServiceTests {
   }
 
   @Test
-  void removeMemberAllowsOwnerToRemoveAdmin() {
+  void removeMemberAllowsOwnerToRemoveMember() {
     UUID groupId = UUID.randomUUID();
     UUID ownerId = UUID.randomUUID();
-    UUID adminId = UUID.randomUUID();
-    GroupMember targetAdmin = new GroupMember(groupId, adminId, GroupRole.ADMIN);
+    UUID memberId = UUID.randomUUID();
+    GroupMember targetMember = new GroupMember(groupId, memberId, GroupRole.MEMBER);
     when(groupRepository.findByIdForUpdate(groupId))
         .thenReturn(Optional.of(new Group("알고리즘 스터디", ownerId)));
-    when(groupMemberRepository.findByGroupIdAndUserId(groupId, adminId))
-        .thenReturn(Optional.of(targetAdmin));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, memberId))
+        .thenReturn(Optional.of(targetMember));
 
-    service().removeMember(groupId, ownerId, adminId);
+    service().removeMember(groupId, ownerId, memberId);
 
-    verify(groupMemberRepository).delete(targetAdmin);
+    verify(groupMemberRepository).delete(targetMember);
   }
 
   @Test
@@ -252,7 +252,7 @@ class GroupDbServiceTests {
   }
 
   @Test
-  void removeMemberRejectsAdminRequester() {
+  void removeMemberRejectsMemberRequester() {
     UUID groupId = UUID.randomUUID();
     UUID requesterId = UUID.randomUUID();
     when(groupRepository.findByIdForUpdate(groupId))
@@ -377,7 +377,7 @@ class GroupDbServiceTests {
         .thenReturn(
             List.of(
                 new GroupMember(groupId, ownerId, GroupRole.OWNER),
-                new GroupMember(groupId, UUID.randomUUID(), GroupRole.ADMIN)));
+                new GroupMember(groupId, UUID.randomUUID(), GroupRole.MEMBER)));
 
     assertThatThrownBy(() -> service().closeGroup(groupId, ownerId))
         .isInstanceOf(GroupNotEmptyException.class);

@@ -16,4 +16,4 @@ public record GroupMemberResponse(
     @Schema(description = "사용자 ID (UUID)", example = "3f2504e0-4f89-11d3-9a0c-0305e82c3301")
         UUID userId,
     @Schema(description = "닉네임", example = "algo_master") String nickname,
-    @Schema(description = "그룹 내 권한 (MEMBER / ADMIN / OWNER)", example = "OWNER") GroupRole role) {}
+    @Schema(description = "그룹 내 권한 (MEMBER / OWNER)", example = "OWNER") GroupRole role) {}

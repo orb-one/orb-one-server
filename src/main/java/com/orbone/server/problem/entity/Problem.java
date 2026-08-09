@@ -71,6 +71,19 @@ public class Problem {
     this.url = url;
   }
 
+  public void updateDetails(
+      ProblemProvider provider,
+      String externalProblemId,
+      String name,
+      String url,
+      String difficulty) {
+    this.provider = provider;
+    this.externalProblemId = externalProblemId;
+    this.name = name;
+    this.url = url;
+    this.difficulty = difficulty;
+  }
+
   public UUID getId() {
     return id;
   }

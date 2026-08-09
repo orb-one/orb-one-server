@@ -1,5 +1,6 @@
 package com.orbone.server.common.error;
 
+import com.orbone.server.problem.service.DuplicateProblemException;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemNotFoundException;
 import com.orbone.server.solution.service.SolutionInvalidDraftTransitionException;
@@ -106,6 +107,11 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(ProblemNotFoundException.class)
   public ResponseEntity<ErrorResponse> handleProblemNotFound() {
     return errorResponse(ErrorCode.PROBLEM_NOT_FOUND);
+  }
+
+  @ExceptionHandler(DuplicateProblemException.class)
+  public ResponseEntity<ErrorResponse> handleDuplicateProblem() {
+    return errorResponse(ErrorCode.DUPLICATE_PROBLEM);
   }
 
   @ExceptionHandler(SolutionInvalidDraftTransitionException.class)
