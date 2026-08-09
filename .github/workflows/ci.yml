@@ -47,3 +47,32 @@ jobs:
           path: target/surefire-reports
           if-no-files-found: ignore
           retention-days: 7
+
+  deploy-dev:
+    name: Deploy dev to Jetson
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    needs: verify
+    runs-on: [self-hosted, linux, arm64, jetson]
+    timeout-minutes: 20
+    concurrency:
+      group: jetson-dev-deploy
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build and deploy
+        env:
+          DEPLOY_ENV_FILE: /home/zener/Projects/orb-one-server/.env.docker
+        run: |
+          test -f "$DEPLOY_ENV_FILE"
+          bash ./mvnw clean package -DskipTests
+          docker compose -p orb-one-server --env-file "$DEPLOY_ENV_FILE" up -d --build --remove-orphans
+          curl --fail --retry 10 --retry-delay 3 http://127.0.0.1:8083/swagger-ui.html
