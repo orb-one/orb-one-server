@@ -122,7 +122,7 @@ public class GroupController {
    * @param groupId 조회할 그룹의 ID (UUID)
    * @return 그룹 홈 정보
    */
-  @Operation(summary = "그룹 홈 정보 조회", description = "그룹 기본 정보와 멤버 목록을 조회한다.")
+  @Operation(summary = "그룹 홈 정보 조회", description = "현재 그룹 멤버의 그룹 기본 정보와 멤버 목록을 조회한다.")
   @ApiResponses({
     @ApiResponse(
         responseCode = "200",
@@ -137,13 +137,18 @@ public class GroupController {
         description = "인증 실패",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
+        responseCode = "403",
+        description = "그룹 멤버 권한 필요",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
         responseCode = "404",
         description = "그룹을 찾을 수 없음",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @GetMapping("/{groupId}")
-  public ResponseEntity<GroupHomeResponse> getGroupHome(@PathVariable UUID groupId) {
-    GroupHomeResponse response = groupService.getGroupHome(groupId);
+  public ResponseEntity<GroupHomeResponse> getGroupHome(
+      @PathVariable UUID groupId, @AuthenticationPrincipal String requesterId) {
+    GroupHomeResponse response = groupService.getGroupHome(groupId, UUID.fromString(requesterId));
     return ResponseEntity.ok(response);
   }
 

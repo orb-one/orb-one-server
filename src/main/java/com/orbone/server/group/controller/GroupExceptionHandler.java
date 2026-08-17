@@ -4,6 +4,7 @@ import com.orbone.server.common.error.ErrorCode;
 import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.group.service.GroupAlreadyJoinedException;
 import com.orbone.server.group.service.GroupMemberNotFoundException;
+import com.orbone.server.group.service.GroupMembershipRequiredException;
 import com.orbone.server.group.service.GroupNotEmptyException;
 import com.orbone.server.group.service.GroupNotFoundException;
 import com.orbone.server.group.service.GroupOwnerCannotLeaveException;
@@ -48,6 +49,11 @@ public class GroupExceptionHandler {
   @ExceptionHandler(GroupMemberNotFoundException.class)
   public ResponseEntity<ErrorResponse> handleGroupMemberNotFound() {
     return errorResponse(ErrorCode.GROUP_MEMBER_NOT_FOUND);
+  }
+
+  @ExceptionHandler(GroupMembershipRequiredException.class)
+  public ResponseEntity<ErrorResponse> handleGroupMembershipRequired() {
+    return errorResponse(ErrorCode.GROUP_MEMBERSHIP_REQUIRED);
   }
 
   @ExceptionHandler(InvalidGroupOwnershipTransferException.class)

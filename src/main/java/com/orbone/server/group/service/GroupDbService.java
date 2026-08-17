@@ -94,8 +94,13 @@ public class GroupDbService implements GroupService {
   }
 
   @Override
-  public GroupHomeResponse getGroupHome(UUID groupId) {
+  @Transactional(readOnly = true)
+  public GroupHomeResponse getGroupHome(UUID groupId, UUID requesterId) {
     Group group = groupRepository.findById(groupId).orElseThrow(GroupNotFoundException::new);
+
+    if (!groupMemberRepository.existsByGroupIdAndUserId(groupId, requesterId)) {
+      throw new GroupMembershipRequiredException();
+    }
 
     List<GroupMember> members = groupMemberRepository.findAllByGroupId(groupId);
 
