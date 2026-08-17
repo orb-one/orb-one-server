@@ -45,8 +45,9 @@ public class GroupMockService implements GroupService {
   }
 
   @Override
-  public GroupHomeResponse getGroupHome(UUID groupId) {
-    // mock 단계에서는 요청받은 groupId를 그대로 응답에 담아 고정된 더미 데이터를 반환한다.
+  public GroupHomeResponse getGroupHome(UUID groupId, UUID requesterId) {
+    // mock은 그룹별 멤버십 상태를 보관하지 않아 실제 DB profile의 멤버 권한 검증을 재현할 수 없다.
+    // 요청받은 groupId를 그대로 응답에 담아 고정된 더미 데이터를 반환한다.
     List<GroupMemberResponse> mockMembers =
         List.of(
             new GroupMemberResponse(

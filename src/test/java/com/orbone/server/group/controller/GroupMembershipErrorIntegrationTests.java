@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.orbone.server.auth.jwt.JwtProvider;
 import com.orbone.server.group.service.GroupAlreadyJoinedException;
 import com.orbone.server.group.service.GroupMemberNotFoundException;
+import com.orbone.server.group.service.GroupMembershipRequiredException;
 import com.orbone.server.group.service.GroupNotFoundException;
 import com.orbone.server.group.service.GroupService;
 import jakarta.servlet.http.Cookie;
@@ -35,12 +36,26 @@ class GroupMembershipErrorIntegrationTests {
 
   @Test
   void getGroupHomeReturnsNotFoundErrorResponse() throws Exception {
-    doThrow(new GroupNotFoundException()).when(groupService).getGroupHome(GROUP_ID);
+    doThrow(new GroupNotFoundException()).when(groupService).getGroupHome(GROUP_ID, USER_ID);
 
     mockMvc
         .perform(get("/groups/{groupId}", GROUP_ID).cookie(accessTokenCookie()))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.code").value("GROUP_NOT_FOUND"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
+  }
+
+  @Test
+  void getGroupHomeReturnsForbiddenErrorResponseForNonMember() throws Exception {
+    doThrow(new GroupMembershipRequiredException())
+        .when(groupService)
+        .getGroupHome(GROUP_ID, USER_ID);
+
+    mockMvc
+        .perform(get("/groups/{groupId}", GROUP_ID).cookie(accessTokenCookie()))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("GROUP_MEMBERSHIP_REQUIRED"))
         .andExpect(jsonPath("$.timestamp").isNotEmpty())
         .andExpect(jsonPath("$.requestId").isNotEmpty());
   }

@@ -88,10 +88,26 @@ class GroupDbServiceTests {
   @Test
   void getGroupHomeRejectsMissingGroupBeforeLoadingMembers() {
     UUID groupId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
     when(groupRepository.findById(groupId)).thenReturn(Optional.empty());
 
-    assertThatThrownBy(() -> service().getGroupHome(groupId))
+    assertThatThrownBy(() -> service().getGroupHome(groupId, requesterId))
         .isInstanceOf(GroupNotFoundException.class);
+
+    verify(groupMemberRepository, never()).existsByGroupIdAndUserId(groupId, requesterId);
+    verify(groupMemberRepository, never()).findAllByGroupId(groupId);
+  }
+
+  @Test
+  void getGroupHomeRejectsNonMemberBeforeLoadingMembers() {
+    UUID groupId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    when(groupRepository.findById(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", UUID.randomUUID())));
+    when(groupMemberRepository.existsByGroupIdAndUserId(groupId, requesterId)).thenReturn(false);
+
+    assertThatThrownBy(() -> service().getGroupHome(groupId, requesterId))
+        .isInstanceOf(GroupMembershipRequiredException.class);
 
     verify(groupMemberRepository, never()).findAllByGroupId(groupId);
   }

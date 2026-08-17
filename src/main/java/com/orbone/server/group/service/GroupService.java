@@ -37,9 +37,10 @@ public interface GroupService {
    * 그룹 홈 정보(그룹 기본 정보 + 멤버 목록)를 조회한다.
    *
    * @param groupId 조회할 그룹의 ID
+   * @param requesterId 인증된 조회 요청자 ID
    * @return 그룹 홈 정보
    */
-  GroupHomeResponse getGroupHome(UUID groupId);
+  GroupHomeResponse getGroupHome(UUID groupId, UUID requesterId);
 
   /** 현재 인증된 사용자가 소속된 그룹을 최신 생성순으로 조회한다. */
   List<MyGroupResponse> getMyGroups(UUID userId);
