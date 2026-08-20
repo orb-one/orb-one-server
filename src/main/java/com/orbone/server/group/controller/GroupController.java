@@ -7,6 +7,8 @@ import com.orbone.server.group.dto.GroupCreateResponse;
 import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
+import com.orbone.server.group.dto.GroupNameUpdateRequest;
+import com.orbone.server.group.dto.GroupNameUpdateResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.dto.TransferGroupOwnershipRequest;
@@ -85,6 +87,39 @@ public class GroupController {
       @AuthenticationPrincipal String userId, @Valid @RequestBody GroupCreateRequest request) {
     GroupCreateResponse response = groupService.createGroup(UUID.fromString(userId), request);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
+
+  @Operation(summary = "그룹 이름 수정", description = "현재 그룹 OWNER가 그룹 이름을 수정한다.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "그룹 이름 수정 성공",
+        content = @Content(schema = @Schema(implementation = GroupNameUpdateResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 또는 그룹 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "그룹 OWNER 권한 필요",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "그룹을 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @PatchMapping("/{groupId}")
+  public ResponseEntity<GroupNameUpdateResponse> updateGroupName(
+      @PathVariable UUID groupId,
+      @AuthenticationPrincipal String requesterId,
+      @Valid @RequestBody GroupNameUpdateRequest request) {
+    GroupNameUpdateResponse response =
+        groupService.updateGroupName(groupId, UUID.fromString(requesterId), request);
+    return ResponseEntity.ok(response);
   }
 
   /**

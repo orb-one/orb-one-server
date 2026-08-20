@@ -5,6 +5,8 @@ import com.orbone.server.group.dto.GroupCreateResponse;
 import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
+import com.orbone.server.group.dto.GroupNameUpdateRequest;
+import com.orbone.server.group.dto.GroupNameUpdateResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.dto.MyGroupResponse;
@@ -25,6 +27,10 @@ public interface GroupService {
    * @return 생성된 그룹 정보
    */
   GroupCreateResponse createGroup(UUID ownerId, GroupCreateRequest request);
+
+  /** 현재 그룹 OWNER가 그룹 이름을 수정한다. */
+  GroupNameUpdateResponse updateGroupName(
+      UUID groupId, UUID requesterId, GroupNameUpdateRequest request);
 
   /**
    * 전체 그룹 목록을 조회한다. 그룹 등록 화면 등에서 이름으로 그룹을 선택할 때 사용한다.

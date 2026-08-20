@@ -7,6 +7,8 @@ import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupMemberResponse;
+import com.orbone.server.group.dto.GroupNameUpdateRequest;
+import com.orbone.server.group.dto.GroupNameUpdateResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.dto.MyGroupResponse;
@@ -32,6 +34,13 @@ public class GroupMockService implements GroupService {
     // mock profile에서는 새 groupId만 발급해 요청 값을 그대로 담아 응답한다.
     UUID newGroupId = UUID.randomUUID();
     return new GroupCreateResponse(newGroupId, request.name(), ownerId, LocalDateTime.now());
+  }
+
+  @Override
+  public GroupNameUpdateResponse updateGroupName(
+      UUID groupId, UUID requesterId, GroupNameUpdateRequest request) {
+    // mock은 그룹 상태를 보관하지 않으므로 요청받은 식별자와 이름을 그대로 반환한다.
+    return new GroupNameUpdateResponse(groupId, request.name());
   }
 
   @Override

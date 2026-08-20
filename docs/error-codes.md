@@ -102,6 +102,10 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | GET /groups/{groupId} | 403 | GROUP_MEMBERSHIP_REQUIRED |
 | DELETE /groups/{groupId}/members/me | 409 | GROUP_OWNER_CANNOT_LEAVE |
 | GET /groups/{groupId} | 404 | GROUP_NOT_FOUND |
+| PATCH /groups/{groupId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| PATCH /groups/{groupId} | 401 | UNAUTHENTICATED |
+| PATCH /groups/{groupId} | 403 | GROUP_OWNER_REQUIRED |
+| PATCH /groups/{groupId} | 404 | GROUP_NOT_FOUND |
 | POST /groups/{groupId}/members | 400 | INVALID_PATH_VARIABLE |
 | POST /groups/{groupId}/members | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/members | 404 | GROUP_NOT_FOUND |

@@ -12,6 +12,8 @@ import static org.mockito.Mockito.when;
 import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.dto.GroupLeaveResponse;
+import com.orbone.server.group.dto.GroupNameUpdateRequest;
+import com.orbone.server.group.dto.GroupNameUpdateResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.dto.MyGroupResponse;
@@ -45,6 +47,54 @@ class GroupDbServiceTests {
   @Mock private ProblemSetItemRepository problemSetItemRepository;
   @Mock private PracticeRepository practiceRepository;
   @Mock private PracticeItemRepository practiceItemRepository;
+
+  @Test
+  void updateGroupNameRenamesGroupForOwner() {
+    UUID groupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    Group group = mock(Group.class);
+    when(group.getId()).thenReturn(groupId);
+    when(group.getOwnerId()).thenReturn(ownerId);
+    when(group.getName()).thenReturn("변경된 그룹");
+    when(groupRepository.findByIdForUpdate(groupId)).thenReturn(Optional.of(group));
+
+    GroupNameUpdateResponse response =
+        service().updateGroupName(groupId, ownerId, new GroupNameUpdateRequest("변경된 그룹"));
+
+    assertThat(response.groupId()).isEqualTo(groupId);
+    assertThat(response.name()).isEqualTo("변경된 그룹");
+    verify(group).rename("변경된 그룹");
+  }
+
+  @Test
+  void updateGroupNameRejectsNonOwnerBeforeRenaming() {
+    UUID groupId = UUID.randomUUID();
+    Group group = mock(Group.class);
+    when(group.getOwnerId()).thenReturn(UUID.randomUUID());
+    when(groupRepository.findByIdForUpdate(groupId)).thenReturn(Optional.of(group));
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .updateGroupName(
+                        groupId, UUID.randomUUID(), new GroupNameUpdateRequest("변경된 그룹")))
+        .isInstanceOf(GroupOwnerRequiredException.class);
+
+    verify(group, never()).rename(any());
+  }
+
+  @Test
+  void updateGroupNameRejectsMissingGroup() {
+    UUID groupId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .updateGroupName(
+                        groupId, UUID.randomUUID(), new GroupNameUpdateRequest("변경된 그룹")))
+        .isInstanceOf(GroupNotFoundException.class);
+  }
 
   @Test
   void getAllGroupsIncludesMembershipForEachGroupWithSingleMembershipLookup() {
