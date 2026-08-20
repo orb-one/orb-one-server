@@ -16,4 +16,5 @@ public record GroupSummaryResponse(
         UUID groupId,
     @Schema(description = "그룹 이름", example = "알고리즘 스터디 1반") String name,
     @Schema(description = "그룹 소유자 닉네임", example = "소유자 닉네임") String nickname,
-    @Schema(description = "그룹 생성 시각") LocalDateTime createdAt) {}
+    @Schema(description = "그룹 생성 시각") LocalDateTime createdAt,
+    @Schema(description = "현재 인증 사용자의 그룹 멤버 여부", example = "true") boolean isMember) {}

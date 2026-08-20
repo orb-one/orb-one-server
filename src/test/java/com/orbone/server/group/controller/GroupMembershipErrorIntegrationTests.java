@@ -1,6 +1,8 @@
 package com.orbone.server.group.controller;
 
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -14,6 +16,8 @@ import com.orbone.server.group.service.GroupMembershipRequiredException;
 import com.orbone.server.group.service.GroupNotFoundException;
 import com.orbone.server.group.service.GroupService;
 import jakarta.servlet.http.Cookie;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +37,23 @@ class GroupMembershipErrorIntegrationTests {
   @Autowired private JwtProvider jwtProvider;
 
   @MockitoBean private GroupService groupService;
+
+  @Test
+  void getAllGroupsIncludesCurrentUsersMembership() throws Exception {
+    when(groupService.getAllGroups(USER_ID))
+        .thenReturn(
+            List.of(
+                new com.orbone.server.group.dto.GroupSummaryResponse(
+                    GROUP_ID, "알고리즘 스터디", "소유자", LocalDateTime.of(2026, 8, 20, 20, 0), true)));
+
+    mockMvc
+        .perform(get("/groups").cookie(accessTokenCookie()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].groupId").value(GROUP_ID.toString()))
+        .andExpect(jsonPath("$[0].isMember").value(true));
+
+    verify(groupService).getAllGroups(USER_ID);
+  }
 
   @Test
   void getGroupHomeReturnsNotFoundErrorResponse() throws Exception {

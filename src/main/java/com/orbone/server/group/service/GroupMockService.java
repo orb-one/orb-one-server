@@ -35,13 +35,21 @@ public class GroupMockService implements GroupService {
   }
 
   @Override
-  public List<GroupSummaryResponse> getAllGroups() {
-    // mock 단계에서는 고정된 더미 목록 2개를 반환한다.
+  public List<GroupSummaryResponse> getAllGroups(UUID userId) {
+    // mock 단계에서는 고정된 더미 목록 2개를 반환한다. 첫 번째 그룹은 멤버인 상태를 표현한다.
     return List.of(
         new GroupSummaryResponse(
-            UUID.randomUUID(), "알고리즘 스터디 1반 (Mock)", "소유자 닉네임", LocalDateTime.now().minusDays(3)),
+            UUID.randomUUID(),
+            "알고리즘 스터디 1반 (Mock)",
+            "소유자 닉네임",
+            LocalDateTime.now().minusDays(3),
+            true),
         new GroupSummaryResponse(
-            UUID.randomUUID(), "코딩테스트 준비반 (Mock)", "다른 소유자", LocalDateTime.now().minusDays(1)));
+            UUID.randomUUID(),
+            "코딩테스트 준비반 (Mock)",
+            "다른 소유자",
+            LocalDateTime.now().minusDays(1),
+            false));
   }
 
   @Override

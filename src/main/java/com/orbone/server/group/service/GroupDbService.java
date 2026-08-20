@@ -23,6 +23,7 @@ import com.orbone.server.problemset.entity.ProblemSet;
 import com.orbone.server.problemset.repository.ProblemSetItemRepository;
 import com.orbone.server.problemset.repository.ProblemSetRepository;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -81,15 +82,25 @@ public class GroupDbService implements GroupService {
   }
 
   @Override
-  public List<GroupSummaryResponse> getAllGroups() {
-    return groupRepository.findAll().stream()
+  @Transactional(readOnly = true)
+  public List<GroupSummaryResponse> getAllGroups(UUID userId) {
+    List<Group> groups = groupRepository.findAll();
+    Set<UUID> memberGroupIds =
+        groups.isEmpty()
+            ? Set.of()
+            : Set.copyOf(
+                groupMemberRepository.findGroupIdsByUserIdAndGroupIdIn(
+                    userId, groups.stream().map(Group::getId).toList()));
+
+    return groups.stream()
         .map(
             group ->
                 new GroupSummaryResponse(
                     group.getId(),
                     group.getName(),
                     resolveNickname(group.getOwnerId()),
-                    group.getCreatedAt()))
+                    group.getCreatedAt(),
+                    memberGroupIds.contains(group.getId())))
         .toList();
   }
 
