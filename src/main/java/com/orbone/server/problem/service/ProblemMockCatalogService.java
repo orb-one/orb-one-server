@@ -33,9 +33,23 @@ public class ProblemMockCatalogService implements ProblemQueryService {
               null));
 
   @Override
-  public ProblemListResponse getProblems(int page, int size) {
+  public ProblemListResponse getProblems(
+      String keyword, ProblemProvider provider, String difficulty, int page, int size) {
+    String normalizedKeyword = normalize(keyword);
+    String normalizedDifficulty = normalize(difficulty);
     List<ProblemResponse> sorted =
         PROBLEMS.stream()
+            .filter(
+                problem ->
+                    normalizedKeyword == null
+                        || problem.name().toLowerCase().contains(normalizedKeyword)
+                        || problem.externalProblemId().toLowerCase().contains(normalizedKeyword))
+            .filter(problem -> provider == null || problem.provider() == provider)
+            .filter(
+                problem ->
+                    normalizedDifficulty == null
+                        || (problem.difficulty() != null
+                            && problem.difficulty().equalsIgnoreCase(normalizedDifficulty)))
             .sorted(
                 Comparator.comparing(ProblemResponse::externalProblemId)
                     .thenComparing(response -> response.provider().name()))
@@ -54,5 +68,12 @@ public class ProblemMockCatalogService implements ProblemQueryService {
         .filter(problem -> problem.problemId().equals(problemId))
         .findFirst()
         .orElseThrow(() -> new ProblemNotFoundException("문제를 찾을 수 없습니다. problemId=" + problemId));
+  }
+
+  private String normalize(String value) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    return value.trim().toLowerCase();
   }
 }

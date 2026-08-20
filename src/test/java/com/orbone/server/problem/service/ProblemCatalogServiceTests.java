@@ -70,19 +70,47 @@ class ProblemCatalogServiceTests {
   void getProblemsUsesExternalProblemIdThenProviderAscendingOrder() {
     var problem =
         problem(UUID.randomUUID(), ProblemProvider.BOJ, "1000", "A+B", "https://example.com/1000");
-    when(problemRepository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class)))
+    when(problemRepository.search(
+            org.mockito.ArgumentMatchers.isNull(),
+            org.mockito.ArgumentMatchers.isNull(),
+            org.mockito.ArgumentMatchers.isNull(),
+            org.mockito.ArgumentMatchers.any(Pageable.class)))
         .thenReturn(new PageImpl<>(List.of(problem), PageRequest.of(1, 10), 11));
 
-    var response = problemCatalogService.getProblems(1, 10);
+    var response = problemCatalogService.getProblems(null, null, null, 1, 10);
 
     ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-    verify(problemRepository).findAll(pageableCaptor.capture());
+    verify(problemRepository)
+        .search(
+            org.mockito.ArgumentMatchers.isNull(),
+            org.mockito.ArgumentMatchers.isNull(),
+            org.mockito.ArgumentMatchers.isNull(),
+            pageableCaptor.capture());
     Pageable pageable = pageableCaptor.getValue();
     assertThat(pageable.getPageNumber()).isEqualTo(1);
     assertThat(pageable.getPageSize()).isEqualTo(10);
     assertThat(pageable.getSort().toString()).isEqualTo("externalProblemId: ASC,provider: ASC");
     assertThat(response.problems()).hasSize(1);
     assertThat(response.totalElements()).isEqualTo(11);
+  }
+
+  @Test
+  void getProblemsNormalizesFiltersBeforeSearching() {
+    when(problemRepository.search(
+            org.mockito.ArgumentMatchers.anyString(),
+            org.mockito.ArgumentMatchers.eq(ProblemProvider.BOJ),
+            org.mockito.ArgumentMatchers.anyString(),
+            org.mockito.ArgumentMatchers.any(Pageable.class)))
+        .thenReturn(new PageImpl<>(List.of()));
+
+    problemCatalogService.getProblems("  1000  ", ProblemProvider.BOJ, "  BRONZE_5  ", 0, 20);
+
+    verify(problemRepository)
+        .search(
+            org.mockito.ArgumentMatchers.eq("1000"),
+            org.mockito.ArgumentMatchers.eq(ProblemProvider.BOJ),
+            org.mockito.ArgumentMatchers.eq("BRONZE_5"),
+            org.mockito.ArgumentMatchers.any(Pageable.class));
   }
 
   @Test

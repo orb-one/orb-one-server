@@ -2,6 +2,7 @@ package com.orbone.server.problem.controller;
 
 import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.security.RequireActiveUser;
+import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.ProblemListResponse;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemQueryService;
@@ -53,6 +54,13 @@ public class ProblemController {
   })
   @GetMapping
   public ResponseEntity<ProblemListResponse> getProblems(
+      @Parameter(description = "문제 제목 또는 제공자별 문제 번호 검색어", example = "1000")
+          @RequestParam(required = false)
+          String keyword,
+      @Parameter(description = "문제 제공자", example = "BOJ") @RequestParam(required = false)
+          ProblemProvider provider,
+      @Parameter(description = "제공자별 원본 난이도", example = "GOLD_3") @RequestParam(required = false)
+          String difficulty,
       @Parameter(description = "조회할 페이지 번호(0부터 시작)", example = "0")
           @RequestParam(defaultValue = "0")
           @Min(0)
@@ -62,7 +70,8 @@ public class ProblemController {
           @Min(1)
           @Max(100)
           int size) {
-    return ResponseEntity.ok(problemQueryService.getProblems(page, size));
+    return ResponseEntity.ok(
+        problemQueryService.getProblems(keyword, provider, difficulty, page, size));
   }
 
   @Operation(summary = "문제 상세 조회", description = "문제 ID로 제공자·문제 번호·난이도 등 문제 정보를 조회한다.")
