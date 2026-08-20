@@ -245,6 +245,42 @@ public class PracticeController {
     return ResponseEntity.ok(response);
   }
 
+  @Operation(
+      summary = "연습 문제 제거",
+      description = "현재 그룹 멤버가 종료 전 연습에서 문제를 제거한다. 연습에는 최소 1개의 문제가 남아야 한다.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "연습 문제 제거 성공"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "경로 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "현재 그룹 멤버가 아님",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "연습 또는 포함된 문제를 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "종료된 연습 또는 최소 문제 수 위반",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @DeleteMapping("/{practiceId}/problems/{problemId}")
+  public ResponseEntity<Void> removeProblem(
+      @PathVariable UUID groupId,
+      @PathVariable UUID practiceId,
+      @PathVariable UUID problemId,
+      @AuthenticationPrincipal String requesterId) {
+    practiceService.removeProblem(groupId, practiceId, problemId, UUID.fromString(requesterId));
+    return ResponseEntity.noContent().build();
+  }
+
   /**
    * 연습과 연결된 항목을 삭제한다. 현재 그룹 멤버인 생성자 또는 그룹 OWNER만 삭제할 수 있다.
    * 종료된 연습도 삭제할 수 있으며, 전역 problem 데이터는 유지한다.

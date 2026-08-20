@@ -5,8 +5,10 @@ import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.practice.service.PracticeAlreadyEndedException;
 import com.orbone.server.practice.service.PracticeForbiddenException;
 import com.orbone.server.practice.service.PracticeInvalidEndDateException;
+import com.orbone.server.practice.service.PracticeMinimumProblemRequiredException;
 import com.orbone.server.practice.service.PracticeNotFoundException;
 import com.orbone.server.practice.service.ProblemAlreadyInPracticeException;
+import com.orbone.server.practice.service.ProblemNotInPracticeException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
@@ -44,6 +46,16 @@ public class PracticeExceptionHandler {
   @ExceptionHandler(ProblemAlreadyInPracticeException.class)
   public ResponseEntity<ErrorResponse> handleProblemAlreadyInPractice() {
     return errorResponse(ErrorCode.PROBLEM_ALREADY_IN_PRACTICE);
+  }
+
+  @ExceptionHandler(ProblemNotInPracticeException.class)
+  public ResponseEntity<ErrorResponse> handleProblemNotInPractice() {
+    return errorResponse(ErrorCode.PROBLEM_NOT_IN_PRACTICE);
+  }
+
+  @ExceptionHandler(PracticeMinimumProblemRequiredException.class)
+  public ResponseEntity<ErrorResponse> handlePracticeMinimumProblemRequired() {
+    return errorResponse(ErrorCode.PRACTICE_MINIMUM_PROBLEM_REQUIRED);
   }
 
   private ResponseEntity<ErrorResponse> errorResponse(ErrorCode errorCode) {

@@ -45,6 +45,8 @@ public enum ErrorCode {
   PRACTICE_FORBIDDEN(HttpStatus.FORBIDDEN, "연습에 대한 권한이 없습니다."),
   PRACTICE_ALREADY_ENDED(HttpStatus.CONFLICT, "종료된 연습은 조회하거나 수정할 수 없습니다."),
   PRACTICE_INVALID_END_DATE(HttpStatus.BAD_REQUEST, "종료 시각은 현재 시각보다 이후여야 합니다."),
+  PROBLEM_NOT_IN_PRACTICE(HttpStatus.NOT_FOUND, "연습에 포함된 문제를 찾을 수 없습니다."),
+  PRACTICE_MINIMUM_PROBLEM_REQUIRED(HttpStatus.CONFLICT, "연습에는 최소 1개의 문제가 필요합니다."),
   PROBLEM_ALREADY_IN_PRACTICE(HttpStatus.CONFLICT, "이미 연습에 포함된 문제가 있습니다."),
 
   // Solution

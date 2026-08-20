@@ -189,6 +189,8 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | PRACTICE_FORBIDDEN | 403 | 연습에 대한 권한이 없습니다. | 수정·문제 추가 요청자가 현재 그룹 멤버가 아니거나, 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
 | PRACTICE_ALREADY_ENDED | 409 | 종료된 연습은 조회하거나 수정할 수 없습니다. | 현재 시각이 연습의 end_date를 지난 상태에서 수정 또는 문제 등록을 시도한 경우 |
 | PRACTICE_INVALID_END_DATE | 400 | 종료 시각은 현재 시각보다 이후여야 합니다. | 연습 생성/수정 시 endDate가 현재 시각보다 과거인 경우 |
+| PROBLEM_NOT_IN_PRACTICE | 404 | 연습에 포함된 문제를 찾을 수 없습니다. | 제거하려는 문제가 해당 연습에 포함되어 있지 않은 경우 |
+| PRACTICE_MINIMUM_PROBLEM_REQUIRED | 409 | 연습에는 최소 1개의 문제가 필요합니다. | 연습의 마지막 문제를 제거하려는 경우 |
 | PROBLEM_ALREADY_IN_PRACTICE | 409 | 이미 연습에 포함된 문제가 있습니다. | 문제 등록 요청에 이미 연습에 등록된 문제 id가 하나라도 포함된 경우 |
 
 ## Practice API Error Matrix
@@ -208,6 +210,11 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | POST /groups/{groupId}/practices/{practiceId}/problems | 403 | PRACTICE_FORBIDDEN |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PRACTICE_ALREADY_ENDED |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PROBLEM_ALREADY_IN_PRACTICE |
+| DELETE /groups/{groupId}/practices/{practiceId}/problems/{problemId} | 400 | INVALID_PATH_VARIABLE |
+| DELETE /groups/{groupId}/practices/{practiceId}/problems/{problemId} | 401 | UNAUTHENTICATED |
+| DELETE /groups/{groupId}/practices/{practiceId}/problems/{problemId} | 403 | PRACTICE_FORBIDDEN |
+| DELETE /groups/{groupId}/practices/{practiceId}/problems/{problemId} | 404 | PRACTICE_NOT_FOUND, PROBLEM_NOT_IN_PRACTICE |
+| DELETE /groups/{groupId}/practices/{practiceId}/problems/{problemId} | 409 | PRACTICE_ALREADY_ENDED, PRACTICE_MINIMUM_PROBLEM_REQUIRED |
 | DELETE /groups/{groupId}/practices/{practiceId} | 400 | INVALID_PATH_VARIABLE |
 | DELETE /groups/{groupId}/practices/{practiceId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/practices/{practiceId} | 403 | PRACTICE_FORBIDDEN |
