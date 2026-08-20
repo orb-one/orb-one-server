@@ -92,9 +92,12 @@ public class GroupController {
    *
    * <p>db profile에서는 DB를 조회하고, mock profile에서는 고정된 더미 목록을 반환한다.
    *
-   * @return 그룹 목록 (groupId, 이름, 소유자 닉네임, 생성 시각)
+   * @param userId 인증된 조회 요청자 ID
+   * @return 그룹 목록 (groupId, 이름, 소유자 닉네임, 생성 시각, 현재 사용자 멤버 여부)
    */
-  @Operation(summary = "전체 그룹 조회", description = "전체 그룹 목록을 조회한다. 그룹 이름 선택 화면 등에서 사용한다.")
+  @Operation(
+      summary = "전체 그룹 조회",
+      description = "전체 그룹 목록과 현재 인증 사용자의 그룹별 멤버 여부를 조회한다. 그룹 이름 선택 화면 등에서 사용한다.")
   @ApiResponses({
     @ApiResponse(
         responseCode = "200",
@@ -109,8 +112,9 @@ public class GroupController {
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @GetMapping
-  public ResponseEntity<List<GroupSummaryResponse>> getAllGroups() {
-    List<GroupSummaryResponse> response = groupService.getAllGroups();
+  public ResponseEntity<List<GroupSummaryResponse>> getAllGroups(
+      @AuthenticationPrincipal String userId) {
+    List<GroupSummaryResponse> response = groupService.getAllGroups(UUID.fromString(userId));
     return ResponseEntity.ok(response);
   }
 

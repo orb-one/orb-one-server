@@ -3,6 +3,7 @@ package com.orbone.server.group.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -12,6 +13,7 @@ import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
+import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.dto.MyGroupResponse;
 import com.orbone.server.group.entity.Group;
 import com.orbone.server.group.entity.GroupMember;
@@ -43,6 +45,50 @@ class GroupDbServiceTests {
   @Mock private ProblemSetItemRepository problemSetItemRepository;
   @Mock private PracticeRepository practiceRepository;
   @Mock private PracticeItemRepository practiceItemRepository;
+
+  @Test
+  void getAllGroupsIncludesMembershipForEachGroupWithSingleMembershipLookup() {
+    UUID userId = UUID.randomUUID();
+    UUID memberGroupId = UUID.randomUUID();
+    UUID nonMemberGroupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    Group memberGroup = mock(Group.class);
+    Group nonMemberGroup = mock(Group.class);
+    LocalDateTime createdAt = LocalDateTime.now().minusDays(1);
+
+    when(memberGroup.getId()).thenReturn(memberGroupId);
+    when(memberGroup.getName()).thenReturn("가입한 그룹");
+    when(memberGroup.getOwnerId()).thenReturn(ownerId);
+    when(memberGroup.getCreatedAt()).thenReturn(createdAt);
+    when(nonMemberGroup.getId()).thenReturn(nonMemberGroupId);
+    when(nonMemberGroup.getName()).thenReturn("가입하지 않은 그룹");
+    when(nonMemberGroup.getOwnerId()).thenReturn(ownerId);
+    when(nonMemberGroup.getCreatedAt()).thenReturn(createdAt);
+    when(groupRepository.findAll()).thenReturn(List.of(memberGroup, nonMemberGroup));
+    when(groupMemberRepository.findGroupIdsByUserIdAndGroupIdIn(
+            userId, List.of(memberGroupId, nonMemberGroupId)))
+        .thenReturn(List.of(memberGroupId));
+    when(userAccountRepository.findById(ownerId.toString()))
+        .thenReturn(
+            Optional.of(
+                new com.orbone.server.auth.entity.UserAccount(
+                    ownerId.toString(),
+                    "owner@example.com",
+                    "소유자",
+                    "password",
+                    createdAt,
+                    createdAt)));
+
+    List<GroupSummaryResponse> responses = service().getAllGroups(userId);
+
+    assertThat(responses)
+        .extracting(GroupSummaryResponse::groupId, GroupSummaryResponse::isMember)
+        .containsExactly(
+            org.assertj.core.groups.Tuple.tuple(memberGroupId, true),
+            org.assertj.core.groups.Tuple.tuple(nonMemberGroupId, false));
+    verify(groupMemberRepository)
+        .findGroupIdsByUserIdAndGroupIdIn(userId, List.of(memberGroupId, nonMemberGroupId));
+  }
 
   @Test
   void leaveGroupRejectsOwnerBeforeDeletingMembership() {

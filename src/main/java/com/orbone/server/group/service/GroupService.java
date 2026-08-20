@@ -29,9 +29,10 @@ public interface GroupService {
   /**
    * 전체 그룹 목록을 조회한다. 그룹 등록 화면 등에서 이름으로 그룹을 선택할 때 사용한다.
    *
-   * @return 그룹 목록 (groupId, 이름, 소유자 닉네임, 생성 시각)
+   * @param userId 인증된 조회 요청자 ID
+   * @return 그룹 목록 (groupId, 이름, 소유자 닉네임, 생성 시각, 현재 사용자 멤버 여부)
    */
-  List<GroupSummaryResponse> getAllGroups();
+  List<GroupSummaryResponse> getAllGroups(UUID userId);
 
   /**
    * 그룹 홈 정보(그룹 기본 정보 + 멤버 목록)를 조회한다.
