@@ -5,6 +5,8 @@ import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
 import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
+import com.orbone.server.problemset.dto.ProblemSetReplaceProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateResponse;
@@ -56,6 +58,17 @@ public interface ProblemSetService {
    */
   ProblemSetAddProblemsResponse addProblems(
       UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetAddProblemsRequest request);
+
+  /** 문제집의 기존 문제 연결을 다른 전역 문제 연결로 교체한다. */
+  ProblemSetReplaceProblemResponse replaceProblem(
+      UUID groupId,
+      UUID problemSetId,
+      UUID currentProblemId,
+      UUID requesterId,
+      ProblemSetReplaceProblemRequest request);
+
+  /** 문제집에서 문제 연결 하나를 삭제한다. 전역 문제와 빈 문제집은 그대로 허용한다. */
+  void removeProblem(UUID groupId, UUID problemSetId, UUID problemId, UUID requesterId);
 
   /**
    * 문제집과 포함 항목을 삭제한다. 전역 문제 데이터는 삭제하지 않는다.

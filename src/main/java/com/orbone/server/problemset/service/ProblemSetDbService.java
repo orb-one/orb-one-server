@@ -12,6 +12,8 @@ import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
 import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
+import com.orbone.server.problemset.dto.ProblemSetReplaceProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateResponse;
@@ -128,6 +130,44 @@ public class ProblemSetDbService implements ProblemSetService {
 
   @Override
   @Transactional
+  public ProblemSetReplaceProblemResponse replaceProblem(
+      UUID groupId,
+      UUID problemSetId,
+      UUID currentProblemId,
+      UUID requesterId,
+      ProblemSetReplaceProblemRequest request) {
+    findAndValidateGroup(problemSetId, groupId);
+    validateGroupMember(groupId, requesterId);
+
+    ProblemSetItem item = findProblemItem(problemSetId, currentProblemId);
+    ProblemResponse replacement = problemCatalogService.getProblem(request.replacementProblemId());
+
+    if (currentProblemId.equals(request.replacementProblemId())) {
+      return new ProblemSetReplaceProblemResponse(
+          problemSetId, groupId, currentProblemId, replacement, item.getUpdatedAt());
+    }
+
+    if (problemSetItemRepository.existsByProblemSetIdAndProblemId(
+        problemSetId, request.replacementProblemId())) {
+      throw new ProblemAlreadyInSetException("교체할 문제가 이미 문제집에 포함되어 있습니다.");
+    }
+
+    item.replaceProblemId(request.replacementProblemId());
+    ProblemSetItem updatedItem = problemSetItemRepository.saveAndFlush(item);
+    return new ProblemSetReplaceProblemResponse(
+        problemSetId, groupId, currentProblemId, replacement, updatedItem.getUpdatedAt());
+  }
+
+  @Override
+  @Transactional
+  public void removeProblem(UUID groupId, UUID problemSetId, UUID problemId, UUID requesterId) {
+    findAndValidateGroup(problemSetId, groupId);
+    validateGroupMember(groupId, requesterId);
+    problemSetItemRepository.delete(findProblemItem(problemSetId, problemId));
+  }
+
+  @Override
+  @Transactional
   public void deleteProblemSet(UUID groupId, UUID problemSetId, UUID requesterId) {
     ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
     validateDeletePermission(problemSet, requesterId);
@@ -186,6 +226,13 @@ public class ProblemSetDbService implements ProblemSetService {
 
   private boolean hasDuplicateProblemIds(List<ProblemResponse> problems) {
     return problems.stream().map(ProblemResponse::problemId).distinct().count() != problems.size();
+  }
+
+  private ProblemSetItem findProblemItem(UUID problemSetId, UUID problemId) {
+    return problemSetItemRepository
+        .findByProblemSetIdAndProblemId(problemSetId, problemId)
+        .orElseThrow(
+            () -> new ProblemNotInSetException("문제집에 포함된 문제를 찾을 수 없습니다. problemId=" + problemId));
   }
 
   /** problemSetId로 조회하고, 그 문제집이 groupId에 속하는지 확인한다. */

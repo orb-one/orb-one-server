@@ -9,10 +9,14 @@ import static org.mockito.Mockito.when;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
+import com.orbone.server.problem.ProblemProvider;
+import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
+import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.entity.ProblemSet;
+import com.orbone.server.problemset.entity.ProblemSetItem;
 import com.orbone.server.problemset.repository.ProblemSetItemRepository;
 import com.orbone.server.problemset.repository.ProblemSetRepository;
 import java.util.List;
@@ -274,6 +278,175 @@ class ProblemSetDbServiceTests {
         .isInstanceOf(ProblemSetForbiddenException.class);
 
     verify(problemSetItemRepository, never()).deleteAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void replaceProblemAllowsCurrentGroupMemberAndOnlyChangesTheConnection() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    UUID currentProblemId = UUID.randomUUID();
+    UUID replacementProblemId = UUID.randomUUID();
+    ProblemSetItem item = new ProblemSetItem(problemSetId, currentProblemId);
+    ProblemResponse replacement =
+        new ProblemResponse(
+            replacementProblemId,
+            ProblemProvider.BOJ,
+            "1001",
+            "A-B",
+            "https://www.acmicpc.net/problem/1001");
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(problemSetItemRepository.findByProblemSetIdAndProblemId(problemSetId, currentProblemId))
+        .thenReturn(Optional.of(item));
+    when(problemCatalogService.getProblem(replacementProblemId)).thenReturn(replacement);
+    when(problemSetItemRepository.saveAndFlush(item)).thenReturn(item);
+
+    var response =
+        service()
+            .replaceProblem(
+                groupId,
+                problemSetId,
+                currentProblemId,
+                requesterId,
+                new ProblemSetReplaceProblemRequest(replacementProblemId));
+
+    assertThat(item.getProblemId()).isEqualTo(replacementProblemId);
+    assertThat(response.previousProblemId()).isEqualTo(currentProblemId);
+    assertThat(response.problem()).isEqualTo(replacement);
+    verify(problemSetItemRepository).saveAndFlush(item);
+    verify(problemCatalogService, never()).resolveOrUpdate(org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void replaceProblemReturnsCurrentConnectionWhenIdsAreEqual() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    ProblemSetItem item = new ProblemSetItem(problemSetId, problemId);
+    ProblemResponse problem =
+        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(problemSetItemRepository.findByProblemSetIdAndProblemId(problemSetId, problemId))
+        .thenReturn(Optional.of(item));
+    when(problemCatalogService.getProblem(problemId)).thenReturn(problem);
+
+    var response =
+        service()
+            .replaceProblem(
+                groupId,
+                problemSetId,
+                problemId,
+                requesterId,
+                new ProblemSetReplaceProblemRequest(problemId));
+
+    assertThat(response.problem()).isEqualTo(problem);
+    verify(problemSetItemRepository, never())
+        .saveAndFlush(org.mockito.ArgumentMatchers.any(ProblemSetItem.class));
+  }
+
+  @Test
+  void replaceProblemRejectsAProblemAlreadyInTheSet() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    UUID currentProblemId = UUID.randomUUID();
+    UUID replacementProblemId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(problemSetItemRepository.findByProblemSetIdAndProblemId(problemSetId, currentProblemId))
+        .thenReturn(Optional.of(new ProblemSetItem(problemSetId, currentProblemId)));
+    when(problemCatalogService.getProblem(replacementProblemId))
+        .thenReturn(
+            new ProblemResponse(replacementProblemId, ProblemProvider.BOJ, "1001", "A-B", null));
+    when(problemSetItemRepository.existsByProblemSetIdAndProblemId(
+            problemSetId, replacementProblemId))
+        .thenReturn(true);
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .replaceProblem(
+                        groupId,
+                        problemSetId,
+                        currentProblemId,
+                        requesterId,
+                        new ProblemSetReplaceProblemRequest(replacementProblemId)))
+        .isInstanceOf(ProblemAlreadyInSetException.class);
+  }
+
+  @Test
+  void replaceProblemRejectsAProblemNotInTheSet() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    UUID currentProblemId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(problemSetItemRepository.findByProblemSetIdAndProblemId(problemSetId, currentProblemId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .replaceProblem(
+                        groupId,
+                        problemSetId,
+                        currentProblemId,
+                        requesterId,
+                        new ProblemSetReplaceProblemRequest(UUID.randomUUID())))
+        .isInstanceOf(ProblemNotInSetException.class);
+
+    verify(problemCatalogService, never()).getProblem(org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void removeProblemAllowsAGroupMemberToDeleteTheLastConnection() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    ProblemSetItem item = new ProblemSetItem(problemSetId, problemId);
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(problemSetItemRepository.findByProblemSetIdAndProblemId(problemSetId, problemId))
+        .thenReturn(Optional.of(item));
+
+    service().removeProblem(groupId, problemSetId, problemId, requesterId);
+
+    verify(problemSetItemRepository).delete(item);
+    verify(problemSetItemRepository, never()).countByProblemSetId(problemSetId);
+    verify(problemCatalogService, never()).deleteProblem(problemId);
+  }
+
+  @Test
+  void removeProblemRejectsANonMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () -> service().removeProblem(groupId, problemSetId, UUID.randomUUID(), requesterId))
+        .isInstanceOf(ProblemSetForbiddenException.class);
+
+    verify(problemSetItemRepository, never())
+        .delete(org.mockito.ArgumentMatchers.any(ProblemSetItem.class));
   }
 
   private ProblemSetDbService service() {
