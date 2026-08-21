@@ -28,6 +28,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -46,7 +47,7 @@ import org.springframework.web.bind.annotation.RestController;
  *       (이름/문제 목록 전체 교체)
  *   <li>POST /groups/{groupId}/problem-sets/{problemSetId}/problems:
  *       기존 문제집에 문제 추가
- *   <li>PUT /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}:
+ *   <li>PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}:
  *       문제집의 문제 연결 교체
  *   <li>DELETE /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}:
  *       문제집의 문제 연결 삭제
@@ -234,7 +235,7 @@ public class ProblemSetController {
         description = "교체할 문제가 이미 문제집에 포함됨",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
-  @PutMapping("/{problemSetId}/problems/{problemId}")
+  @PatchMapping("/{problemSetId}/problems/{problemId}")
   public ResponseEntity<ProblemSetReplaceProblemResponse> replaceProblem(
       @PathVariable UUID groupId,
       @PathVariable UUID problemSetId,

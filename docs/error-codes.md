@@ -181,11 +181,11 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 404 | PROBLEM_SET_NOT_FOUND |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 403 | PROBLEM_SET_FORBIDDEN |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 409 | PROBLEM_ALREADY_IN_SET |
-| PUT /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
-| PUT /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 401 | UNAUTHENTICATED |
-| PUT /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 403 | PROBLEM_SET_FORBIDDEN |
-| PUT /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 404 | PROBLEM_SET_NOT_FOUND, PROBLEM_NOT_IN_SET, PROBLEM_NOT_FOUND |
-| PUT /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 409 | PROBLEM_ALREADY_IN_SET |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 401 | UNAUTHENTICATED |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 403 | PROBLEM_SET_FORBIDDEN |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 404 | PROBLEM_SET_NOT_FOUND, PROBLEM_NOT_IN_SET, PROBLEM_NOT_FOUND |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 409 | PROBLEM_ALREADY_IN_SET |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 400 | INVALID_PATH_VARIABLE |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 403 | PROBLEM_SET_FORBIDDEN |
