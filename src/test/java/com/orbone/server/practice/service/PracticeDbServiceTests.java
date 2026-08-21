@@ -15,6 +15,7 @@ import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeDetailResponse;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.entity.Practice;
+import com.orbone.server.practice.entity.PracticeItem;
 import com.orbone.server.practice.repository.PracticeItemRepository;
 import com.orbone.server.practice.repository.PracticeRepository;
 import com.orbone.server.problem.service.ProblemCatalogService;
@@ -35,6 +36,69 @@ class PracticeDbServiceTests {
   @Mock private PracticeItemRepository practiceItemRepository;
   @Mock private ProblemCatalogService problemCatalogService;
   @Mock private GroupMemberRepository groupMemberRepository;
+
+  @Test
+  void removeProblemDeletesExistingItemForCurrentMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID practiceId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    PracticeItem item = new PracticeItem(practiceId, problemId);
+    when(practiceRepository.findById(practiceId))
+        .thenReturn(
+            Optional.of(practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1))));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(practiceItemRepository.findByPracticeIdAndProblemId(practiceId, problemId))
+        .thenReturn(Optional.of(item));
+    when(practiceItemRepository.countByPracticeId(practiceId)).thenReturn(2L);
+
+    service().removeProblem(groupId, practiceId, problemId, requesterId);
+
+    verify(practiceItemRepository).delete(item);
+  }
+
+  @Test
+  void removeProblemRejectsProblemNotIncludedInPractice() {
+    UUID groupId = UUID.randomUUID();
+    UUID practiceId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    when(practiceRepository.findById(practiceId))
+        .thenReturn(
+            Optional.of(practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1))));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(practiceItemRepository.findByPracticeIdAndProblemId(practiceId, problemId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service().removeProblem(groupId, practiceId, problemId, requesterId))
+        .isInstanceOf(ProblemNotInPracticeException.class);
+
+    verify(practiceItemRepository, never()).delete(org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void removeProblemRejectsRemovingLastProblem() {
+    UUID groupId = UUID.randomUUID();
+    UUID practiceId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    PracticeItem item = new PracticeItem(practiceId, problemId);
+    when(practiceRepository.findById(practiceId))
+        .thenReturn(
+            Optional.of(practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1))));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(practiceItemRepository.findByPracticeIdAndProblemId(practiceId, problemId))
+        .thenReturn(Optional.of(item));
+    when(practiceItemRepository.countByPracticeId(practiceId)).thenReturn(1L);
+
+    assertThatThrownBy(() -> service().removeProblem(groupId, practiceId, problemId, requesterId))
+        .isInstanceOf(PracticeMinimumProblemRequiredException.class);
+
+    verify(practiceItemRepository, never()).delete(item);
+  }
 
   @Test
   void getPracticesReturnsStartDateDescendingForCurrentMember() {

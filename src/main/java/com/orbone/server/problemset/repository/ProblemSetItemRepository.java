@@ -2,6 +2,7 @@ package com.orbone.server.problemset.repository;
 
 import com.orbone.server.problemset.entity.ProblemSetItem;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -14,6 +15,8 @@ public interface ProblemSetItemRepository extends JpaRepository<ProblemSetItem, 
 
   /** 문제 추가 시, 이미 등록된 문제인지 확인해서 중복 저장을 피하기 위한 메서드 */
   boolean existsByProblemSetIdAndProblemId(UUID problemSetId, UUID problemId);
+
+  Optional<ProblemSetItem> findByProblemSetIdAndProblemId(UUID problemSetId, UUID problemId);
 
   /** 문제집 목록 조회 시 문제집별 문제 개수(problemCount)를 세기 위한 메서드 */
   long countByProblemSetId(UUID problemSetId);

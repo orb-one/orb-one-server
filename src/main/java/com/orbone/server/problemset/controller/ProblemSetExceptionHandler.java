@@ -3,6 +3,7 @@ package com.orbone.server.problemset.controller;
 import com.orbone.server.common.error.ErrorCode;
 import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.problemset.service.ProblemAlreadyInSetException;
+import com.orbone.server.problemset.service.ProblemNotInSetException;
 import com.orbone.server.problemset.service.ProblemSetForbiddenException;
 import com.orbone.server.problemset.service.ProblemSetNotFoundException;
 import org.springframework.core.Ordered;
@@ -32,6 +33,11 @@ public class ProblemSetExceptionHandler {
   @ExceptionHandler(ProblemAlreadyInSetException.class)
   public ResponseEntity<ErrorResponse> handleProblemAlreadyInSet() {
     return errorResponse(ErrorCode.PROBLEM_ALREADY_IN_SET);
+  }
+
+  @ExceptionHandler(ProblemNotInSetException.class)
+  public ResponseEntity<ErrorResponse> handleProblemNotInSet() {
+    return errorResponse(ErrorCode.PROBLEM_NOT_IN_SET);
   }
 
   private ResponseEntity<ErrorResponse> errorResponse(ErrorCode errorCode) {

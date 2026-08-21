@@ -9,6 +9,8 @@ import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupMemberResponse;
+import com.orbone.server.group.dto.GroupNameUpdateRequest;
+import com.orbone.server.group.dto.GroupNameUpdateResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.dto.MyGroupResponse;
@@ -79,6 +81,18 @@ public class GroupDbService implements GroupService {
 
     return new GroupCreateResponse(
         group.getId(), group.getName(), group.getOwnerId(), group.getCreatedAt());
+  }
+
+  @Override
+  @Transactional
+  public GroupNameUpdateResponse updateGroupName(
+      UUID groupId, UUID requesterId, GroupNameUpdateRequest request) {
+    Group group = getGroupForMutationOrThrow(groupId);
+    validateOwner(group, requesterId);
+
+    group.rename(request.name());
+
+    return new GroupNameUpdateResponse(group.getId(), group.getName());
   }
 
   @Override

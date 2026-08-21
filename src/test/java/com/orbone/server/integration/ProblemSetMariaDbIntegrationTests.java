@@ -13,6 +13,7 @@ import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.repository.ProblemRepository;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
+import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.repository.ProblemSetItemRepository;
 import com.orbone.server.problemset.repository.ProblemSetRepository;
 import com.orbone.server.problemset.service.ProblemSetService;
@@ -87,6 +88,68 @@ class ProblemSetMariaDbIntegrationTests extends MariaDbIntegrationTest {
               assertThat(problem.name()).isEqualTo("A+B");
               assertThat(problem.url()).isEqualTo("https://www.acmicpc.net/problem/1000");
             });
+  }
+
+  @Test
+  void groupMemberReplacesAndRemovesTheLastProblemWithoutChangingTheGlobalCatalog() {
+    UUID groupId = registerGroupWithMember();
+    var sourceSet =
+        problemSetService.createProblemSet(
+            groupId,
+            OWNER_ID,
+            new ProblemSetCreateRequest(
+                "교체 대상 문제집",
+                List.of(
+                    new ProblemRequest(
+                        ProblemProvider.BOJ,
+                        "1000",
+                        "A+B",
+                        "https://www.acmicpc.net/problem/1000"))));
+    var catalogHolder =
+        problemSetService.createProblemSet(
+            groupId,
+            OWNER_ID,
+            new ProblemSetCreateRequest(
+                "교체 문제 보관 문제집",
+                List.of(
+                    new ProblemRequest(
+                        ProblemProvider.BOJ,
+                        "1001",
+                        "A-B",
+                        "https://www.acmicpc.net/problem/1001"))));
+    UUID currentProblemId = sourceSet.problems().get(0).problemId();
+    UUID replacementProblemId = catalogHolder.problems().get(0).problemId();
+
+    problemSetService.replaceProblem(
+        groupId,
+        sourceSet.problemSetId(),
+        currentProblemId,
+        MEMBER_ID,
+        new ProblemSetReplaceProblemRequest(replacementProblemId));
+
+    assertThat(
+            problemSetService
+                .getProblemSetDetail(groupId, sourceSet.problemSetId(), MEMBER_ID)
+                .problems())
+        .extracting(problem -> problem.problemId())
+        .containsExactly(replacementProblemId);
+    assertThat(
+            problemSetService
+                .getProblemSetDetail(groupId, catalogHolder.problemSetId(), MEMBER_ID)
+                .problems())
+        .extracting(problem -> problem.problemId())
+        .containsExactly(replacementProblemId);
+    assertThat(problemRepository.count()).isEqualTo(2);
+
+    problemSetService.removeProblem(
+        groupId, sourceSet.problemSetId(), replacementProblemId, MEMBER_ID);
+
+    assertThat(
+            problemSetService
+                .getProblemSetDetail(groupId, sourceSet.problemSetId(), MEMBER_ID)
+                .problems())
+        .isEmpty();
+    assertThat(problemRepository.count()).isEqualTo(2);
   }
 
   private UUID registerGroupWithMember() {

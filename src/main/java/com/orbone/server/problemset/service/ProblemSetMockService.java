@@ -1,5 +1,6 @@
 package com.orbone.server.problemset.service;
 
+import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
@@ -7,6 +8,8 @@ import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
 import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
+import com.orbone.server.problemset.dto.ProblemSetReplaceProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateResponse;
@@ -69,6 +72,29 @@ public class ProblemSetMockService implements ProblemSetService {
     //      이번에 요청받은 problems만 담아 반환한다 (실제 DB 버전과 달리 누적 목록이 아님에 주의).
     return new ProblemSetAddProblemsResponse(
         problemSetId, groupId, toResponses(request.problems()), LocalDateTime.now());
+  }
+
+  @Override
+  public ProblemSetReplaceProblemResponse replaceProblem(
+      UUID groupId,
+      UUID problemSetId,
+      UUID currentProblemId,
+      UUID requesterId,
+      ProblemSetReplaceProblemRequest request) {
+    ProblemResponse replacement =
+        new ProblemResponse(
+            request.replacementProblemId(),
+            ProblemProvider.SWEA,
+            "mock-replacement",
+            "교체된 문제 (Mock)",
+            null);
+    return new ProblemSetReplaceProblemResponse(
+        problemSetId, groupId, currentProblemId, replacement, LocalDateTime.now());
+  }
+
+  @Override
+  public void removeProblem(UUID groupId, UUID problemSetId, UUID problemId, UUID requesterId) {
+    // mock profile은 저장 상태가 없으므로 성공 응답(204)을 위한 호출만 지원한다.
   }
 
   @Override

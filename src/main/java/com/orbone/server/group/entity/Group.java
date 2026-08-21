@@ -70,6 +70,10 @@ public class Group {
     return ownerId;
   }
 
+  public void rename(String name) {
+    this.name = name;
+  }
+
   public void transferOwnership(UUID newOwnerId) {
     this.ownerId = newOwnerId;
   }

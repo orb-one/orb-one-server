@@ -102,6 +102,10 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | GET /groups/{groupId} | 403 | GROUP_MEMBERSHIP_REQUIRED |
 | DELETE /groups/{groupId}/members/me | 409 | GROUP_OWNER_CANNOT_LEAVE |
 | GET /groups/{groupId} | 404 | GROUP_NOT_FOUND |
+| PATCH /groups/{groupId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| PATCH /groups/{groupId} | 401 | UNAUTHENTICATED |
+| PATCH /groups/{groupId} | 403 | GROUP_OWNER_REQUIRED |
+| PATCH /groups/{groupId} | 404 | GROUP_NOT_FOUND |
 | POST /groups/{groupId}/members | 400 | INVALID_PATH_VARIABLE |
 | POST /groups/{groupId}/members | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/members | 404 | GROUP_NOT_FOUND |
@@ -158,8 +162,9 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | Code | HTTP Status | Message | Description |
 | --- | --- | --- | --- |
 | PROBLEM_SET_NOT_FOUND | 404 | 문제집을 찾을 수 없습니다. | 요청한 문제집이 존재하지 않거나, 요청 경로의 groupId와 다른 그룹에 속한 경우 |
-| PROBLEM_SET_FORBIDDEN | 403 | 문제집에 대한 권한이 없습니다. | 수정·문제 추가 요청자가 현재 그룹 멤버가 아니거나, 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
-| PROBLEM_ALREADY_IN_SET | 409 | 이미 문제집에 포함된 문제가 있습니다. | 문제 추가 요청에 이미 문제집에 등록된 문제 id가 하나라도 포함된 경우 |
+| PROBLEM_SET_FORBIDDEN | 403 | 문제집에 대한 권한이 없습니다. | 수정·문제 추가·교체·제거 요청자가 현재 그룹 멤버가 아니거나, 문제집 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
+| PROBLEM_ALREADY_IN_SET | 409 | 이미 문제집에 포함된 문제가 있습니다. | 문제 추가 또는 교체 요청의 대상 문제가 이미 문제집에 포함된 경우 |
+| PROBLEM_NOT_IN_SET | 404 | 문제집에 포함된 문제를 찾을 수 없습니다. | 교체하거나 제거하려는 문제가 해당 문제집에 포함되어 있지 않은 경우 |
 
 ## Problem Set API Error Matrix
 
@@ -176,6 +181,15 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 404 | PROBLEM_SET_NOT_FOUND |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 403 | PROBLEM_SET_FORBIDDEN |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 409 | PROBLEM_ALREADY_IN_SET |
+| PUT /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| PUT /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 401 | UNAUTHENTICATED |
+| PUT /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 403 | PROBLEM_SET_FORBIDDEN |
+| PUT /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 404 | PROBLEM_SET_NOT_FOUND, PROBLEM_NOT_IN_SET, PROBLEM_NOT_FOUND |
+| PUT /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 409 | PROBLEM_ALREADY_IN_SET |
+| DELETE /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 400 | INVALID_PATH_VARIABLE |
+| DELETE /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 401 | UNAUTHENTICATED |
+| DELETE /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 403 | PROBLEM_SET_FORBIDDEN |
+| DELETE /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 404 | PROBLEM_SET_NOT_FOUND, PROBLEM_NOT_IN_SET |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 400 | INVALID_PATH_VARIABLE |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 403 | PROBLEM_SET_FORBIDDEN |
@@ -189,6 +203,8 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | PRACTICE_FORBIDDEN | 403 | 연습에 대한 권한이 없습니다. | 수정·문제 추가 요청자가 현재 그룹 멤버가 아니거나, 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
 | PRACTICE_ALREADY_ENDED | 409 | 종료된 연습은 조회하거나 수정할 수 없습니다. | 현재 시각이 연습의 end_date를 지난 상태에서 수정 또는 문제 등록을 시도한 경우 |
 | PRACTICE_INVALID_END_DATE | 400 | 종료 시각은 현재 시각보다 이후여야 합니다. | 연습 생성/수정 시 endDate가 현재 시각보다 과거인 경우 |
+| PROBLEM_NOT_IN_PRACTICE | 404 | 연습에 포함된 문제를 찾을 수 없습니다. | 제거하려는 문제가 해당 연습에 포함되어 있지 않은 경우 |
+| PRACTICE_MINIMUM_PROBLEM_REQUIRED | 409 | 연습에는 최소 1개의 문제가 필요합니다. | 연습의 마지막 문제를 제거하려는 경우 |
 | PROBLEM_ALREADY_IN_PRACTICE | 409 | 이미 연습에 포함된 문제가 있습니다. | 문제 등록 요청에 이미 연습에 등록된 문제 id가 하나라도 포함된 경우 |
 
 ## Practice API Error Matrix
@@ -208,6 +224,11 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | POST /groups/{groupId}/practices/{practiceId}/problems | 403 | PRACTICE_FORBIDDEN |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PRACTICE_ALREADY_ENDED |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PROBLEM_ALREADY_IN_PRACTICE |
+| DELETE /groups/{groupId}/practices/{practiceId}/problems/{problemId} | 400 | INVALID_PATH_VARIABLE |
+| DELETE /groups/{groupId}/practices/{practiceId}/problems/{problemId} | 401 | UNAUTHENTICATED |
+| DELETE /groups/{groupId}/practices/{practiceId}/problems/{problemId} | 403 | PRACTICE_FORBIDDEN |
+| DELETE /groups/{groupId}/practices/{practiceId}/problems/{problemId} | 404 | PRACTICE_NOT_FOUND, PROBLEM_NOT_IN_PRACTICE |
+| DELETE /groups/{groupId}/practices/{practiceId}/problems/{problemId} | 409 | PRACTICE_ALREADY_ENDED, PRACTICE_MINIMUM_PROBLEM_REQUIRED |
 | DELETE /groups/{groupId}/practices/{practiceId} | 400 | INVALID_PATH_VARIABLE |
 | DELETE /groups/{groupId}/practices/{practiceId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/practices/{practiceId} | 403 | PRACTICE_FORBIDDEN |

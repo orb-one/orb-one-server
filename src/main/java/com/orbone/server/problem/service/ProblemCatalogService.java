@@ -1,5 +1,6 @@
 package com.orbone.server.problem.service;
 
+import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.AdminProblemRequest;
 import com.orbone.server.problem.dto.ProblemListResponse;
 import com.orbone.server.problem.dto.ProblemRequest;
@@ -97,14 +98,17 @@ public class ProblemCatalogService implements ProblemQueryService, ProblemAdminS
   }
 
   @Override
-  public ProblemListResponse getProblems(int page, int size) {
+  public ProblemListResponse getProblems(
+      String keyword, ProblemProvider provider, String difficulty, int page, int size) {
     PageRequest pageRequest =
         PageRequest.of(
             page,
             size,
             Sort.by("externalProblemId").ascending().and(Sort.by("provider").ascending()));
     return ProblemListResponse.from(
-        problemRepository.findAll(pageRequest).map(ProblemCatalogService::toResponse));
+        problemRepository
+            .search(normalizeFilter(keyword), provider, normalizeFilter(difficulty), pageRequest)
+            .map(ProblemCatalogService::toResponse));
   }
 
   @Override
@@ -127,5 +131,12 @@ public class ProblemCatalogService implements ProblemQueryService, ProblemAdminS
     return problemRepository
         .findById(problemId)
         .orElseThrow(() -> new ProblemNotFoundException("문제를 찾을 수 없습니다. problemId=" + problemId));
+  }
+
+  private String normalizeFilter(String value) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    return value.trim();
   }
 }
