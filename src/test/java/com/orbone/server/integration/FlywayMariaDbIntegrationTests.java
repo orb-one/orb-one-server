@@ -21,9 +21,19 @@ class FlywayMariaDbIntegrationTests extends MariaDbIntegrationTest {
             "SELECT version FROM flyway_schema_history WHERE success = true ORDER BY installed_rank",
             String.class);
 
-    assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
-    assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("9");
+    assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
+    assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("10");
     assertThat(jdbcTemplate.queryForList("SHOW TABLES", String.class))
         .contains("user", "problem", "problem_solution", "problem_set", "practice");
+    assertThat(
+            jdbcTemplate.queryForObject(
+                """
+                SELECT DELETE_RULE
+                FROM information_schema.REFERENTIAL_CONSTRAINTS
+                WHERE CONSTRAINT_SCHEMA = DATABASE()
+                  AND CONSTRAINT_NAME = 'fk_problem_solution_user'
+                """,
+                String.class))
+        .isEqualTo("CASCADE");
   }
 }
