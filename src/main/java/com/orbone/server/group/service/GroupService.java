@@ -10,6 +10,7 @@ import com.orbone.server.group.dto.GroupNameUpdateResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.dto.MyGroupResponse;
+import com.orbone.server.common.dto.PageResponse;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,6 +40,8 @@ public interface GroupService {
    * @return 그룹 목록 (groupId, 이름, 소유자 닉네임, 생성 시각, 현재 사용자 멤버 여부)
    */
   List<GroupSummaryResponse> getAllGroups(UUID userId);
+
+  PageResponse<GroupSummaryResponse> getAllGroups(UUID userId, int page, int size);
 
   /**
    * 그룹 홈 정보(그룹 기본 정보 + 멤버 목록)를 조회한다.

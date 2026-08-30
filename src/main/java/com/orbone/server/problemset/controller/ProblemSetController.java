@@ -1,5 +1,6 @@
 package com.orbone.server.problemset.controller;
 
+import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.security.RequireActiveUser;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
@@ -21,7 +22,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +36,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -330,7 +333,7 @@ public class ProblemSetController {
     @ApiResponse(
         responseCode = "200",
         description = "문제집 목록 조회 성공",
-        content = @Content(schema = @Schema(implementation = ProblemSetSummaryResponse.class))),
+        content = @Content(schema = @Schema(implementation = PageResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
@@ -341,15 +344,18 @@ public class ProblemSetController {
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @GetMapping
-  public ResponseEntity<List<ProblemSetSummaryResponse>> getProblemSets(
-      @PathVariable UUID groupId, @AuthenticationPrincipal String viewerId) {
-    List<ProblemSetSummaryResponse> response =
-        problemSetService.getProblemSets(groupId, UUID.fromString(viewerId));
+  public ResponseEntity<PageResponse<ProblemSetSummaryResponse>> getProblemSets(
+      @PathVariable UUID groupId,
+      @AuthenticationPrincipal String viewerId,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    PageResponse<ProblemSetSummaryResponse> response =
+        problemSetService.getProblemSets(groupId, UUID.fromString(viewerId), page, size);
     return ResponseEntity.ok(response);
   }
 
   /**
-   * 문제집 상세 정보(포함된 문제 전체 목록 포함)를 조회한다. 현재 그룹 멤버만 조회할 수 있다.
+   * 문제집 상세 정보와 포함된 문제를 페이지 단위로 조회한다. 현재 그룹 멤버만 조회할 수 있다.
    *
    * @param groupId      문제집이 속한 그룹의 ID
    * @param problemSetId 조회할 문제집의 ID
@@ -358,7 +364,7 @@ public class ProblemSetController {
    */
   @Operation(
       summary = "문제집 상세 조회",
-      description = "문제집의 상세 정보와 포함된 문제 전체 목록을 조회한다. 현재 그룹 멤버만 조회할 수 있다.")
+      description = "문제집의 상세 정보와 포함된 문제를 페이지 단위로 조회한다. 현재 그룹 멤버만 조회할 수 있다.")
   @ApiResponses({
     @ApiResponse(
         responseCode = "200",
@@ -381,9 +387,12 @@ public class ProblemSetController {
   public ResponseEntity<ProblemSetDetailResponse> getProblemSetDetail(
       @PathVariable UUID groupId,
       @PathVariable UUID problemSetId,
-      @AuthenticationPrincipal String viewerId) {
+      @AuthenticationPrincipal String viewerId,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
     ProblemSetDetailResponse response =
-        problemSetService.getProblemSetDetail(groupId, problemSetId, UUID.fromString(viewerId));
+        problemSetService.getProblemSetDetail(
+            groupId, problemSetId, UUID.fromString(viewerId), page, size);
     return ResponseEntity.ok(response);
   }
 }

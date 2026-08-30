@@ -1,5 +1,6 @@
 package com.orbone.server.problemset.service;
 
+import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
@@ -17,6 +18,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 /**
@@ -114,14 +117,34 @@ public class ProblemSetMockService implements ProblemSetService {
   }
 
   @Override
+  public PageResponse<ProblemSetSummaryResponse> getProblemSets(
+      UUID groupId, UUID viewerId, int page, int size) {
+    List<ProblemSetSummaryResponse> problemSets = getProblemSets(groupId, viewerId);
+    int from = (int) Math.min((long) page * size, problemSets.size());
+    int to = Math.min(from + size, problemSets.size());
+    return PageResponse.from(
+        new PageImpl<>(problemSets.subList(from, to), PageRequest.of(page, size), problemSets.size()));
+  }
+
+  @Override
   public ProblemSetDetailResponse getProblemSetDetail(
       UUID groupId, UUID problemSetId, UUID viewerId) {
+    return getProblemSetDetail(groupId, problemSetId, viewerId, 0, 20);
+  }
+
+  @Override
+  public ProblemSetDetailResponse getProblemSetDetail(
+      UUID groupId, UUID problemSetId, UUID viewerId, int page, int size) {
     // mock 단계에서는 요청받은 groupId/problemSetId를 그대로 담은 고정 더미 데이터를 반환한다.
     return new ProblemSetDetailResponse(
         problemSetId,
         groupId,
         "예제 문제집 (Mock)",
         List.of(),
+        page,
+        size,
+        0,
+        false,
         viewerId,
         LocalDateTime.now().minusDays(1),
         LocalDateTime.now());

@@ -1,5 +1,6 @@
 package com.orbone.server.group.service;
 
+import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.dto.GroupCreateRequest;
 import com.orbone.server.group.dto.GroupCreateResponse;
@@ -16,6 +17,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 /**
@@ -59,6 +62,15 @@ public class GroupMockService implements GroupService {
             "다른 소유자",
             LocalDateTime.now().minusDays(1),
             false));
+  }
+
+  @Override
+  public PageResponse<GroupSummaryResponse> getAllGroups(UUID userId, int page, int size) {
+    List<GroupSummaryResponse> groups = getAllGroups(userId);
+    int from = (int) Math.min((long) page * size, groups.size());
+    int to = Math.min(from + size, groups.size());
+    return PageResponse.from(
+        new PageImpl<>(groups.subList(from, to), PageRequest.of(page, size), groups.size()));
   }
 
   @Override
