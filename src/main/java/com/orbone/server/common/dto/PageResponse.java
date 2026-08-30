@@ -14,6 +14,10 @@ public record PageResponse<T>(
 
   public static <T> PageResponse<T> from(Page<T> page) {
     return new PageResponse<>(
-        page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.hasNext());
+        page.getContent(),
+        page.getNumber(),
+        page.getSize(),
+        page.getTotalElements(),
+        page.hasNext());
   }
 }

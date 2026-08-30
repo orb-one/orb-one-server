@@ -22,10 +22,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
-/**
- * mock profile에서 사용하는 ProblemSet 서비스 구현체.
- * DB 없이, 요청받은 값을 그대로 담아 응답한다.
- */
+/** mock profile에서 사용하는 ProblemSet 서비스 구현체. DB 없이, 요청받은 값을 그대로 담아 응답한다. */
 @Service
 @Profile("mock")
 public class ProblemSetMockService implements ProblemSetService {
@@ -123,7 +120,8 @@ public class ProblemSetMockService implements ProblemSetService {
     int from = (int) Math.min((long) page * size, problemSets.size());
     int to = Math.min(from + size, problemSets.size());
     return PageResponse.from(
-        new PageImpl<>(problemSets.subList(from, to), PageRequest.of(page, size), problemSets.size()));
+        new PageImpl<>(
+            problemSets.subList(from, to), PageRequest.of(page, size), problemSets.size()));
   }
 
   @Override

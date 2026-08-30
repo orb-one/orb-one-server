@@ -46,11 +46,7 @@ class GroupMembershipErrorIntegrationTests {
             new PageResponse<>(
                 List.of(
                     new com.orbone.server.group.dto.GroupSummaryResponse(
-                        GROUP_ID,
-                        "알고리즘 스터디",
-                        "소유자",
-                        LocalDateTime.of(2026, 8, 20, 20, 0),
-                        true)),
+                        GROUP_ID, "알고리즘 스터디", "소유자", LocalDateTime.of(2026, 8, 20, 20, 0), true)),
                 0,
                 20,
                 1,

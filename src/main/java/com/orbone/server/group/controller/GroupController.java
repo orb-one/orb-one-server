@@ -1,7 +1,7 @@
 package com.orbone.server.group.controller;
 
-import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.dto.PageResponse;
+import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.security.RequireActiveUser;
 import com.orbone.server.group.dto.GroupCreateRequest;
 import com.orbone.server.group.dto.GroupCreateResponse;
@@ -24,7 +24,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,9 +41,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 그룹 컨트롤러.
  *
- * <p>그룹 생성·조회·가입·탈퇴와 소유권 이전·멤버 강퇴·폐쇄 API를 제공한다. SecurityConfig에 따라
- * 모든 API는 유효한 access_token Cookie가 필요하다. 사용자 식별 정보는 인증 principal에서만 가져오며,
- * 요청 body 또는 path의 사용자 ID를 신뢰하지 않는다.
+ * <p>그룹 생성·조회·가입·탈퇴와 소유권 이전·멤버 강퇴·폐쇄 API를 제공한다. SecurityConfig에 따라 모든 API는 유효한 access_token Cookie가
+ * 필요하다. 사용자 식별 정보는 인증 principal에서만 가져오며, 요청 body 또는 path의 사용자 ID를 신뢰하지 않는다.
  */
 @RestController
 @RequestMapping("/groups")
@@ -237,7 +235,7 @@ public class GroupController {
   /**
    * 그룹에서 탈퇴한다
    *
-   * 인증된 사용자가 그룹에서 탈퇴한다. 그룹 OWNER는 소유권을 이전하거나 그룹을 폐쇄하기 전에는 탈퇴할 수 없다.
+   * <p>인증된 사용자가 그룹에서 탈퇴한다. 그룹 OWNER는 소유권을 이전하거나 그룹을 폐쇄하기 전에는 탈퇴할 수 없다.
    *
    * @param groupId 탈퇴할 그룹의 ID
    * @param userId 인증된 탈퇴 사용자 ID

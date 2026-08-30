@@ -32,10 +32,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * db profile에서 사용하는 ProblemSet 서비스의 실제 구현체.
- * problem_set / problem_set_item 테이블을 직접 조회/저장한다.
- */
+/** db profile에서 사용하는 ProblemSet 서비스의 실제 구현체. problem_set / problem_set_item 테이블을 직접 조회/저장한다. */
 @Service
 @Profile("db")
 public class ProblemSetDbService implements ProblemSetService {
@@ -202,8 +199,7 @@ public class ProblemSetDbService implements ProblemSetService {
 
     Page<ProblemSet> problemSets =
         problemSetRepository.findAllByGroupId(
-            groupId,
-            PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+            groupId, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
     return PageResponse.from(
         problemSets.map(
             problemSet ->
@@ -245,9 +241,7 @@ public class ProblemSetDbService implements ProblemSetService {
             problemSetId,
             PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "createdAt", "id")));
     List<UUID> problemIds =
-        problemItems.getContent().stream()
-            .map(ProblemSetItem::getProblemId)
-            .toList();
+        problemItems.getContent().stream().map(ProblemSetItem::getProblemId).toList();
     List<ProblemResponse> problems = problemCatalogService.findAll(problemIds);
 
     return new ProblemSetDetailResponse(
