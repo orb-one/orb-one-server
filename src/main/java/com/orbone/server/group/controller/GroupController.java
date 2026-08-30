@@ -1,5 +1,6 @@
 package com.orbone.server.group.controller;
 
+import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.security.RequireActiveUser;
 import com.orbone.server.group.dto.GroupCreateRequest;
@@ -14,7 +15,6 @@ import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.dto.TransferGroupOwnershipRequest;
 import com.orbone.server.group.service.GroupService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -22,7 +22,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,14 +35,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 그룹 컨트롤러.
  *
- * <p>그룹 생성·조회·가입·탈퇴와 소유권 이전·멤버 강퇴·폐쇄 API를 제공한다. SecurityConfig에 따라
- * 모든 API는 유효한 access_token Cookie가 필요하다. 사용자 식별 정보는 인증 principal에서만 가져오며,
- * 요청 body 또는 path의 사용자 ID를 신뢰하지 않는다.
+ * <p>그룹 생성·조회·가입·탈퇴와 소유권 이전·멤버 강퇴·폐쇄 API를 제공한다. SecurityConfig에 따라 모든 API는 유효한 access_token Cookie가
+ * 필요하다. 사용자 식별 정보는 인증 principal에서만 가져오며, 요청 body 또는 path의 사용자 ID를 신뢰하지 않는다.
  */
 @RestController
 @RequestMapping("/groups")
@@ -137,19 +138,19 @@ public class GroupController {
     @ApiResponse(
         responseCode = "200",
         description = "그룹 목록 조회 성공",
-        content =
-            @Content(
-                array =
-                    @ArraySchema(schema = @Schema(implementation = GroupSummaryResponse.class)))),
+        content = @Content(schema = @Schema(implementation = PageResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @GetMapping
-  public ResponseEntity<List<GroupSummaryResponse>> getAllGroups(
-      @AuthenticationPrincipal String userId) {
-    List<GroupSummaryResponse> response = groupService.getAllGroups(UUID.fromString(userId));
+  public ResponseEntity<PageResponse<GroupSummaryResponse>> getAllGroups(
+      @AuthenticationPrincipal String userId,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    PageResponse<GroupSummaryResponse> response =
+        groupService.getAllGroups(UUID.fromString(userId), page, size);
     return ResponseEntity.ok(response);
   }
 
@@ -234,7 +235,7 @@ public class GroupController {
   /**
    * 그룹에서 탈퇴한다
    *
-   * 인증된 사용자가 그룹에서 탈퇴한다. 그룹 OWNER는 소유권을 이전하거나 그룹을 폐쇄하기 전에는 탈퇴할 수 없다.
+   * <p>인증된 사용자가 그룹에서 탈퇴한다. 그룹 OWNER는 소유권을 이전하거나 그룹을 폐쇄하기 전에는 탈퇴할 수 없다.
    *
    * @param groupId 탈퇴할 그룹의 ID
    * @param userId 인증된 탈퇴 사용자 ID

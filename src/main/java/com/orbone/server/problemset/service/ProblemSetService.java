@@ -1,5 +1,6 @@
 package com.orbone.server.problemset.service;
 
+import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
@@ -89,8 +90,11 @@ public interface ProblemSetService {
    */
   List<ProblemSetSummaryResponse> getProblemSets(UUID groupId, UUID viewerId);
 
+  PageResponse<ProblemSetSummaryResponse> getProblemSets(
+      UUID groupId, UUID viewerId, int page, int size);
+
   /**
-   * 문제집 상세 정보(포함된 문제 전체 목록 포함)를 조회한다. 현재 그룹 멤버만 조회할 수 있다.
+   * 문제집 상세 정보와 포함된 문제를 조회한다. 페이지 인자를 받는 오버로드는 문제 목록을 페이지 단위로 반환한다.
    *
    * @param groupId      문제집이 속한 그룹의 ID
    * @param problemSetId 조회할 문제집의 ID
@@ -98,4 +102,7 @@ public interface ProblemSetService {
    * @return 문제집 상세 정보
    */
   ProblemSetDetailResponse getProblemSetDetail(UUID groupId, UUID problemSetId, UUID viewerId);
+
+  ProblemSetDetailResponse getProblemSetDetail(
+      UUID groupId, UUID problemSetId, UUID viewerId, int page, int size);
 }

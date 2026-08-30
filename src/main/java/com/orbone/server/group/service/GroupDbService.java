@@ -2,6 +2,7 @@ package com.orbone.server.group.service;
 
 import com.orbone.server.auth.entity.UserAccount;
 import com.orbone.server.auth.repository.UserAccountRepository;
+import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.dto.GroupCreateRequest;
 import com.orbone.server.group.dto.GroupCreateResponse;
@@ -28,6 +29,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -105,7 +109,6 @@ public class GroupDbService implements GroupService {
             : Set.copyOf(
                 groupMemberRepository.findGroupIdsByUserIdAndGroupIdIn(
                     userId, groups.stream().map(Group::getId).toList()));
-
     return groups.stream()
         .map(
             group ->
@@ -116,6 +119,30 @@ public class GroupDbService implements GroupService {
                     group.getCreatedAt(),
                     memberGroupIds.contains(group.getId())))
         .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public PageResponse<GroupSummaryResponse> getAllGroups(UUID userId, int page, int size) {
+    Page<Group> groups =
+        groupRepository.findAll(
+            PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+    Set<UUID> memberGroupIds =
+        groups.getContent().isEmpty()
+            ? Set.of()
+            : Set.copyOf(
+                groupMemberRepository.findGroupIdsByUserIdAndGroupIdIn(
+                    userId, groups.getContent().stream().map(Group::getId).toList()));
+
+    return PageResponse.from(
+        groups.map(
+            group ->
+                new GroupSummaryResponse(
+                    group.getId(),
+                    group.getName(),
+                    resolveNickname(group.getOwnerId()),
+                    group.getCreatedAt(),
+                    memberGroupIds.contains(group.getId()))));
   }
 
   @Override

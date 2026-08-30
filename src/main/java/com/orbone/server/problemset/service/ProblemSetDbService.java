@@ -1,5 +1,6 @@
 package com.orbone.server.problemset.service;
 
+import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
@@ -25,13 +26,13 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * db profile에서 사용하는 ProblemSet 서비스의 실제 구현체.
- * problem_set / problem_set_item 테이블을 직접 조회/저장한다.
- */
+/** db profile에서 사용하는 ProblemSet 서비스의 실제 구현체. problem_set / problem_set_item 테이블을 직접 조회/저장한다. */
 @Service
 @Profile("db")
 public class ProblemSetDbService implements ProblemSetService {
@@ -179,7 +180,6 @@ public class ProblemSetDbService implements ProblemSetService {
   @Override
   public List<ProblemSetSummaryResponse> getProblemSets(UUID groupId, UUID viewerId) {
     validateGroupMember(groupId, viewerId);
-
     return problemSetRepository.findAllByGroupId(groupId).stream()
         .map(
             problemSet ->
@@ -193,15 +193,55 @@ public class ProblemSetDbService implements ProblemSetService {
   }
 
   @Override
+  public PageResponse<ProblemSetSummaryResponse> getProblemSets(
+      UUID groupId, UUID viewerId, int page, int size) {
+    validateGroupMember(groupId, viewerId);
+
+    Page<ProblemSet> problemSets =
+        problemSetRepository.findAllByGroupId(
+            groupId, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+    return PageResponse.from(
+        problemSets.map(
+            problemSet ->
+                new ProblemSetSummaryResponse(
+                    problemSet.getId(),
+                    problemSet.getName(),
+                    (int) problemSetItemRepository.countByProblemSetId(problemSet.getId()),
+                    problemSet.getCreatedBy(),
+                    problemSet.getCreatedAt())));
+  }
+
+  @Override
   public ProblemSetDetailResponse getProblemSetDetail(
       UUID groupId, UUID problemSetId, UUID viewerId) {
     ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
     validateGroupMember(groupId, viewerId);
-
     List<UUID> problemIds =
         problemSetItemRepository.findAllByProblemSetId(problemSetId).stream()
             .map(ProblemSetItem::getProblemId)
             .toList();
+    return new ProblemSetDetailResponse(
+        problemSet.getId(),
+        problemSet.getGroupId(),
+        problemSet.getName(),
+        problemCatalogService.findAll(problemIds),
+        problemSet.getCreatedBy(),
+        problemSet.getCreatedAt(),
+        problemSet.getUpdatedAt());
+  }
+
+  @Override
+  public ProblemSetDetailResponse getProblemSetDetail(
+      UUID groupId, UUID problemSetId, UUID viewerId, int page, int size) {
+    ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
+    validateGroupMember(groupId, viewerId);
+
+    Page<ProblemSetItem> problemItems =
+        problemSetItemRepository.findAllByProblemSetId(
+            problemSetId,
+            PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "createdAt", "id")));
+    List<UUID> problemIds =
+        problemItems.getContent().stream().map(ProblemSetItem::getProblemId).toList();
     List<ProblemResponse> problems = problemCatalogService.findAll(problemIds);
 
     return new ProblemSetDetailResponse(
@@ -209,6 +249,10 @@ public class ProblemSetDbService implements ProblemSetService {
         problemSet.getGroupId(),
         problemSet.getName(),
         problems,
+        problemItems.getNumber(),
+        problemItems.getSize(),
+        problemItems.getTotalElements(),
+        problemItems.hasNext(),
         problemSet.getCreatedBy(),
         problemSet.getCreatedAt(),
         problemSet.getUpdatedAt());
