@@ -162,7 +162,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | Code | HTTP Status | Message | Description |
 | --- | --- | --- | --- |
 | PROBLEM_SET_NOT_FOUND | 404 | 문제집을 찾을 수 없습니다. | 요청한 문제집이 존재하지 않거나, 요청 경로의 groupId와 다른 그룹에 속한 경우 |
-| PROBLEM_SET_FORBIDDEN | 403 | 문제집에 대한 권한이 없습니다. | 수정·문제 추가·교체·제거 요청자가 현재 그룹 멤버가 아니거나, 문제집 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
+| PROBLEM_SET_FORBIDDEN | 403 | 문제집에 대한 권한이 없습니다. | 생성·수정·문제 추가·교체·제거 요청자가 현재 그룹 멤버가 아니거나, 문제집 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
 | PROBLEM_ALREADY_IN_SET | 409 | 이미 문제집에 포함된 문제가 있습니다. | 문제 추가 또는 교체 요청의 대상 문제가 이미 문제집에 포함된 경우 |
 | PROBLEM_NOT_IN_SET | 404 | 문제집에 포함된 문제를 찾을 수 없습니다. | 교체하거나 제거하려는 문제가 해당 문제집에 포함되어 있지 않은 경우 |
 
@@ -172,6 +172,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | --- | --- | --- |
 | POST /groups/{groupId}/problem-sets | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
 | POST /groups/{groupId}/problem-sets | 401 | UNAUTHENTICATED |
+| POST /groups/{groupId}/problem-sets | 403 | PROBLEM_SET_FORBIDDEN |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 401 | UNAUTHENTICATED |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
@@ -200,7 +201,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | Code | HTTP Status | Message | Description |
 | --- | --- | --- | --- |
 | PRACTICE_NOT_FOUND | 404 | 연습을 찾을 수 없습니다. | 요청한 연습이 존재하지 않거나, 요청 경로의 groupId와 다른 그룹에 속한 경우 |
-| PRACTICE_FORBIDDEN | 403 | 연습에 대한 권한이 없습니다. | 수정·문제 추가 요청자가 현재 그룹 멤버가 아니거나, 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
+| PRACTICE_FORBIDDEN | 403 | 연습에 대한 권한이 없습니다. | 생성·수정·문제 추가 요청자가 현재 그룹 멤버가 아니거나, 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
 | PRACTICE_ALREADY_ENDED | 409 | 종료된 연습은 조회하거나 수정할 수 없습니다. | 현재 시각이 연습의 end_date를 지난 상태에서 수정 또는 문제 등록을 시도한 경우 |
 | PRACTICE_INVALID_END_DATE | 400 | 종료 시각은 현재 시각보다 이후여야 합니다. | 연습 생성/수정 시 endDate가 현재 시각보다 과거인 경우 |
 | PROBLEM_NOT_IN_PRACTICE | 404 | 연습에 포함된 문제를 찾을 수 없습니다. | 제거하려는 문제가 해당 연습에 포함되어 있지 않은 경우 |
@@ -213,6 +214,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | --- | --- | --- |
 | POST /groups/{groupId}/practices | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, PRACTICE_INVALID_END_DATE |
 | POST /groups/{groupId}/practices | 401 | UNAUTHENTICATED |
+| POST /groups/{groupId}/practices | 403 | PRACTICE_FORBIDDEN |
 | PUT /groups/{groupId}/practices/{practiceId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, PRACTICE_INVALID_END_DATE |
 | PUT /groups/{groupId}/practices/{practiceId} | 401 | UNAUTHENTICATED |
 | PUT /groups/{groupId}/practices/{practiceId} | 404 | PRACTICE_NOT_FOUND |

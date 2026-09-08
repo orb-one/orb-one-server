@@ -89,6 +89,7 @@ public class PracticeDbService implements PracticeService {
   @Transactional
   public PracticeCreateResponse createPractice(
       UUID groupId, UUID creatorId, PracticeCreateRequest request) {
+    validateGroupMember(groupId, creatorId);
     validateEndDateNotInPast(request.endDate());
 
     Practice practice =

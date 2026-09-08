@@ -57,6 +57,8 @@ public class ProblemSetDbService implements ProblemSetService {
   @Transactional
   public ProblemSetCreateResponse createProblemSet(
       UUID groupId, UUID creatorId, ProblemSetCreateRequest request) {
+    validateGroupMember(groupId, creatorId);
+
     ProblemSet problemSet = new ProblemSet(groupId, request.name(), creatorId);
     problemSetRepository.save(problemSet);
 

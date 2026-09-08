@@ -73,11 +73,17 @@ public class RefreshTokenService {
   @Transactional
   public void revokeIfPresent(String token) {
     refreshTokenRepository
-        .findByTokenHash(hash(token))
-        .filter(refreshToken -> !refreshToken.isRevoked())
+        .findByTokenHashForUpdate(hash(token))
         .ifPresent(
             refreshToken -> {
-              refreshToken.revoke(LocalDateTime.now());
+              LocalDateTime now = LocalDateTime.now();
+              if (refreshToken.isRevoked()) {
+                refreshTokenRepository.revokeActiveByTokenFamilyId(
+                    refreshToken.getTokenFamilyId(), now);
+                return;
+              }
+
+              refreshToken.revoke(now);
               refreshTokenRepository.save(refreshToken);
             });
   }
