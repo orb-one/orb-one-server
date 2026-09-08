@@ -162,6 +162,10 @@ public class UserController {
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패 또는 현재 비밀번호 불일치",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @RequireActiveUser
@@ -189,6 +193,10 @@ public class UserController {
     @ApiResponse(
         responseCode = "409",
         description = "소유 중인 그룹 존재",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @RequireActiveUser

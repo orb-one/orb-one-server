@@ -1,5 +1,6 @@
 package com.orbone.server.common.error;
 
+import com.orbone.server.common.ratelimit.RateLimitExceededException;
 import com.orbone.server.problem.service.DuplicateProblemException;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemNotFoundException;
@@ -117,6 +118,14 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(SolutionInvalidDraftTransitionException.class)
   public ResponseEntity<ErrorResponse> handleSolutionInvalidDraftTransition() {
     return errorResponse(ErrorCode.INVALID_FIELD);
+  }
+
+  @ExceptionHandler(RateLimitExceededException.class)
+  public ResponseEntity<ErrorResponse> handleRateLimitExceeded(
+      RateLimitExceededException exception) {
+    return ResponseEntity.status(ErrorCode.RATE_LIMITED.status())
+        .header(HttpHeaders.RETRY_AFTER, Long.toString(exception.retryAfterSeconds()))
+        .body(ErrorResponse.from(ErrorCode.RATE_LIMITED));
   }
 
   @ExceptionHandler(Exception.class)

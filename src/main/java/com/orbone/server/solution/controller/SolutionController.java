@@ -84,6 +84,10 @@ public class SolutionController {
     @ApiResponse(
         responseCode = "404",
         description = "문제를 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping
@@ -116,6 +120,10 @@ public class SolutionController {
     @ApiResponse(
         responseCode = "404",
         description = "풀이를 찾을 수 없음 또는 다른 사용자의 임시 저장 풀이",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PutMapping("/{solutionId}")
@@ -132,7 +140,11 @@ public class SolutionController {
     @ApiResponse(responseCode = "204", description = "풀이 삭제 예약 성공"),
     @ApiResponse(responseCode = "401", description = "인증 실패"),
     @ApiResponse(responseCode = "403", description = "다른 사용자의 공개 풀이 삭제 시도"),
-    @ApiResponse(responseCode = "404", description = "풀이를 찾을 수 없음 또는 다른 사용자의 임시 저장 풀이")
+    @ApiResponse(responseCode = "404", description = "풀이를 찾을 수 없음 또는 다른 사용자의 임시 저장 풀이"),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @DeleteMapping("/{solutionId}")
   public ResponseEntity<Void> deleteSolution(
@@ -145,7 +157,11 @@ public class SolutionController {
   @ApiResponses({
     @ApiResponse(responseCode = "204", description = "풀이 복구 성공"),
     @ApiResponse(responseCode = "401", description = "인증 실패"),
-    @ApiResponse(responseCode = "404", description = "풀이를 찾을 수 없거나 복구 가능 시간이 지남")
+    @ApiResponse(responseCode = "404", description = "풀이를 찾을 수 없거나 복구 가능 시간이 지남"),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping("/{solutionId}/restore")
   public ResponseEntity<Void> restoreSolution(

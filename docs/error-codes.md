@@ -25,7 +25,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | Code | HTTP Status | Message | Description |
 | --- | --- | --- | --- |
 | FORBIDDEN | 403 | 요청을 수행할 권한이 없습니다. | 인증은 됐지만 해당 작업 권한이 없는 경우 |
-| RATE_LIMITED | 429 | 요청 횟수 제한을 초과했습니다. | 풀이 등록 또는 수정 요청이 사용자별 제한을 초과한 경우. `Retry-After` 헤더를 함께 반환 |
+| RATE_LIMITED | 429 | 요청 횟수 제한을 초과했습니다. | 인증·계정·그룹 또는 풀이 변경 요청이 설정된 제한을 초과한 경우. `Retry-After` 헤더를 함께 반환 |
 | INVALID_FIELD | 400 | 요청 값이 올바르지 않습니다. | Bean Validation 실패. `fieldErrors`에 필드와 원인이 포함됨 |
 | MALFORMED_REQUEST | 400 | 요청 본문 형식이 올바르지 않습니다. | JSON 문법, enum 등 요청 본문을 읽을 수 없는 경우 |
 | INVALID_PATH_VARIABLE | 400 | 요청 경로 값이 올바르지 않습니다. | UUID 등 경로 또는 조회 조건 값의 형식이 잘못된 경우 |
@@ -49,9 +49,12 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | --- | --- | --- |
 | POST /auth/register | 400 | INVALID_FIELD, MALFORMED_REQUEST |
 | POST /auth/register | 409 | DUPLICATE_EMAIL |
+| POST /auth/register | 429 | RATE_LIMITED |
 | POST /auth/login | 400 | INVALID_FIELD, MALFORMED_REQUEST |
 | POST /auth/login | 401 | INVALID_CREDENTIALS |
+| POST /auth/login | 429 | RATE_LIMITED |
 | POST /auth/refresh | 401 | INVALID_REFRESH_TOKEN |
+| POST /auth/refresh | 429 | RATE_LIMITED |
 
 `INVALID_CREDENTIALS` is deliberately shared by login and current-password verification so that the API does not reveal authentication details beyond the endpoint context.
 
@@ -73,8 +76,10 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | PATCH /users/me | 401 | UNAUTHENTICATED |
 | PATCH /users/me/password | 400 | INVALID_FIELD, MALFORMED_REQUEST |
 | PATCH /users/me/password | 401 | UNAUTHENTICATED, INVALID_CREDENTIALS |
+| PATCH /users/me/password | 429 | RATE_LIMITED |
 | DELETE /users/me | 401 | UNAUTHENTICATED |
 | DELETE /users/me | 409 | USER_OWNS_GROUP |
+| DELETE /users/me | 429 | RATE_LIMITED |
 
 ## Group
 
@@ -96,6 +101,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | --- | --- | --- |
 | POST /groups | 400 | INVALID_FIELD, MALFORMED_REQUEST |
 | POST /groups | 401 | UNAUTHENTICATED |
+| POST /groups | 429 | RATE_LIMITED |
 | GET /groups | 401 | UNAUTHENTICATED |
 | GET /groups/{groupId} | 400 | INVALID_PATH_VARIABLE |
 | GET /groups/{groupId} | 401 | UNAUTHENTICATED |
@@ -106,26 +112,32 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | PATCH /groups/{groupId} | 401 | UNAUTHENTICATED |
 | PATCH /groups/{groupId} | 403 | GROUP_OWNER_REQUIRED |
 | PATCH /groups/{groupId} | 404 | GROUP_NOT_FOUND |
+| PATCH /groups/{groupId} | 429 | RATE_LIMITED |
 | POST /groups/{groupId}/members | 400 | INVALID_PATH_VARIABLE |
 | POST /groups/{groupId}/members | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/members | 404 | GROUP_NOT_FOUND |
 | POST /groups/{groupId}/members | 409 | GROUP_ALREADY_JOINED |
+| POST /groups/{groupId}/members | 429 | RATE_LIMITED |
 | DELETE /groups/{groupId}/members/me | 400 | INVALID_PATH_VARIABLE |
 | DELETE /groups/{groupId}/members/me | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/members/me | 404 | GROUP_MEMBER_NOT_FOUND |
+| DELETE /groups/{groupId}/members/me | 429 | RATE_LIMITED |
 | PATCH /groups/{groupId}/owner | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, GROUP_OWNERSHIP_TRANSFER_INVALID |
 | PATCH /groups/{groupId}/owner | 401 | UNAUTHENTICATED |
 | PATCH /groups/{groupId}/owner | 403 | GROUP_OWNER_REQUIRED |
 | PATCH /groups/{groupId}/owner | 404 | GROUP_NOT_FOUND, GROUP_MEMBER_NOT_FOUND |
+| PATCH /groups/{groupId}/owner | 429 | RATE_LIMITED |
 | DELETE /groups/{groupId}/members/{memberId} | 400 | INVALID_PATH_VARIABLE, GROUP_MEMBER_REMOVAL_INVALID |
 | DELETE /groups/{groupId}/members/{memberId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/members/{memberId} | 403 | GROUP_OWNER_REQUIRED |
 | DELETE /groups/{groupId}/members/{memberId} | 404 | GROUP_NOT_FOUND, GROUP_MEMBER_NOT_FOUND |
+| DELETE /groups/{groupId}/members/{memberId} | 429 | RATE_LIMITED |
 | DELETE /groups/{groupId} | 400 | INVALID_PATH_VARIABLE |
 | DELETE /groups/{groupId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId} | 403 | GROUP_OWNER_REQUIRED |
 | DELETE /groups/{groupId} | 404 | GROUP_NOT_FOUND |
 | DELETE /groups/{groupId} | 409 | GROUP_NOT_EMPTY |
+| DELETE /groups/{groupId} | 429 | RATE_LIMITED |
 
 ## Problem
 
@@ -259,9 +271,11 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | DELETE /solutions/{solutionId} | 401 | UNAUTHENTICATED |
 | DELETE /solutions/{solutionId} | 403 | FORBIDDEN |
 | DELETE /solutions/{solutionId} | 404 | SOLUTION_NOT_FOUND |
+| DELETE /solutions/{solutionId} | 429 | RATE_LIMITED |
 | POST /solutions/{solutionId}/restore | 400 | INVALID_PATH_VARIABLE |
 | POST /solutions/{solutionId}/restore | 401 | UNAUTHENTICATED |
 | POST /solutions/{solutionId}/restore | 404 | SOLUTION_NOT_FOUND |
+| POST /solutions/{solutionId}/restore | 429 | RATE_LIMITED |
 | GET /solutions | 400 | INVALID_FIELD, INVALID_PATH_VARIABLE |
 | GET /solutions | 401 | UNAUTHENTICATED |
 | GET /solutions/{solutionId} | 400 | INVALID_PATH_VARIABLE |

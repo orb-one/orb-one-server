@@ -1,5 +1,6 @@
 package com.orbone.server.common.security;
 
+import com.orbone.server.common.ratelimit.ApiRateLimitInterceptor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -9,15 +10,15 @@ public class RequireActiveUserWebMvcConfig implements WebMvcConfigurer {
 
   private final RequireActiveUserInterceptor requireActiveUserInterceptor;
   private final RequireAdminInterceptor requireAdminInterceptor;
-  private final SolutionRateLimitInterceptor solutionRateLimitInterceptor;
+  private final ApiRateLimitInterceptor apiRateLimitInterceptor;
 
   public RequireActiveUserWebMvcConfig(
       RequireActiveUserInterceptor requireActiveUserInterceptor,
       RequireAdminInterceptor requireAdminInterceptor,
-      SolutionRateLimitInterceptor solutionRateLimitInterceptor) {
+      ApiRateLimitInterceptor apiRateLimitInterceptor) {
     this.requireActiveUserInterceptor = requireActiveUserInterceptor;
     this.requireAdminInterceptor = requireAdminInterceptor;
-    this.solutionRateLimitInterceptor = solutionRateLimitInterceptor;
+    this.apiRateLimitInterceptor = apiRateLimitInterceptor;
   }
 
   @Override
@@ -25,8 +26,8 @@ public class RequireActiveUserWebMvcConfig implements WebMvcConfigurer {
     registry.addInterceptor(requireActiveUserInterceptor).order(0);
     registry.addInterceptor(requireAdminInterceptor).order(1);
     registry
-        .addInterceptor(solutionRateLimitInterceptor)
-        .addPathPatterns("/solutions", "/solutions/**")
+        .addInterceptor(apiRateLimitInterceptor)
+        .addPathPatterns("/users/**", "/groups", "/groups/**", "/solutions", "/solutions/**")
         .order(2);
   }
 }

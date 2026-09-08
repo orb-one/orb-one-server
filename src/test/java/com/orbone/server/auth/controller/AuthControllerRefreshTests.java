@@ -8,6 +8,7 @@ import com.orbone.server.auth.cookie.AuthCookieProperties;
 import com.orbone.server.auth.cookie.AuthCookieService;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.jwt.JwtProvider;
+import com.orbone.server.auth.ratelimit.AuthRateLimitService;
 import com.orbone.server.auth.service.LoginResult;
 import com.orbone.server.auth.service.LoginService;
 import com.orbone.server.auth.service.LogoutService;
@@ -34,6 +35,7 @@ class AuthControllerRefreshTests {
     ObjectProvider<RegisterService> registerServiceProvider = mock(ObjectProvider.class);
     ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider = mock(ObjectProvider.class);
     ObjectProvider<LogoutService> logoutServiceProvider = mock(ObjectProvider.class);
+    AuthRateLimitService authRateLimitService = mock(AuthRateLimitService.class);
     TokenRefreshService tokenRefreshService = mock(TokenRefreshService.class);
     AuthController authController =
         new AuthController(
@@ -42,7 +44,8 @@ class AuthControllerRefreshTests {
             loginServiceProvider,
             registerServiceProvider,
             tokenRefreshServiceProvider,
-            logoutServiceProvider);
+            logoutServiceProvider,
+            authRateLimitService);
     MockHttpServletRequest servletRequest = new MockHttpServletRequest();
     MockHttpServletResponse servletResponse = new MockHttpServletResponse();
     servletRequest.setCookies(new Cookie("refresh_token", "current-refresh-token"));

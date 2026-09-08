@@ -81,6 +81,10 @@ public class GroupController {
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping
@@ -111,6 +115,10 @@ public class GroupController {
     @ApiResponse(
         responseCode = "404",
         description = "그룹을 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PatchMapping("/{groupId}")
@@ -223,6 +231,10 @@ public class GroupController {
     @ApiResponse(
         responseCode = "409",
         description = "이미 가입한 그룹",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping("/{groupId}/members")
@@ -264,6 +276,10 @@ public class GroupController {
     @ApiResponse(
         responseCode = "404",
         description = "그룹 멤버를 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @DeleteMapping("/{groupId}/members/me")
@@ -293,6 +309,10 @@ public class GroupController {
     @ApiResponse(
         responseCode = "404",
         description = "그룹 또는 대상 멤버를 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @DeleteMapping("/{groupId}/members/{memberId}")
@@ -328,6 +348,10 @@ public class GroupController {
     @ApiResponse(
         responseCode = "409",
         description = "그룹 OWNER 외 멤버가 남아 있음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @DeleteMapping("/{groupId}")
@@ -359,6 +383,10 @@ public class GroupController {
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PatchMapping("/{groupId}/owner")

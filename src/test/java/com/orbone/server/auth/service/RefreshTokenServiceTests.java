@@ -244,6 +244,25 @@ class RefreshTokenServiceTests {
     verify(refreshTokenRepository).revokeActiveByUserId(eq(userId), any(LocalDateTime.class));
   }
 
+  @Test
+  void findTokenFamilyIdUsesStoredTokenHash() {
+    String rawToken = "current-refresh-token";
+    RefreshToken refreshToken =
+        refreshToken(
+            userAccount(),
+            refreshTokenService.hash(rawToken),
+            "11111111-1111-1111-1111-111111111111",
+            LocalDateTime.now().plusDays(1),
+            null);
+    when(refreshTokenRepository.findByTokenHash(refreshTokenService.hash(rawToken)))
+        .thenReturn(Optional.of(refreshToken));
+
+    Optional<String> tokenFamilyId = refreshTokenService.findTokenFamilyId(rawToken);
+
+    assertThat(tokenFamilyId).contains(refreshToken.getTokenFamilyId());
+    verify(refreshTokenRepository).findByTokenHash(refreshTokenService.hash(rawToken));
+  }
+
   private static RefreshToken refreshToken(
       UserAccount userAccount,
       String tokenHash,
