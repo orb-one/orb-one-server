@@ -6,6 +6,7 @@ import com.orbone.server.auth.dto.LoginRequest;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.dto.RegisterRequest;
 import com.orbone.server.auth.jwt.JwtProvider;
+import com.orbone.server.auth.ratelimit.AuthRateLimitService;
 import com.orbone.server.auth.service.LoginResult;
 import com.orbone.server.auth.service.LoginService;
 import com.orbone.server.auth.service.LogoutService;
@@ -48,6 +49,7 @@ public class AuthController {
   private final ObjectProvider<RegisterService> registerServiceProvider;
   private final ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider;
   private final ObjectProvider<LogoutService> logoutServiceProvider;
+  private final AuthRateLimitService authRateLimitService;
 
   public AuthController(
       AuthCookieService authCookieService,
@@ -55,13 +57,15 @@ public class AuthController {
       ObjectProvider<LoginService> loginServiceProvider,
       ObjectProvider<RegisterService> registerServiceProvider,
       ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider,
-      ObjectProvider<LogoutService> logoutServiceProvider) {
+      ObjectProvider<LogoutService> logoutServiceProvider,
+      AuthRateLimitService authRateLimitService) {
     this.authCookieService = authCookieService;
     this.jwtProvider = jwtProvider;
     this.loginServiceProvider = loginServiceProvider;
     this.registerServiceProvider = registerServiceProvider;
     this.tokenRefreshServiceProvider = tokenRefreshServiceProvider;
     this.logoutServiceProvider = logoutServiceProvider;
+    this.authRateLimitService = authRateLimitService;
   }
 
   @GetMapping("/csrf")
@@ -84,10 +88,16 @@ public class AuthController {
     @ApiResponse(
         responseCode = "409",
         description = "이미 가입된 이메일",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping("/register")
-  public ResponseEntity<MessageResponse> register(@Valid @RequestBody RegisterRequest request) {
+  public ResponseEntity<MessageResponse> register(
+      @Valid @RequestBody RegisterRequest request, HttpServletRequest servletRequest) {
+    authRateLimitService.checkRegister(servletRequest);
     registerServiceProvider.ifAvailable(registerService -> registerService.register(request));
 
     MessageResponse response = new MessageResponse("Registration successful");
@@ -110,11 +120,19 @@ public class AuthController {
     @ApiResponse(
         responseCode = "401",
         description = "로그인 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping("/login")
   public ResponseEntity<MessageResponse> login(
-      @Valid @RequestBody LoginRequest request, HttpServletResponse servletResponse) {
+      @Valid @RequestBody LoginRequest request,
+      HttpServletRequest servletRequest,
+      HttpServletResponse servletResponse) {
+
+    authRateLimitService.checkLogin(request.getEmail(), servletRequest);
 
     LoginService loginService = loginServiceProvider.getIfAvailable();
     LoginResult loginResult =
@@ -141,17 +159,24 @@ public class AuthController {
     @ApiResponse(
         responseCode = "401",
         description = "Refresh Token이 없거나 유효하지 않음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping("/refresh")
   public ResponseEntity<MessageResponse> refresh(
       HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
 
+    String refreshToken = authCookieService.getRefreshToken(servletRequest);
+    authRateLimitService.checkRefresh(refreshToken, servletRequest);
+
     TokenRefreshService tokenRefreshService = tokenRefreshServiceProvider.getIfAvailable();
     LoginResult refreshResult =
         tokenRefreshService == null
             ? createMockLoginResult()
-            : tokenRefreshService.refresh(authCookieService.getRefreshToken(servletRequest));
+            : tokenRefreshService.refresh(refreshToken);
 
     MessageResponse response = new MessageResponse("Token refreshed");
 

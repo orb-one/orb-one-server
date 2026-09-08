@@ -11,6 +11,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
@@ -91,6 +92,11 @@ public class RefreshTokenService {
   @Transactional
   public int revokeAllForUser(String userId) {
     return refreshTokenRepository.revokeActiveByUserId(userId, LocalDateTime.now());
+  }
+
+  @Transactional(readOnly = true)
+  public Optional<String> findTokenFamilyId(String token) {
+    return refreshTokenRepository.findByTokenHash(hash(token)).map(RefreshToken::getTokenFamilyId);
   }
 
   private RefreshTokenResult issue(UserAccount userAccount, String tokenFamilyId) {
