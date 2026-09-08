@@ -17,6 +17,7 @@ import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.repository.ProblemSetItemRepository;
 import com.orbone.server.problemset.repository.ProblemSetRepository;
 import com.orbone.server.problemset.service.ProblemSetService;
+import com.orbone.server.solution.repository.ProblemSolutionRepository;
 import com.orbone.server.support.integration.MariaDbIntegrationTest;
 import java.util.List;
 import java.util.UUID;
@@ -34,11 +35,13 @@ class ProblemSetMariaDbIntegrationTests extends MariaDbIntegrationTest {
   @Autowired private ProblemSetRepository problemSetRepository;
   @Autowired private GroupMemberRepository groupMemberRepository;
   @Autowired private GroupRepository groupRepository;
+  @Autowired private ProblemSolutionRepository problemSolutionRepository;
   @Autowired private ProblemRepository problemRepository;
   @Autowired private UserAccountRepository userAccountRepository;
 
   @BeforeEach
   void clearDatabase() {
+    problemSolutionRepository.deleteAll();
     problemSetItemRepository.deleteAll();
     problemSetRepository.deleteAll();
     groupMemberRepository.deleteAll();
