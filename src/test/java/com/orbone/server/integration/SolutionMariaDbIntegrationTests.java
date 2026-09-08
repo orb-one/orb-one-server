@@ -18,6 +18,7 @@ import com.orbone.server.solution.service.SolutionNotFoundException;
 import com.orbone.server.solution.service.SolutionService;
 import com.orbone.server.support.integration.MariaDbIntegrationTest;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,7 @@ class SolutionMariaDbIntegrationTests extends MariaDbIntegrationTest {
   @Autowired private UserAccountRepository userAccountRepository;
 
   @BeforeEach
+  @AfterEach
   void clearDatabase() {
     problemSolutionRepository.deleteAll();
     problemSetItemRepository.deleteAll();
