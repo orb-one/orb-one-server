@@ -12,6 +12,7 @@ import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
 import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
+import com.orbone.server.practice.dto.PracticeCreateRequest;
 import com.orbone.server.practice.dto.PracticeDetailResponse;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.entity.Practice;
@@ -36,6 +37,44 @@ class PracticeDbServiceTests {
   @Mock private PracticeItemRepository practiceItemRepository;
   @Mock private ProblemCatalogService problemCatalogService;
   @Mock private GroupMemberRepository groupMemberRepository;
+
+  @Test
+  void createPracticeAllowsCurrentGroupMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    LocalDateTime endDate = LocalDateTime.now().plusDays(1);
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
+
+    service()
+        .createPractice(
+            groupId,
+            creatorId,
+            new PracticeCreateRequest("연습", endDate.minusHours(1), endDate, List.of()));
+
+    verify(practiceRepository).save(org.mockito.ArgumentMatchers.any(Practice.class));
+  }
+
+  @Test
+  void createPracticeRejectsNonMemberBeforeSaving() {
+    UUID groupId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    LocalDateTime endDate = LocalDateTime.now().plusDays(1);
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .createPractice(
+                        groupId,
+                        creatorId,
+                        new PracticeCreateRequest("연습", endDate.minusHours(1), endDate, List.of())))
+        .isInstanceOf(PracticeForbiddenException.class);
+
+    verify(practiceRepository, never()).save(org.mockito.ArgumentMatchers.any(Practice.class));
+    verifyNoInteractions(problemCatalogService, practiceItemRepository);
+  }
 
   @Test
   void removeProblemDeletesExistingItemForCurrentMember() {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.orbone.server.group.GroupRole;
@@ -13,6 +14,7 @@ import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
+import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.entity.ProblemSet;
@@ -34,6 +36,36 @@ class ProblemSetDbServiceTests {
   @Mock private ProblemSetItemRepository problemSetItemRepository;
   @Mock private ProblemCatalogService problemCatalogService;
   @Mock private GroupMemberRepository groupMemberRepository;
+
+  @Test
+  void createProblemSetAllowsCurrentGroupMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
+
+    service().createProblemSet(groupId, creatorId, new ProblemSetCreateRequest("문제집", List.of()));
+
+    verify(problemSetRepository).save(org.mockito.ArgumentMatchers.any(ProblemSet.class));
+  }
+
+  @Test
+  void createProblemSetRejectsNonMemberBeforeSaving() {
+    UUID groupId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .createProblemSet(
+                        groupId, creatorId, new ProblemSetCreateRequest("문제집", List.of())))
+        .isInstanceOf(ProblemSetForbiddenException.class);
+
+    verify(problemSetRepository, never()).save(org.mockito.ArgumentMatchers.any(ProblemSet.class));
+    verifyNoInteractions(problemCatalogService, problemSetItemRepository);
+  }
 
   @Test
   void deleteProblemSetDeletesItemsAndProblemSetForCurrentCreator() {

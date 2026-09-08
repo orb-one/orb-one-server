@@ -100,6 +100,10 @@ public class ProblemSetController {
     @ApiResponse(
         responseCode = "401",
         description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "현재 그룹 멤버가 아님",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping
