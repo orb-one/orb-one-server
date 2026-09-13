@@ -86,7 +86,8 @@ class SecurityConfigTests {
                                 {
                                   "email": "",
                                   "password": "",
-                                  "nickname": ""
+                                  "nickname": "",
+                                  "captchaToken": ""
                                 }
                                 """))
         .andExpect(status().isBadRequest())
@@ -108,7 +109,8 @@ class SecurityConfigTests {
                     {
                       "email": "test@example.com",
                       "password": "password123!",
-                      "nickname": "%s"
+                      "nickname": "%s",
+                      "captchaToken": "captcha-token"
                     }
                     """
                         .formatted(nickname)))

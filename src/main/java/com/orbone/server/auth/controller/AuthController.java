@@ -1,5 +1,6 @@
 package com.orbone.server.auth.controller;
 
+import com.orbone.server.auth.captcha.CaptchaVerifier;
 import com.orbone.server.auth.cookie.AuthCookieService;
 import com.orbone.server.auth.dto.CsrfTokenResponse;
 import com.orbone.server.auth.dto.LoginRequest;
@@ -50,6 +51,7 @@ public class AuthController {
   private final ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider;
   private final ObjectProvider<LogoutService> logoutServiceProvider;
   private final AuthRateLimitService authRateLimitService;
+  private final CaptchaVerifier captchaVerifier;
 
   public AuthController(
       AuthCookieService authCookieService,
@@ -58,7 +60,8 @@ public class AuthController {
       ObjectProvider<RegisterService> registerServiceProvider,
       ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider,
       ObjectProvider<LogoutService> logoutServiceProvider,
-      AuthRateLimitService authRateLimitService) {
+      AuthRateLimitService authRateLimitService,
+      CaptchaVerifier captchaVerifier) {
     this.authCookieService = authCookieService;
     this.jwtProvider = jwtProvider;
     this.loginServiceProvider = loginServiceProvider;
@@ -66,6 +69,7 @@ public class AuthController {
     this.tokenRefreshServiceProvider = tokenRefreshServiceProvider;
     this.logoutServiceProvider = logoutServiceProvider;
     this.authRateLimitService = authRateLimitService;
+    this.captchaVerifier = captchaVerifier;
   }
 
   @GetMapping("/csrf")
@@ -83,7 +87,7 @@ public class AuthController {
         content = @Content(schema = @Schema(implementation = MessageResponse.class))),
     @ApiResponse(
         responseCode = "400",
-        description = "요청 값 오류",
+        description = "요청 값 오류 또는 CAPTCHA 검증 실패",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "409",
@@ -98,6 +102,7 @@ public class AuthController {
   public ResponseEntity<MessageResponse> register(
       @Valid @RequestBody RegisterRequest request, HttpServletRequest servletRequest) {
     authRateLimitService.checkRegister(servletRequest);
+    captchaVerifier.verify(request.captchaToken(), "register", servletRequest);
     registerServiceProvider.ifAvailable(registerService -> registerService.register(request));
 
     MessageResponse response = new MessageResponse("Registration successful");
@@ -115,7 +120,7 @@ public class AuthController {
         content = @Content(schema = @Schema(implementation = MessageResponse.class))),
     @ApiResponse(
         responseCode = "400",
-        description = "요청 값 오류",
+        description = "요청 값 오류 또는 CAPTCHA 검증 실패",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
@@ -133,6 +138,7 @@ public class AuthController {
       HttpServletResponse servletResponse) {
 
     authRateLimitService.checkLogin(request.getEmail(), servletRequest);
+    captchaVerifier.verify(request.getCaptchaToken(), "login", servletRequest);
 
     LoginService loginService = loginServiceProvider.getIfAvailable();
     LoginResult loginResult =

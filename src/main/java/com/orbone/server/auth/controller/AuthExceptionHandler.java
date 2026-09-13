@@ -1,5 +1,6 @@
 package com.orbone.server.auth.controller;
 
+import com.orbone.server.auth.captcha.CaptchaInvalidException;
 import com.orbone.server.auth.service.DuplicateEmailException;
 import com.orbone.server.auth.service.InvalidLoginException;
 import com.orbone.server.auth.service.InvalidRefreshTokenException;
@@ -30,6 +31,11 @@ public class AuthExceptionHandler {
   @ExceptionHandler(InvalidRefreshTokenException.class)
   public ResponseEntity<ErrorResponse> handleInvalidRefreshToken() {
     return errorResponse(ErrorCode.INVALID_REFRESH_TOKEN);
+  }
+
+  @ExceptionHandler(CaptchaInvalidException.class)
+  public ResponseEntity<ErrorResponse> handleCaptchaInvalid() {
+    return errorResponse(ErrorCode.CAPTCHA_INVALID);
   }
 
   @ExceptionHandler(ActiveUserNotFoundException.class)

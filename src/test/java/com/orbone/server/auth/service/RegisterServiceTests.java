@@ -25,7 +25,8 @@ class RegisterServiceTests {
 
   @Test
   void registerStoresUserWithHashedPassword() {
-    RegisterRequest request = new RegisterRequest("test@example.com", "password123!", "tester");
+    RegisterRequest request =
+        new RegisterRequest("test@example.com", "password123!", "tester", "captcha-token");
 
     when(userAccountRepository.existsByUsername(request.email())).thenReturn(false);
 
@@ -47,7 +48,8 @@ class RegisterServiceTests {
 
   @Test
   void registerRejectsExistingEmailBeforeSaving() {
-    RegisterRequest request = new RegisterRequest("test@example.com", "password123!", "tester");
+    RegisterRequest request =
+        new RegisterRequest("test@example.com", "password123!", "tester", "captcha-token");
 
     when(userAccountRepository.existsByUsername(request.email())).thenReturn(true);
 
@@ -57,7 +59,8 @@ class RegisterServiceTests {
 
   @Test
   void registerConvertsUniqueConstraintViolationToDuplicateEmail() {
-    RegisterRequest request = new RegisterRequest("test@example.com", "password123!", "tester");
+    RegisterRequest request =
+        new RegisterRequest("test@example.com", "password123!", "tester", "captcha-token");
 
     when(userAccountRepository.existsByUsername(request.email())).thenReturn(false);
     when(userAccountRepository.saveAndFlush(any(UserAccount.class)))

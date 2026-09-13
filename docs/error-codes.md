@@ -42,15 +42,16 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | INVALID_CREDENTIALS | 401 | 이메일 또는 비밀번호가 올바르지 않습니다. | 로그인 실패 또는 현재 비밀번호 불일치 |
 | INVALID_REFRESH_TOKEN | 401 | Refresh Token이 유효하지 않습니다. | Refresh Token이 없거나 만료/폐기된 경우 |
 | DUPLICATE_EMAIL | 409 | 이미 가입된 이메일입니다. | 회원가입 이메일이 이미 사용 중인 경우 |
+| CAPTCHA_INVALID | 400 | CAPTCHA 검증에 실패했습니다. | CAPTCHA 토큰이 없거나 무효·만료·재사용됐거나, 요청 action 또는 hostname이 일치하지 않는 경우 |
 
 ## Auth API Error Matrix
 
 | API | HTTP Status | Code |
 | --- | --- | --- |
-| POST /auth/register | 400 | INVALID_FIELD, MALFORMED_REQUEST |
+| POST /auth/register | 400 | INVALID_FIELD, MALFORMED_REQUEST, CAPTCHA_INVALID |
 | POST /auth/register | 409 | DUPLICATE_EMAIL |
 | POST /auth/register | 429 | RATE_LIMITED |
-| POST /auth/login | 400 | INVALID_FIELD, MALFORMED_REQUEST |
+| POST /auth/login | 400 | INVALID_FIELD, MALFORMED_REQUEST, CAPTCHA_INVALID |
 | POST /auth/login | 401 | INVALID_CREDENTIALS |
 | POST /auth/login | 429 | RATE_LIMITED |
 | POST /auth/refresh | 401 | INVALID_REFRESH_TOKEN |
