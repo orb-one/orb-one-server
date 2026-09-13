@@ -89,6 +89,7 @@ public class PracticeDbService implements PracticeService {
   @Transactional
   public PracticeCreateResponse createPractice(
       UUID groupId, UUID creatorId, PracticeCreateRequest request) {
+    validateGroupMember(groupId, creatorId);
     validateEndDateNotInPast(request.endDate());
 
     Practice practice =
@@ -173,6 +174,31 @@ public class PracticeDbService implements PracticeService {
 
     return new PracticeAddProblemsResponse(
         practice.getId(), practice.getGroupId(), allProblems, practice.getUpdatedAt());
+  }
+
+  @Override
+  @Transactional
+  public void removeProblem(UUID groupId, UUID practiceId, UUID problemId, UUID requesterId) {
+    Practice practice = findAndValidateGroup(practiceId, groupId);
+    validateGroupMember(practice.getGroupId(), requesterId);
+
+    if (practice.isEnded()) {
+      throw new PracticeAlreadyEndedException("종료된 연습에서는 문제를 제거할 수 없습니다. practiceId=" + practiceId);
+    }
+
+    PracticeItem practiceItem =
+        practiceItemRepository
+            .findByPracticeIdAndProblemId(practiceId, problemId)
+            .orElseThrow(
+                () ->
+                    new ProblemNotInPracticeException(
+                        "연습에 포함된 문제를 찾을 수 없습니다. problemId=" + problemId));
+
+    if (practiceItemRepository.countByPracticeId(practiceId) <= 1) {
+      throw new PracticeMinimumProblemRequiredException("연습에는 최소 1개의 문제가 필요합니다.");
+    }
+
+    practiceItemRepository.delete(practiceItem);
   }
 
   @Override

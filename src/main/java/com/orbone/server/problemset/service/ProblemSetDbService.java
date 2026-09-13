@@ -1,5 +1,6 @@
 package com.orbone.server.problemset.service;
 
+import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
@@ -11,6 +12,10 @@ import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
+import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
+import com.orbone.server.problemset.dto.ProblemSetReplaceProblemResponse;
+import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateResponse;
 import com.orbone.server.problemset.entity.ProblemSet;
@@ -21,13 +26,13 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * db profile에서 사용하는 ProblemSet 서비스의 실제 구현체.
- * problem_set / problem_set_item 테이블을 직접 조회/저장한다.
- */
+/** db profile에서 사용하는 ProblemSet 서비스의 실제 구현체. problem_set / problem_set_item 테이블을 직접 조회/저장한다. */
 @Service
 @Profile("db")
 public class ProblemSetDbService implements ProblemSetService {
@@ -52,6 +57,8 @@ public class ProblemSetDbService implements ProblemSetService {
   @Transactional
   public ProblemSetCreateResponse createProblemSet(
       UUID groupId, UUID creatorId, ProblemSetCreateRequest request) {
+    validateGroupMember(groupId, creatorId);
+
     ProblemSet problemSet = new ProblemSet(groupId, request.name(), creatorId);
     problemSetRepository.save(problemSet);
 
@@ -126,12 +133,131 @@ public class ProblemSetDbService implements ProblemSetService {
 
   @Override
   @Transactional
+  public ProblemSetReplaceProblemResponse replaceProblem(
+      UUID groupId,
+      UUID problemSetId,
+      UUID currentProblemId,
+      UUID requesterId,
+      ProblemSetReplaceProblemRequest request) {
+    findAndValidateGroup(problemSetId, groupId);
+    validateGroupMember(groupId, requesterId);
+
+    ProblemSetItem item = findProblemItem(problemSetId, currentProblemId);
+    ProblemResponse replacement = problemCatalogService.getProblem(request.replacementProblemId());
+
+    if (currentProblemId.equals(request.replacementProblemId())) {
+      return new ProblemSetReplaceProblemResponse(
+          problemSetId, groupId, currentProblemId, replacement, item.getUpdatedAt());
+    }
+
+    if (problemSetItemRepository.existsByProblemSetIdAndProblemId(
+        problemSetId, request.replacementProblemId())) {
+      throw new ProblemAlreadyInSetException("교체할 문제가 이미 문제집에 포함되어 있습니다.");
+    }
+
+    item.replaceProblemId(request.replacementProblemId());
+    ProblemSetItem updatedItem = problemSetItemRepository.saveAndFlush(item);
+    return new ProblemSetReplaceProblemResponse(
+        problemSetId, groupId, currentProblemId, replacement, updatedItem.getUpdatedAt());
+  }
+
+  @Override
+  @Transactional
+  public void removeProblem(UUID groupId, UUID problemSetId, UUID problemId, UUID requesterId) {
+    findAndValidateGroup(problemSetId, groupId);
+    validateGroupMember(groupId, requesterId);
+    problemSetItemRepository.delete(findProblemItem(problemSetId, problemId));
+  }
+
+  @Override
+  @Transactional
   public void deleteProblemSet(UUID groupId, UUID problemSetId, UUID requesterId) {
     ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
     validateDeletePermission(problemSet, requesterId);
 
     problemSetItemRepository.deleteAllByProblemSetId(problemSetId);
     problemSetRepository.delete(problemSet);
+  }
+
+  @Override
+  public List<ProblemSetSummaryResponse> getProblemSets(UUID groupId, UUID viewerId) {
+    validateGroupMember(groupId, viewerId);
+    return problemSetRepository.findAllByGroupId(groupId).stream()
+        .map(
+            problemSet ->
+                new ProblemSetSummaryResponse(
+                    problemSet.getId(),
+                    problemSet.getName(),
+                    (int) problemSetItemRepository.countByProblemSetId(problemSet.getId()),
+                    problemSet.getCreatedBy(),
+                    problemSet.getCreatedAt()))
+        .toList();
+  }
+
+  @Override
+  public PageResponse<ProblemSetSummaryResponse> getProblemSets(
+      UUID groupId, UUID viewerId, int page, int size) {
+    validateGroupMember(groupId, viewerId);
+
+    Page<ProblemSet> problemSets =
+        problemSetRepository.findAllByGroupId(
+            groupId, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+    return PageResponse.from(
+        problemSets.map(
+            problemSet ->
+                new ProblemSetSummaryResponse(
+                    problemSet.getId(),
+                    problemSet.getName(),
+                    (int) problemSetItemRepository.countByProblemSetId(problemSet.getId()),
+                    problemSet.getCreatedBy(),
+                    problemSet.getCreatedAt())));
+  }
+
+  @Override
+  public ProblemSetDetailResponse getProblemSetDetail(
+      UUID groupId, UUID problemSetId, UUID viewerId) {
+    ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
+    validateGroupMember(groupId, viewerId);
+    List<UUID> problemIds =
+        problemSetItemRepository.findAllByProblemSetId(problemSetId).stream()
+            .map(ProblemSetItem::getProblemId)
+            .toList();
+    return new ProblemSetDetailResponse(
+        problemSet.getId(),
+        problemSet.getGroupId(),
+        problemSet.getName(),
+        problemCatalogService.findAll(problemIds),
+        problemSet.getCreatedBy(),
+        problemSet.getCreatedAt(),
+        problemSet.getUpdatedAt());
+  }
+
+  @Override
+  public ProblemSetDetailResponse getProblemSetDetail(
+      UUID groupId, UUID problemSetId, UUID viewerId, int page, int size) {
+    ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
+    validateGroupMember(groupId, viewerId);
+
+    Page<ProblemSetItem> problemItems =
+        problemSetItemRepository.findAllByProblemSetId(
+            problemSetId,
+            PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "createdAt", "id")));
+    List<UUID> problemIds =
+        problemItems.getContent().stream().map(ProblemSetItem::getProblemId).toList();
+    List<ProblemResponse> problems = problemCatalogService.findAll(problemIds);
+
+    return new ProblemSetDetailResponse(
+        problemSet.getId(),
+        problemSet.getGroupId(),
+        problemSet.getName(),
+        problems,
+        problemItems.getNumber(),
+        problemItems.getSize(),
+        problemItems.getTotalElements(),
+        problemItems.hasNext(),
+        problemSet.getCreatedBy(),
+        problemSet.getCreatedAt(),
+        problemSet.getUpdatedAt());
   }
 
   private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
@@ -146,6 +272,13 @@ public class ProblemSetDbService implements ProblemSetService {
 
   private boolean hasDuplicateProblemIds(List<ProblemResponse> problems) {
     return problems.stream().map(ProblemResponse::problemId).distinct().count() != problems.size();
+  }
+
+  private ProblemSetItem findProblemItem(UUID problemSetId, UUID problemId) {
+    return problemSetItemRepository
+        .findByProblemSetIdAndProblemId(problemSetId, problemId)
+        .orElseThrow(
+            () -> new ProblemNotInSetException("문제집에 포함된 문제를 찾을 수 없습니다. problemId=" + problemId));
   }
 
   /** problemSetId로 조회하고, 그 문제집이 groupId에 속하는지 확인한다. */

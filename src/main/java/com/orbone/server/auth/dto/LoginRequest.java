@@ -16,6 +16,9 @@ public class LoginRequest {
   @Schema(description = "비밀번호", example = "password123!")
   private String password;
 
+  @Schema(description = "Cloudflare Turnstile 토큰", requiredMode = Schema.RequiredMode.REQUIRED)
+  private String captchaToken;
+
   public String getEmail() {
     return email;
   }
@@ -30,5 +33,13 @@ public class LoginRequest {
 
   public void setPassword(String password) {
     this.password = password;
+  }
+
+  public String getCaptchaToken() {
+    return captchaToken;
+  }
+
+  public void setCaptchaToken(String captchaToken) {
+    this.captchaToken = captchaToken;
   }
 }

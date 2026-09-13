@@ -127,6 +127,12 @@ public class PracticeMockService implements PracticeService {
   }
 
   @Override
+  public void removeProblem(UUID groupId, UUID practiceId, UUID problemId, UUID requesterId) {
+    // mock은 저장 상태가 없어 실제 포함 여부와 최소 문제 수를 검증할 수 없다.
+    // API 흐름 확인을 위한 성공 응답(204)만 지원한다.
+  }
+
+  @Override
   public void deletePractice(UUID groupId, UUID practiceId, UUID requesterId) {
     // 실제 DB 버전에서는 연습의 그룹 소속과 요청자의 현재 멤버십을 확인한 뒤,
     // 생성자 또는 그룹 OWNER만 practice_item과 practice를 순서대로 삭제한다.

@@ -1,5 +1,6 @@
 package com.orbone.server.group.service;
 
+import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.dto.GroupCreateRequest;
 import com.orbone.server.group.dto.GroupCreateResponse;
@@ -7,6 +8,8 @@ import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupMemberResponse;
+import com.orbone.server.group.dto.GroupNameUpdateRequest;
+import com.orbone.server.group.dto.GroupNameUpdateResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.dto.MyGroupResponse;
@@ -14,6 +17,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 /**
@@ -35,18 +40,43 @@ public class GroupMockService implements GroupService {
   }
 
   @Override
-  public List<GroupSummaryResponse> getAllGroups() {
-    // mock 단계에서는 고정된 더미 목록 2개를 반환한다.
-    return List.of(
-        new GroupSummaryResponse(
-            UUID.randomUUID(), "알고리즘 스터디 1반 (Mock)", "소유자 닉네임", LocalDateTime.now().minusDays(3)),
-        new GroupSummaryResponse(
-            UUID.randomUUID(), "코딩테스트 준비반 (Mock)", "다른 소유자", LocalDateTime.now().minusDays(1)));
+  public GroupNameUpdateResponse updateGroupName(
+      UUID groupId, UUID requesterId, GroupNameUpdateRequest request) {
+    // mock은 그룹 상태를 보관하지 않으므로 요청받은 식별자와 이름을 그대로 반환한다.
+    return new GroupNameUpdateResponse(groupId, request.name());
   }
 
   @Override
-  public GroupHomeResponse getGroupHome(UUID groupId) {
-    // mock 단계에서는 요청받은 groupId를 그대로 응답에 담아 고정된 더미 데이터를 반환한다.
+  public List<GroupSummaryResponse> getAllGroups(UUID userId) {
+    // mock 단계에서는 고정된 더미 목록 2개를 반환한다. 첫 번째 그룹은 멤버인 상태를 표현한다.
+    return List.of(
+        new GroupSummaryResponse(
+            UUID.randomUUID(),
+            "알고리즘 스터디 1반 (Mock)",
+            "소유자 닉네임",
+            LocalDateTime.now().minusDays(3),
+            true),
+        new GroupSummaryResponse(
+            UUID.randomUUID(),
+            "코딩테스트 준비반 (Mock)",
+            "다른 소유자",
+            LocalDateTime.now().minusDays(1),
+            false));
+  }
+
+  @Override
+  public PageResponse<GroupSummaryResponse> getAllGroups(UUID userId, int page, int size) {
+    List<GroupSummaryResponse> groups = getAllGroups(userId);
+    int from = (int) Math.min((long) page * size, groups.size());
+    int to = Math.min(from + size, groups.size());
+    return PageResponse.from(
+        new PageImpl<>(groups.subList(from, to), PageRequest.of(page, size), groups.size()));
+  }
+
+  @Override
+  public GroupHomeResponse getGroupHome(UUID groupId, UUID requesterId) {
+    // mock은 그룹별 멤버십 상태를 보관하지 않아 실제 DB profile의 멤버 권한 검증을 재현할 수 없다.
+    // 요청받은 groupId를 그대로 응답에 담아 고정된 더미 데이터를 반환한다.
     List<GroupMemberResponse> mockMembers =
         List.of(
             new GroupMemberResponse(

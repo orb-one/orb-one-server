@@ -73,6 +73,10 @@ public class ProblemSetItem {
     return problemId;
   }
 
+  public void replaceProblemId(UUID replacementProblemId) {
+    this.problemId = replacementProblemId;
+  }
+
   public LocalDateTime getCreatedAt() {
     return createdAt;
   }

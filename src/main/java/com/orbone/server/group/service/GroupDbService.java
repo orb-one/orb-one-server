@@ -2,6 +2,7 @@ package com.orbone.server.group.service;
 
 import com.orbone.server.auth.entity.UserAccount;
 import com.orbone.server.auth.repository.UserAccountRepository;
+import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.dto.GroupCreateRequest;
 import com.orbone.server.group.dto.GroupCreateResponse;
@@ -9,6 +10,8 @@ import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupJoinResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupMemberResponse;
+import com.orbone.server.group.dto.GroupNameUpdateRequest;
+import com.orbone.server.group.dto.GroupNameUpdateResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
 import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.dto.MyGroupResponse;
@@ -23,8 +26,12 @@ import com.orbone.server.problemset.entity.ProblemSet;
 import com.orbone.server.problemset.repository.ProblemSetItemRepository;
 import com.orbone.server.problemset.repository.ProblemSetRepository;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -81,21 +88,71 @@ public class GroupDbService implements GroupService {
   }
 
   @Override
-  public List<GroupSummaryResponse> getAllGroups() {
-    return groupRepository.findAll().stream()
+  @Transactional
+  public GroupNameUpdateResponse updateGroupName(
+      UUID groupId, UUID requesterId, GroupNameUpdateRequest request) {
+    Group group = getGroupForMutationOrThrow(groupId);
+    validateOwner(group, requesterId);
+
+    group.rename(request.name());
+
+    return new GroupNameUpdateResponse(group.getId(), group.getName());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<GroupSummaryResponse> getAllGroups(UUID userId) {
+    List<Group> groups = groupRepository.findAll();
+    Set<UUID> memberGroupIds =
+        groups.isEmpty()
+            ? Set.of()
+            : Set.copyOf(
+                groupMemberRepository.findGroupIdsByUserIdAndGroupIdIn(
+                    userId, groups.stream().map(Group::getId).toList()));
+    return groups.stream()
         .map(
             group ->
                 new GroupSummaryResponse(
                     group.getId(),
                     group.getName(),
                     resolveNickname(group.getOwnerId()),
-                    group.getCreatedAt()))
+                    group.getCreatedAt(),
+                    memberGroupIds.contains(group.getId())))
         .toList();
   }
 
   @Override
-  public GroupHomeResponse getGroupHome(UUID groupId) {
+  @Transactional(readOnly = true)
+  public PageResponse<GroupSummaryResponse> getAllGroups(UUID userId, int page, int size) {
+    Page<Group> groups =
+        groupRepository.findAll(
+            PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+    Set<UUID> memberGroupIds =
+        groups.getContent().isEmpty()
+            ? Set.of()
+            : Set.copyOf(
+                groupMemberRepository.findGroupIdsByUserIdAndGroupIdIn(
+                    userId, groups.getContent().stream().map(Group::getId).toList()));
+
+    return PageResponse.from(
+        groups.map(
+            group ->
+                new GroupSummaryResponse(
+                    group.getId(),
+                    group.getName(),
+                    resolveNickname(group.getOwnerId()),
+                    group.getCreatedAt(),
+                    memberGroupIds.contains(group.getId()))));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public GroupHomeResponse getGroupHome(UUID groupId, UUID requesterId) {
     Group group = groupRepository.findById(groupId).orElseThrow(GroupNotFoundException::new);
+
+    if (!groupMemberRepository.existsByGroupIdAndUserId(groupId, requesterId)) {
+      throw new GroupMembershipRequiredException();
+    }
 
     List<GroupMember> members = groupMemberRepository.findAllByGroupId(groupId);
 

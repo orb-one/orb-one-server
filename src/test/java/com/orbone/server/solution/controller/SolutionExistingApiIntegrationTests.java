@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orbone.server.auth.jwt.JwtProvider;
+import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.service.ProblemNotFoundException;
 import com.orbone.server.solution.dto.SolutionCreateRequest;
 import com.orbone.server.solution.dto.SolutionCreateResponse;
@@ -119,6 +120,11 @@ class SolutionExistingApiIntegrationTests {
                         SOLUTION_ID,
                         PROBLEM_ID,
                         OTHER_USER_ID,
+                        "algo_master",
+                        "A+B",
+                        ProblemProvider.BOJ,
+                        "1000",
+                        "BRONZE_5",
                         "Java",
                         true,
                         false,
@@ -136,6 +142,11 @@ class SolutionExistingApiIntegrationTests {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.solutions[0].solutionId").value(SOLUTION_ID.toString()))
         .andExpect(jsonPath("$.solutions[0].userId").value(OTHER_USER_ID))
+        .andExpect(jsonPath("$.solutions[0].authorNickname").value("algo_master"))
+        .andExpect(jsonPath("$.solutions[0].problemName").value("A+B"))
+        .andExpect(jsonPath("$.solutions[0].problemProvider").value("BOJ"))
+        .andExpect(jsonPath("$.solutions[0].problemNumber").value("1000"))
+        .andExpect(jsonPath("$.solutions[0].problemDifficulty").value("BRONZE_5"))
         .andExpect(jsonPath("$.page").value(0))
         .andExpect(jsonPath("$.size").value(20));
 
@@ -152,6 +163,11 @@ class SolutionExistingApiIntegrationTests {
                         SOLUTION_ID,
                         PROBLEM_ID,
                         OTHER_USER_ID,
+                        "algo_master",
+                        "A+B",
+                        ProblemProvider.BOJ,
+                        "1000",
+                        "BRONZE_5",
                         "Java",
                         true,
                         false,
@@ -201,6 +217,7 @@ class SolutionExistingApiIntegrationTests {
         .perform(getRequest("/solutions/{solutionId}", SOLUTION_ID))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.solutionId").value(SOLUTION_ID.toString()))
+        .andExpect(jsonPath("$.authorNickname").value("algo_master"))
         .andExpect(jsonPath("$.code").value("class Main {}"));
 
     verify(solutionService).getSolutionDetail(AUTHOR_ID, SOLUTION_ID);
@@ -244,6 +261,7 @@ class SolutionExistingApiIntegrationTests {
         SOLUTION_ID,
         PROBLEM_ID,
         AUTHOR_ID,
+        "algo_master",
         "Java",
         "class Main {}",
         "풀이 설명",

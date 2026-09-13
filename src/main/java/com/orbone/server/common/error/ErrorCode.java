@@ -16,6 +16,7 @@ public enum ErrorCode {
   MALFORMED_REQUEST(HttpStatus.BAD_REQUEST, "요청 본문 형식이 올바르지 않습니다."),
   INVALID_PATH_VARIABLE(HttpStatus.BAD_REQUEST, "요청 경로 값이 올바르지 않습니다."),
   RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "요청 횟수 제한을 초과했습니다."),
+  CAPTCHA_INVALID(HttpStatus.BAD_REQUEST, "CAPTCHA 검증에 실패했습니다."),
   METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 HTTP 메서드입니다."),
   UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 콘텐츠 형식입니다."),
   INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다."),
@@ -24,6 +25,7 @@ public enum ErrorCode {
   // Group
   GROUP_NOT_FOUND(HttpStatus.NOT_FOUND, "그룹을 찾을 수 없습니다."),
   GROUP_ALREADY_JOINED(HttpStatus.CONFLICT, "이미 가입한 그룹입니다."),
+  GROUP_MEMBERSHIP_REQUIRED(HttpStatus.FORBIDDEN, "그룹 멤버만 조회할 수 있습니다."),
   GROUP_OWNER_REQUIRED(HttpStatus.FORBIDDEN, "그룹 소유자만 수행할 수 있습니다."),
   GROUP_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "그룹 멤버를 찾을 수 없습니다."),
   GROUP_OWNERSHIP_TRANSFER_INVALID(HttpStatus.BAD_REQUEST, "자기 자신에게는 소유권을 이전할 수 없습니다."),
@@ -38,12 +40,15 @@ public enum ErrorCode {
   PROBLEM_SET_NOT_FOUND(HttpStatus.NOT_FOUND, "문제집을 찾을 수 없습니다."),
   PROBLEM_SET_FORBIDDEN(HttpStatus.FORBIDDEN, "문제집에 대한 권한이 없습니다."),
   PROBLEM_ALREADY_IN_SET(HttpStatus.CONFLICT, "이미 문제집에 포함된 문제가 있습니다."),
+  PROBLEM_NOT_IN_SET(HttpStatus.NOT_FOUND, "문제집에 포함된 문제를 찾을 수 없습니다."),
 
   // Practice
   PRACTICE_NOT_FOUND(HttpStatus.NOT_FOUND, "연습을 찾을 수 없습니다."),
   PRACTICE_FORBIDDEN(HttpStatus.FORBIDDEN, "연습에 대한 권한이 없습니다."),
   PRACTICE_ALREADY_ENDED(HttpStatus.CONFLICT, "종료된 연습은 조회하거나 수정할 수 없습니다."),
   PRACTICE_INVALID_END_DATE(HttpStatus.BAD_REQUEST, "종료 시각은 현재 시각보다 이후여야 합니다."),
+  PROBLEM_NOT_IN_PRACTICE(HttpStatus.NOT_FOUND, "연습에 포함된 문제를 찾을 수 없습니다."),
+  PRACTICE_MINIMUM_PROBLEM_REQUIRED(HttpStatus.CONFLICT, "연습에는 최소 1개의 문제가 필요합니다."),
   PROBLEM_ALREADY_IN_PRACTICE(HttpStatus.CONFLICT, "이미 연습에 포함된 문제가 있습니다."),
 
   // Solution

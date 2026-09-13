@@ -1,6 +1,8 @@
 package com.orbone.server.group.controller;
 
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,11 +10,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.orbone.server.auth.jwt.JwtProvider;
+import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.group.service.GroupAlreadyJoinedException;
 import com.orbone.server.group.service.GroupMemberNotFoundException;
+import com.orbone.server.group.service.GroupMembershipRequiredException;
 import com.orbone.server.group.service.GroupNotFoundException;
 import com.orbone.server.group.service.GroupService;
 import jakarta.servlet.http.Cookie;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,13 +40,53 @@ class GroupMembershipErrorIntegrationTests {
   @MockitoBean private GroupService groupService;
 
   @Test
+  void getAllGroupsIncludesCurrentUsersMembership() throws Exception {
+    when(groupService.getAllGroups(USER_ID, 0, 20))
+        .thenReturn(
+            new PageResponse<>(
+                List.of(
+                    new com.orbone.server.group.dto.GroupSummaryResponse(
+                        GROUP_ID, "알고리즘 스터디", "소유자", LocalDateTime.of(2026, 8, 20, 20, 0), true)),
+                0,
+                20,
+                1,
+                false));
+
+    mockMvc
+        .perform(get("/groups").cookie(accessTokenCookie()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].groupId").value(GROUP_ID.toString()))
+        .andExpect(jsonPath("$.items[0].isMember").value(true))
+        .andExpect(jsonPath("$.page").value(0))
+        .andExpect(jsonPath("$.size").value(20))
+        .andExpect(jsonPath("$.totalCount").value(1))
+        .andExpect(jsonPath("$.hasNext").value(false));
+
+    verify(groupService).getAllGroups(USER_ID, 0, 20);
+  }
+
+  @Test
   void getGroupHomeReturnsNotFoundErrorResponse() throws Exception {
-    doThrow(new GroupNotFoundException()).when(groupService).getGroupHome(GROUP_ID);
+    doThrow(new GroupNotFoundException()).when(groupService).getGroupHome(GROUP_ID, USER_ID);
 
     mockMvc
         .perform(get("/groups/{groupId}", GROUP_ID).cookie(accessTokenCookie()))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.code").value("GROUP_NOT_FOUND"))
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.requestId").isNotEmpty());
+  }
+
+  @Test
+  void getGroupHomeReturnsForbiddenErrorResponseForNonMember() throws Exception {
+    doThrow(new GroupMembershipRequiredException())
+        .when(groupService)
+        .getGroupHome(GROUP_ID, USER_ID);
+
+    mockMvc
+        .perform(get("/groups/{groupId}", GROUP_ID).cookie(accessTokenCookie()))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("GROUP_MEMBERSHIP_REQUIRED"))
         .andExpect(jsonPath("$.timestamp").isNotEmpty())
         .andExpect(jsonPath("$.requestId").isNotEmpty());
   }

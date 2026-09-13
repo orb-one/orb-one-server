@@ -65,6 +65,16 @@ public interface PracticeService {
       UUID groupId, UUID practiceId, UUID requesterId, PracticeAddProblemsRequest request);
 
   /**
+   * 종료 전 연습에서 개별 문제를 제거한다. 현재 그룹 멤버만 가능하며 최소 1문제는 유지한다.
+   *
+   * @param groupId 연습이 속한 그룹의 ID
+   * @param practiceId 문제를 제거할 연습의 ID
+   * @param problemId 제거할 문제의 ID
+   * @param requesterId 인증된 요청자 ID
+   */
+  void removeProblem(UUID groupId, UUID practiceId, UUID problemId, UUID requesterId);
+
+  /**
    * 연습과 포함 항목을 삭제한다. 전역 문제 데이터는 삭제하지 않는다.
    * 종료된 연습도 삭제할 수 있다.
    *

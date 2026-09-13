@@ -23,6 +23,15 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, UUID> 
       """)
   List<MyGroupResponse> findMyGroupsByUserId(@Param("userId") UUID userId);
 
+  @Query(
+      """
+      select member.groupId
+      from GroupMember member
+      where member.userId = :userId and member.groupId in :groupIds
+      """)
+  List<UUID> findGroupIdsByUserIdAndGroupIdIn(
+      @Param("userId") UUID userId, @Param("groupIds") List<UUID> groupIds);
+
   Optional<GroupMember> findByGroupIdAndUserId(UUID groupId, UUID userId);
 
   boolean existsByGroupIdAndUserId(UUID groupId, UUID userId);

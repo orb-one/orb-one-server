@@ -52,6 +52,7 @@ class SolutionUpdateIntegrationTests {
                 SOLUTION_ID,
                 UUID.randomUUID(),
                 AUTHOR_ID,
+                "algo_master",
                 "Kotlin",
                 "fun main() {}",
                 "수정된 풀이",
@@ -66,6 +67,7 @@ class SolutionUpdateIntegrationTests {
         .perform(putRequest().content(objectMapper.writeValueAsString(request)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.solutionId").value(SOLUTION_ID.toString()))
+        .andExpect(jsonPath("$.authorNickname").value("algo_master"))
         .andExpect(jsonPath("$.language").value("Kotlin"))
         .andExpect(jsonPath("$.description").value("수정된 풀이"));
 

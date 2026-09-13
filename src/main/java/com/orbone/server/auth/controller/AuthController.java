@@ -1,10 +1,13 @@
 package com.orbone.server.auth.controller;
 
+import com.orbone.server.auth.captcha.CaptchaVerifier;
 import com.orbone.server.auth.cookie.AuthCookieService;
+import com.orbone.server.auth.dto.CsrfTokenResponse;
 import com.orbone.server.auth.dto.LoginRequest;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.dto.RegisterRequest;
 import com.orbone.server.auth.jwt.JwtProvider;
+import com.orbone.server.auth.ratelimit.AuthRateLimitService;
 import com.orbone.server.auth.service.LoginResult;
 import com.orbone.server.auth.service.LoginService;
 import com.orbone.server.auth.service.LogoutService;
@@ -24,7 +27,9 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,6 +50,8 @@ public class AuthController {
   private final ObjectProvider<RegisterService> registerServiceProvider;
   private final ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider;
   private final ObjectProvider<LogoutService> logoutServiceProvider;
+  private final AuthRateLimitService authRateLimitService;
+  private final CaptchaVerifier captchaVerifier;
 
   public AuthController(
       AuthCookieService authCookieService,
@@ -52,13 +59,22 @@ public class AuthController {
       ObjectProvider<LoginService> loginServiceProvider,
       ObjectProvider<RegisterService> registerServiceProvider,
       ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider,
-      ObjectProvider<LogoutService> logoutServiceProvider) {
+      ObjectProvider<LogoutService> logoutServiceProvider,
+      AuthRateLimitService authRateLimitService,
+      CaptchaVerifier captchaVerifier) {
     this.authCookieService = authCookieService;
     this.jwtProvider = jwtProvider;
     this.loginServiceProvider = loginServiceProvider;
     this.registerServiceProvider = registerServiceProvider;
     this.tokenRefreshServiceProvider = tokenRefreshServiceProvider;
     this.logoutServiceProvider = logoutServiceProvider;
+    this.authRateLimitService = authRateLimitService;
+    this.captchaVerifier = captchaVerifier;
+  }
+
+  @GetMapping("/csrf")
+  public CsrfTokenResponse csrf(CsrfToken csrfToken) {
+    return new CsrfTokenResponse(csrfToken.getToken(), csrfToken.getHeaderName());
   }
 
   @Operation(
@@ -71,15 +87,22 @@ public class AuthController {
         content = @Content(schema = @Schema(implementation = MessageResponse.class))),
     @ApiResponse(
         responseCode = "400",
-        description = "요청 값 오류",
+        description = "요청 값 오류 또는 CAPTCHA 검증 실패",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "409",
         description = "이미 가입된 이메일",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping("/register")
-  public ResponseEntity<MessageResponse> register(@Valid @RequestBody RegisterRequest request) {
+  public ResponseEntity<MessageResponse> register(
+      @Valid @RequestBody RegisterRequest request, HttpServletRequest servletRequest) {
+    authRateLimitService.checkRegister(servletRequest);
+    captchaVerifier.verify(request.captchaToken(), "register", servletRequest);
     registerServiceProvider.ifAvailable(registerService -> registerService.register(request));
 
     MessageResponse response = new MessageResponse("Registration successful");
@@ -97,16 +120,25 @@ public class AuthController {
         content = @Content(schema = @Schema(implementation = MessageResponse.class))),
     @ApiResponse(
         responseCode = "400",
-        description = "요청 값 오류",
+        description = "요청 값 오류 또는 CAPTCHA 검증 실패",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
         description = "로그인 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping("/login")
   public ResponseEntity<MessageResponse> login(
-      @Valid @RequestBody LoginRequest request, HttpServletResponse servletResponse) {
+      @Valid @RequestBody LoginRequest request,
+      HttpServletRequest servletRequest,
+      HttpServletResponse servletResponse) {
+
+    authRateLimitService.checkLogin(request.getEmail(), servletRequest);
+    captchaVerifier.verify(request.getCaptchaToken(), "login", servletRequest);
 
     LoginService loginService = loginServiceProvider.getIfAvailable();
     LoginResult loginResult =
@@ -133,17 +165,24 @@ public class AuthController {
     @ApiResponse(
         responseCode = "401",
         description = "Refresh Token이 없거나 유효하지 않음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "요청 횟수 제한 초과",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping("/refresh")
   public ResponseEntity<MessageResponse> refresh(
       HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
 
+    String refreshToken = authCookieService.getRefreshToken(servletRequest);
+    authRateLimitService.checkRefresh(refreshToken, servletRequest);
+
     TokenRefreshService tokenRefreshService = tokenRefreshServiceProvider.getIfAvailable();
     LoginResult refreshResult =
         tokenRefreshService == null
             ? createMockLoginResult()
-            : tokenRefreshService.refresh(authCookieService.getRefreshToken(servletRequest));
+            : tokenRefreshService.refresh(refreshToken);
 
     MessageResponse response = new MessageResponse("Token refreshed");
 

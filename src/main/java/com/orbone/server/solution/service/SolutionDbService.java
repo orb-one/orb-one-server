@@ -1,5 +1,8 @@
 package com.orbone.server.solution.service;
 
+import com.orbone.server.auth.entity.UserAccount;
+import com.orbone.server.auth.repository.UserAccountRepository;
+import com.orbone.server.problem.entity.Problem;
 import com.orbone.server.problem.repository.ProblemRepository;
 import com.orbone.server.problem.service.ProblemNotFoundException;
 import com.orbone.server.solution.dto.SolutionCreateRequest;
@@ -11,7 +14,12 @@ import com.orbone.server.solution.dto.SolutionUpdateRequest;
 import com.orbone.server.solution.entity.ProblemSolution;
 import com.orbone.server.solution.repository.ProblemSolutionRepository;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -29,11 +37,15 @@ public class SolutionDbService implements SolutionService {
 
   private final ProblemSolutionRepository problemSolutionRepository;
   private final ProblemRepository problemRepository;
+  private final UserAccountRepository userAccountRepository;
 
   public SolutionDbService(
-      ProblemSolutionRepository problemSolutionRepository, ProblemRepository problemRepository) {
+      ProblemSolutionRepository problemSolutionRepository,
+      ProblemRepository problemRepository,
+      UserAccountRepository userAccountRepository) {
     this.problemSolutionRepository = problemSolutionRepository;
     this.problemRepository = problemRepository;
+    this.userAccountRepository = userAccountRepository;
   }
 
   @Override
@@ -123,7 +135,7 @@ public class SolutionDbService implements SolutionService {
     }
 
     return new SolutionListResponse(
-        solutions.getContent().stream().map(this::toSummary).toList(),
+        toSummaries(solutions.getContent()),
         solutions.getNumber(),
         solutions.getSize(),
         solutions.getTotalElements(),
@@ -154,6 +166,7 @@ public class SolutionDbService implements SolutionService {
         solution.getId(),
         solution.getProblemId(),
         solution.getUserId(),
+        findAuthorNickname(solution.getUserId()),
         solution.getLanguage(),
         solution.getCode(),
         solution.getSolution(),
@@ -184,11 +197,53 @@ public class SolutionDbService implements SolutionService {
     }
   }
 
-  private SolutionSummaryResponse toSummary(ProblemSolution solution) {
+  private List<SolutionSummaryResponse> toSummaries(List<ProblemSolution> solutions) {
+    if (solutions.isEmpty()) {
+      return List.of();
+    }
+
+    Map<String, String> nicknamesByUserId =
+        StreamSupport.stream(
+                userAccountRepository
+                    .findAllById(
+                        solutions.stream().map(ProblemSolution::getUserId).distinct().toList())
+                    .spliterator(),
+                false)
+            .collect(Collectors.toMap(UserAccount::getId, UserAccount::getNickname));
+    Map<UUID, Problem> problemsById =
+        StreamSupport.stream(
+                problemRepository
+                    .findAllById(
+                        solutions.stream().map(ProblemSolution::getProblemId).distinct().toList())
+                    .spliterator(),
+                false)
+            .collect(Collectors.toMap(Problem::getId, Function.identity()));
+
+    return solutions.stream()
+        .map(
+            solution ->
+                toSummary(
+                    solution,
+                    nicknamesByUserId.get(solution.getUserId()),
+                    problemsById.get(solution.getProblemId())))
+        .toList();
+  }
+
+  private String findAuthorNickname(String userId) {
+    return userAccountRepository.findById(userId).map(UserAccount::getNickname).orElse(null);
+  }
+
+  private SolutionSummaryResponse toSummary(
+      ProblemSolution solution, String authorNickname, Problem problem) {
     return new SolutionSummaryResponse(
         solution.getId(),
         solution.getProblemId(),
         solution.getUserId(),
+        authorNickname,
+        problem != null ? problem.getName() : null,
+        problem != null ? problem.getProvider() : null,
+        problem != null ? problem.getExternalProblemId() : null,
+        problem != null ? problem.getDifficulty() : null,
         solution.getLanguage(),
         solution.getIsSolved(),
         solution.getIsDraft(),

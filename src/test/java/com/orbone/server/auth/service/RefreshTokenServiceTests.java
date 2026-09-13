@@ -174,7 +174,7 @@ class RefreshTokenServiceTests {
             LocalDateTime.now().plusDays(1),
             null);
 
-    when(refreshTokenRepository.findByTokenHash(refreshTokenService.hash(currentRawToken)))
+    when(refreshTokenRepository.findByTokenHashForUpdate(refreshTokenService.hash(currentRawToken)))
         .thenReturn(Optional.of(refreshToken));
 
     refreshTokenService.revokeIfPresent(currentRawToken);
@@ -182,22 +182,32 @@ class RefreshTokenServiceTests {
     ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
     verify(refreshTokenRepository).save(captor.capture());
     assertThat(captor.getValue().getRevokedAt()).isNotNull();
+    verify(refreshTokenRepository)
+        .findByTokenHashForUpdate(refreshTokenService.hash(currentRawToken));
+    verify(refreshTokenRepository, never())
+        .findByTokenHash(refreshTokenService.hash(currentRawToken));
+    verify(refreshTokenRepository, never()).revokeActiveByTokenFamilyId(any(), any());
   }
 
   @Test
   void revokeIfPresentDoesNothingWhenRefreshTokenIsMissing() {
     String currentRawToken = "missing-refresh-token";
 
-    when(refreshTokenRepository.findByTokenHash(refreshTokenService.hash(currentRawToken)))
+    when(refreshTokenRepository.findByTokenHashForUpdate(refreshTokenService.hash(currentRawToken)))
         .thenReturn(Optional.empty());
 
     refreshTokenService.revokeIfPresent(currentRawToken);
 
     verify(refreshTokenRepository, never()).save(any());
+    verify(refreshTokenRepository)
+        .findByTokenHashForUpdate(refreshTokenService.hash(currentRawToken));
+    verify(refreshTokenRepository, never())
+        .findByTokenHash(refreshTokenService.hash(currentRawToken));
+    verify(refreshTokenRepository, never()).revokeActiveByTokenFamilyId(any(), any());
   }
 
   @Test
-  void revokeIfPresentDoesNothingWhenRefreshTokenIsAlreadyRevoked() {
+  void revokeIfPresentRevokesActiveTokensInFamilyWhenRefreshTokenIsAlreadyRevoked() {
     String currentRawToken = "revoked-refresh-token";
     RefreshToken revokedRefreshToken =
         refreshToken(
@@ -207,12 +217,19 @@ class RefreshTokenServiceTests {
             LocalDateTime.now().plusDays(1),
             LocalDateTime.now());
 
-    when(refreshTokenRepository.findByTokenHash(refreshTokenService.hash(currentRawToken)))
+    when(refreshTokenRepository.findByTokenHashForUpdate(refreshTokenService.hash(currentRawToken)))
         .thenReturn(Optional.of(revokedRefreshToken));
 
     refreshTokenService.revokeIfPresent(currentRawToken);
 
     verify(refreshTokenRepository, never()).save(any());
+    verify(refreshTokenRepository)
+        .findByTokenHashForUpdate(refreshTokenService.hash(currentRawToken));
+    verify(refreshTokenRepository, never())
+        .findByTokenHash(refreshTokenService.hash(currentRawToken));
+    verify(refreshTokenRepository)
+        .revokeActiveByTokenFamilyId(
+            eq(revokedRefreshToken.getTokenFamilyId()), any(LocalDateTime.class));
   }
 
   @Test
@@ -225,6 +242,25 @@ class RefreshTokenServiceTests {
 
     assertThat(revokedCount).isEqualTo(2);
     verify(refreshTokenRepository).revokeActiveByUserId(eq(userId), any(LocalDateTime.class));
+  }
+
+  @Test
+  void findTokenFamilyIdUsesStoredTokenHash() {
+    String rawToken = "current-refresh-token";
+    RefreshToken refreshToken =
+        refreshToken(
+            userAccount(),
+            refreshTokenService.hash(rawToken),
+            "11111111-1111-1111-1111-111111111111",
+            LocalDateTime.now().plusDays(1),
+            null);
+    when(refreshTokenRepository.findByTokenHash(refreshTokenService.hash(rawToken)))
+        .thenReturn(Optional.of(refreshToken));
+
+    Optional<String> tokenFamilyId = refreshTokenService.findTokenFamilyId(rawToken);
+
+    assertThat(tokenFamilyId).contains(refreshToken.getTokenFamilyId());
+    verify(refreshTokenRepository).findByTokenHash(refreshTokenService.hash(rawToken));
   }
 
   private static RefreshToken refreshToken(

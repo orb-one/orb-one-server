@@ -37,7 +37,7 @@ class ProblemQueryIntegrationTests {
 
   @Test
   void getProblemsReturnsRequestedPage() throws Exception {
-    when(problemQueryService.getProblems(1, 10))
+    when(problemQueryService.getProblems(null, null, null, 1, 10))
         .thenReturn(
             new ProblemListResponse(
                 List.of(
@@ -63,7 +63,23 @@ class ProblemQueryIntegrationTests {
         .andExpect(jsonPath("$.totalElements").value(11))
         .andExpect(jsonPath("$.totalPages").value(2));
 
-    verify(problemQueryService).getProblems(1, 10);
+    verify(problemQueryService).getProblems(null, null, null, 1, 10);
+  }
+
+  @Test
+  void getProblemsPassesSearchFiltersToService() throws Exception {
+    when(problemQueryService.getProblems("1000", ProblemProvider.BOJ, "BRONZE_5", 0, 20))
+        .thenReturn(new ProblemListResponse(List.of(), 0, 20, 0, 0));
+
+    mockMvc
+        .perform(
+            getRequest("/problems")
+                .param("keyword", "1000")
+                .param("provider", "BOJ")
+                .param("difficulty", "BRONZE_5"))
+        .andExpect(status().isOk());
+
+    verify(problemQueryService).getProblems("1000", ProblemProvider.BOJ, "BRONZE_5", 0, 20);
   }
 
   @Test

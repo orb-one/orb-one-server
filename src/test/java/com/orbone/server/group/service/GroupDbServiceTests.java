@@ -3,6 +3,7 @@ package com.orbone.server.group.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -11,7 +12,10 @@ import static org.mockito.Mockito.when;
 import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.dto.GroupLeaveResponse;
+import com.orbone.server.group.dto.GroupNameUpdateRequest;
+import com.orbone.server.group.dto.GroupNameUpdateResponse;
 import com.orbone.server.group.dto.GroupOwnershipTransferResponse;
+import com.orbone.server.group.dto.GroupSummaryResponse;
 import com.orbone.server.group.dto.MyGroupResponse;
 import com.orbone.server.group.entity.Group;
 import com.orbone.server.group.entity.GroupMember;
@@ -43,6 +47,98 @@ class GroupDbServiceTests {
   @Mock private ProblemSetItemRepository problemSetItemRepository;
   @Mock private PracticeRepository practiceRepository;
   @Mock private PracticeItemRepository practiceItemRepository;
+
+  @Test
+  void updateGroupNameRenamesGroupForOwner() {
+    UUID groupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    Group group = mock(Group.class);
+    when(group.getId()).thenReturn(groupId);
+    when(group.getOwnerId()).thenReturn(ownerId);
+    when(group.getName()).thenReturn("변경된 그룹");
+    when(groupRepository.findByIdForUpdate(groupId)).thenReturn(Optional.of(group));
+
+    GroupNameUpdateResponse response =
+        service().updateGroupName(groupId, ownerId, new GroupNameUpdateRequest("변경된 그룹"));
+
+    assertThat(response.groupId()).isEqualTo(groupId);
+    assertThat(response.name()).isEqualTo("변경된 그룹");
+    verify(group).rename("변경된 그룹");
+  }
+
+  @Test
+  void updateGroupNameRejectsNonOwnerBeforeRenaming() {
+    UUID groupId = UUID.randomUUID();
+    Group group = mock(Group.class);
+    when(group.getOwnerId()).thenReturn(UUID.randomUUID());
+    when(groupRepository.findByIdForUpdate(groupId)).thenReturn(Optional.of(group));
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .updateGroupName(
+                        groupId, UUID.randomUUID(), new GroupNameUpdateRequest("변경된 그룹")))
+        .isInstanceOf(GroupOwnerRequiredException.class);
+
+    verify(group, never()).rename(any());
+  }
+
+  @Test
+  void updateGroupNameRejectsMissingGroup() {
+    UUID groupId = UUID.randomUUID();
+    when(groupRepository.findByIdForUpdate(groupId)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .updateGroupName(
+                        groupId, UUID.randomUUID(), new GroupNameUpdateRequest("변경된 그룹")))
+        .isInstanceOf(GroupNotFoundException.class);
+  }
+
+  @Test
+  void getAllGroupsIncludesMembershipForEachGroupWithSingleMembershipLookup() {
+    UUID userId = UUID.randomUUID();
+    UUID memberGroupId = UUID.randomUUID();
+    UUID nonMemberGroupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    Group memberGroup = mock(Group.class);
+    Group nonMemberGroup = mock(Group.class);
+    LocalDateTime createdAt = LocalDateTime.now().minusDays(1);
+
+    when(memberGroup.getId()).thenReturn(memberGroupId);
+    when(memberGroup.getName()).thenReturn("가입한 그룹");
+    when(memberGroup.getOwnerId()).thenReturn(ownerId);
+    when(memberGroup.getCreatedAt()).thenReturn(createdAt);
+    when(nonMemberGroup.getId()).thenReturn(nonMemberGroupId);
+    when(nonMemberGroup.getName()).thenReturn("가입하지 않은 그룹");
+    when(nonMemberGroup.getOwnerId()).thenReturn(ownerId);
+    when(nonMemberGroup.getCreatedAt()).thenReturn(createdAt);
+    when(groupRepository.findAll()).thenReturn(List.of(memberGroup, nonMemberGroup));
+    when(groupMemberRepository.findGroupIdsByUserIdAndGroupIdIn(
+            userId, List.of(memberGroupId, nonMemberGroupId)))
+        .thenReturn(List.of(memberGroupId));
+    when(userAccountRepository.findById(ownerId.toString()))
+        .thenReturn(
+            Optional.of(
+                new com.orbone.server.auth.entity.UserAccount(
+                    ownerId.toString(),
+                    "owner@example.com",
+                    "소유자",
+                    "password",
+                    createdAt,
+                    createdAt)));
+
+    List<GroupSummaryResponse> responses = service().getAllGroups(userId);
+
+    assertThat(responses)
+        .extracting(GroupSummaryResponse::groupId, GroupSummaryResponse::isMember)
+        .containsExactly(
+            org.assertj.core.groups.Tuple.tuple(memberGroupId, true),
+            org.assertj.core.groups.Tuple.tuple(nonMemberGroupId, false));
+    verify(groupMemberRepository)
+        .findGroupIdsByUserIdAndGroupIdIn(userId, List.of(memberGroupId, nonMemberGroupId));
+  }
 
   @Test
   void leaveGroupRejectsOwnerBeforeDeletingMembership() {
@@ -88,10 +184,26 @@ class GroupDbServiceTests {
   @Test
   void getGroupHomeRejectsMissingGroupBeforeLoadingMembers() {
     UUID groupId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
     when(groupRepository.findById(groupId)).thenReturn(Optional.empty());
 
-    assertThatThrownBy(() -> service().getGroupHome(groupId))
+    assertThatThrownBy(() -> service().getGroupHome(groupId, requesterId))
         .isInstanceOf(GroupNotFoundException.class);
+
+    verify(groupMemberRepository, never()).existsByGroupIdAndUserId(groupId, requesterId);
+    verify(groupMemberRepository, never()).findAllByGroupId(groupId);
+  }
+
+  @Test
+  void getGroupHomeRejectsNonMemberBeforeLoadingMembers() {
+    UUID groupId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    when(groupRepository.findById(groupId))
+        .thenReturn(Optional.of(new Group("알고리즘 스터디", UUID.randomUUID())));
+    when(groupMemberRepository.existsByGroupIdAndUserId(groupId, requesterId)).thenReturn(false);
+
+    assertThatThrownBy(() -> service().getGroupHome(groupId, requesterId))
+        .isInstanceOf(GroupMembershipRequiredException.class);
 
     verify(groupMemberRepository, never()).findAllByGroupId(groupId);
   }

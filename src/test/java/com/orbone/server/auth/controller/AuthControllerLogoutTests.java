@@ -5,10 +5,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.orbone.server.auth.captcha.CaptchaVerifier;
 import com.orbone.server.auth.cookie.AuthCookieProperties;
 import com.orbone.server.auth.cookie.AuthCookieService;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.jwt.JwtProvider;
+import com.orbone.server.auth.ratelimit.AuthRateLimitService;
 import com.orbone.server.auth.service.LoginService;
 import com.orbone.server.auth.service.LogoutService;
 import com.orbone.server.auth.service.RegisterService;
@@ -34,6 +36,8 @@ class AuthControllerLogoutTests {
     ObjectProvider<RegisterService> registerServiceProvider = mock(ObjectProvider.class);
     ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider = mock(ObjectProvider.class);
     ObjectProvider<LogoutService> logoutServiceProvider = mock(ObjectProvider.class);
+    AuthRateLimitService authRateLimitService = mock(AuthRateLimitService.class);
+    CaptchaVerifier captchaVerifier = mock(CaptchaVerifier.class);
     LogoutService logoutService = mock(LogoutService.class);
     AuthController authController =
         new AuthController(
@@ -42,7 +46,9 @@ class AuthControllerLogoutTests {
             loginServiceProvider,
             registerServiceProvider,
             tokenRefreshServiceProvider,
-            logoutServiceProvider);
+            logoutServiceProvider,
+            authRateLimitService,
+            captchaVerifier);
     MockHttpServletRequest servletRequest = new MockHttpServletRequest();
     MockHttpServletResponse servletResponse = new MockHttpServletResponse();
     servletRequest.setCookies(new Cookie("refresh_token", "current-refresh-token"));

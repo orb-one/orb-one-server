@@ -2,8 +2,10 @@ package com.orbone.server.common.error;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.orbone.server.common.ratelimit.RateLimitExceededException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 
 class GlobalExceptionHandlerTests {
@@ -26,5 +28,16 @@ class GlobalExceptionHandlerTests {
     assertThat(response.getBody().message())
         .isEqualTo(ErrorCode.DUPLICATE_PROBLEM_IN_REQUEST.message());
     assertThat(response.getBody().requestId()).isNotBlank();
+  }
+
+  @Test
+  void rateLimitExceededReturnsRetryAfterHeader() {
+    ResponseEntity<ErrorResponse> response =
+        globalExceptionHandler.handleRateLimitExceeded(new RateLimitExceededException(42));
+
+    assertThat(response.getStatusCode()).isEqualTo(ErrorCode.RATE_LIMITED.status());
+    assertThat(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("42");
+    assertThat(response.getBody()).isNotNull();
+    assertThat(response.getBody().code()).isEqualTo(ErrorCode.RATE_LIMITED);
   }
 }
