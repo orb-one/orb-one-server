@@ -42,7 +42,8 @@ class AuthControllerCookieTests {
                                 {
                                   "email": "test@example.com",
                                   "password": "password123!",
-                                  "nickname": "tester"
+                                  "nickname": "tester",
+                                  "captchaToken": "captcha-token"
                                 }
                                 """))
         .andExpect(status().isCreated())
@@ -60,7 +61,8 @@ class AuthControllerCookieTests {
                         """
                                 {
                                   "email": "test@example.com",
-                                  "password": "password123!"
+                                  "password": "password123!",
+                                  "captchaToken": "captcha-token"
                                 }
                                 """))
             .andExpect(status().isOk())

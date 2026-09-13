@@ -100,7 +100,8 @@ class AuthRateLimitIntegrationTests {
             """
             {
               "email": "%s",
-              "password": "password123!"
+              "password": "password123!",
+              "captchaToken": "captcha-token"
             }
             """
                 .formatted(email));
@@ -115,7 +116,8 @@ class AuthRateLimitIntegrationTests {
             {
               "email": "%s",
               "password": "password123!",
-              "nickname": "tester"
+              "nickname": "tester",
+              "captchaToken": "captcha-token"
             }
             """
                 .formatted(email));

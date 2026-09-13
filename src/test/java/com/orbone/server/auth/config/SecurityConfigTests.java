@@ -86,12 +86,13 @@ class SecurityConfigTests {
                                 {
                                   "email": "",
                                   "password": "",
-                                  "nickname": ""
+                                  "nickname": "",
+                                  "captchaToken": ""
                                 }
                                 """))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_FIELD"))
-        .andExpect(jsonPath("$.fieldErrors.length()").value(3))
+        .andExpect(jsonPath("$.fieldErrors.length()").value(4))
         .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 
@@ -108,7 +109,8 @@ class SecurityConfigTests {
                     {
                       "email": "test@example.com",
                       "password": "password123!",
-                      "nickname": "%s"
+                      "nickname": "%s",
+                      "captchaToken": "captcha-token"
                     }
                     """
                         .formatted(nickname)))

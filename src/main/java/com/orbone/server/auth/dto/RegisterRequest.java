@@ -12,4 +12,6 @@ public record RegisterRequest(
     @NotBlank @Size(min = 8) @Schema(description = "8자 이상의 비밀번호", example = "password123!")
         String password,
     @NotBlank @Size(max = 50) @Schema(description = "서비스에서 표시할 닉네임", example = "orbone-user")
-        String nickname) {}
+        String nickname,
+    @NotBlank @Size(max = 2048) @Schema(description = "Cloudflare Turnstile 토큰")
+        String captchaToken) {}

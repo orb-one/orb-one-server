@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.orbone.server.auth.captcha.CaptchaVerifier;
 import com.orbone.server.auth.cookie.AuthCookieProperties;
 import com.orbone.server.auth.cookie.AuthCookieService;
 import com.orbone.server.auth.dto.LoginRequest;
@@ -37,6 +38,7 @@ class AuthControllerLoginTests {
     ObjectProvider<TokenRefreshService> tokenRefreshServiceProvider = mock(ObjectProvider.class);
     ObjectProvider<LogoutService> logoutServiceProvider = mock(ObjectProvider.class);
     AuthRateLimitService authRateLimitService = mock(AuthRateLimitService.class);
+    CaptchaVerifier captchaVerifier = mock(CaptchaVerifier.class);
     AuthController authController =
         new AuthController(
             authCookieService,
@@ -45,7 +47,8 @@ class AuthControllerLoginTests {
             registerServiceProvider,
             tokenRefreshServiceProvider,
             logoutServiceProvider,
-            authRateLimitService);
+            authRateLimitService,
+            captchaVerifier);
     LoginRequest request = loginRequest();
     MockHttpServletRequest servletRequest = new MockHttpServletRequest();
     MockHttpServletResponse servletResponse = new MockHttpServletResponse();
@@ -81,6 +84,7 @@ class AuthControllerLoginTests {
     LoginRequest request = new LoginRequest();
     request.setEmail("test@example.com");
     request.setPassword("password123!");
+    request.setCaptchaToken("captcha-token");
     return request;
   }
 
