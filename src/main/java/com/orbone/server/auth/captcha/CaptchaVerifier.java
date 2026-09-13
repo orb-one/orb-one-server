@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 @Service
 public class CaptchaVerifier {
@@ -31,6 +32,9 @@ public class CaptchaVerifier {
   public void verify(String token, String expectedAction, HttpServletRequest request) {
     if (!properties.required()) {
       return;
+    }
+    if (!StringUtils.hasText(token) || token.length() > 2048) {
+      throw new CaptchaInvalidException();
     }
 
     TurnstileResponse response = turnstileClient.verify(token, clientIpResolver.resolve(request));

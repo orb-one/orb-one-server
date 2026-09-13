@@ -92,7 +92,7 @@ class SecurityConfigTests {
                                 """))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_FIELD"))
-        .andExpect(jsonPath("$.fieldErrors.length()").value(4))
+        .andExpect(jsonPath("$.fieldErrors.length()").value(3))
         .andExpect(jsonPath("$.requestId").isNotEmpty());
   }
 

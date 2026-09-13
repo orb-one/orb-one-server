@@ -42,6 +42,28 @@ class CaptchaVerifierTests {
   }
 
   @Test
+  void rejectsMissingTokenWithoutCallingCloudflare() {
+    CaptchaVerifier verifier = verifier(true);
+
+    assertThatThrownBy(() -> verifier.verify(null, "login", request))
+        .isInstanceOf(CaptchaInvalidException.class);
+    assertThatThrownBy(() -> verifier.verify("  ", "login", request))
+        .isInstanceOf(CaptchaInvalidException.class);
+    verifyNoInteractions(turnstileClient, clientIpResolver);
+  }
+
+  @Test
+  void rejectsExpiredOrReusedToken() {
+    CaptchaVerifier verifier = verifier(true);
+    when(clientIpResolver.resolve(request)).thenReturn("192.0.2.10");
+    when(turnstileClient.verify("spent-token", "192.0.2.10"))
+        .thenReturn(new TurnstileResponse(false, null, null, List.of("timeout-or-duplicate")));
+
+    assertThatThrownBy(() -> verifier.verify("spent-token", "login", request))
+        .isInstanceOf(CaptchaInvalidException.class);
+  }
+
+  @Test
   void rejectsActionMismatch() {
     CaptchaVerifier verifier = verifier(true);
     when(clientIpResolver.resolve(request)).thenReturn("192.0.2.10");

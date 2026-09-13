@@ -13,5 +13,5 @@ public record RegisterRequest(
         String password,
     @NotBlank @Size(max = 50) @Schema(description = "서비스에서 표시할 닉네임", example = "orbone-user")
         String nickname,
-    @NotBlank @Size(max = 2048) @Schema(description = "Cloudflare Turnstile 토큰")
+    @Schema(description = "Cloudflare Turnstile 토큰", requiredMode = Schema.RequiredMode.REQUIRED)
         String captchaToken) {}

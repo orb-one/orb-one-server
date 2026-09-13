@@ -2,6 +2,7 @@ package com.orbone.server.auth.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -61,14 +62,33 @@ class AuthCaptchaIntegrationTests {
 
   @Test
   void missingCaptchaTokenIsRejectedBeforeAuthentication() throws Exception {
+    doThrow(new CaptchaInvalidException())
+        .when(captchaVerifier)
+        .verify(isNull(), eq("login"), any(HttpServletRequest.class));
+
     mockMvc
         .perform(
             post("/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"test@example.com\",\"password\":\"password123!\"}"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("INVALID_FIELD"))
-        .andExpect(jsonPath("$.fieldErrors[0].field").value("captchaToken"));
+        .andExpect(jsonPath("$.code").value("CAPTCHA_INVALID"));
+  }
+
+  @Test
+  void registerWithoutCaptchaTokenReturnsCaptchaInvalid() throws Exception {
+    doThrow(new CaptchaInvalidException())
+        .when(captchaVerifier)
+        .verify(isNull(), eq("register"), any(HttpServletRequest.class));
+
+    mockMvc
+        .perform(
+            post("/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"email\":\"test@example.com\",\"password\":\"password123!\",\"nickname\":\"tester\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("CAPTCHA_INVALID"));
   }
 
   private String loginBody() {
