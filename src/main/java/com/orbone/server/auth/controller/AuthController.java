@@ -87,7 +87,7 @@ public class AuthController {
         content = @Content(schema = @Schema(implementation = MessageResponse.class))),
     @ApiResponse(
         responseCode = "400",
-        description = "요청 값 오류",
+        description = "요청 값 오류 또는 CAPTCHA 검증 실패",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "409",
@@ -120,7 +120,7 @@ public class AuthController {
         content = @Content(schema = @Schema(implementation = MessageResponse.class))),
     @ApiResponse(
         responseCode = "400",
-        description = "요청 값 오류",
+        description = "요청 값 오류 또는 CAPTCHA 검증 실패",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
