@@ -18,8 +18,8 @@ services:
       AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-orbone}
       AUTH_JWT_AUDIENCE: ${AUTH_JWT_AUDIENCE:-orbone-web}
       AUTH_JWT_ACCESS_TOKEN_TTL: ${AUTH_JWT_ACCESS_TOKEN_TTL:-PT30M}
+      SPRING_CONFIG_IMPORT: optional:configtree:/run/secrets/
       CAPTCHA_REQUIRED: ${CAPTCHA_REQUIRED:-false}
-      CAPTCHA_SECRET_KEY: ${CAPTCHA_SECRET_KEY}
       CAPTCHA_ALLOWED_HOSTNAMES: ${CAPTCHA_ALLOWED_HOSTNAMES}
       CAPTCHA_TIMEOUT: ${CAPTCHA_TIMEOUT:-PT5S}
       AUTH_COOKIE_SAME_SITE: ${AUTH_COOKIE_SAME_SITE:-Lax}
@@ -68,6 +68,9 @@ services:
       RATE_LIMIT_GROUP_SENSITIVE_HOURLY_WINDOW: ${RATE_LIMIT_GROUP_SENSITIVE_HOURLY_WINDOW:-PT1H}
     ports:
       - "8083:8083"
+    secrets:
+      - source: captcha_secret_key
+        target: app.captcha.secret-key
     restart: unless-stopped
 
   orbone-mariadb:
@@ -91,3 +94,7 @@ services:
 
 volumes:
   orbone_mariadb_data:
+
+secrets:
+  captcha_secret_key:
+    file: ${CAPTCHA_SECRET_KEY_FILE:-./.secrets/captcha_secret_key}
