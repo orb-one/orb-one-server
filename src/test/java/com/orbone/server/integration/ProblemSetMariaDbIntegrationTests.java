@@ -157,6 +157,46 @@ class ProblemSetMariaDbIntegrationTests extends MariaDbIntegrationTest {
     assertThat(problemRepository.count()).isEqualTo(2);
   }
 
+  @Test
+  void groupMemberCannotOverwriteExistingGlobalProblemMetadata() {
+    UUID groupId = registerGroupWithMember();
+    var original =
+        problemSetService.createProblemSet(
+            groupId,
+            OWNER_ID,
+            new ProblemSetCreateRequest(
+                "원본 문제집",
+                List.of(
+                    new ProblemRequest(
+                        ProblemProvider.BOJ,
+                        "1000",
+                        "A+B",
+                        "https://www.acmicpc.net/problem/1000"))));
+
+    var memberSet =
+        problemSetService.createProblemSet(
+            groupId,
+            MEMBER_ID,
+            new ProblemSetCreateRequest(
+                "멤버 문제집",
+                List.of(
+                    new ProblemRequest(
+                        ProblemProvider.BOJ,
+                        "1000",
+                        "변조된 제목",
+                        "https://malicious.example/problem/1000"))));
+
+    assertThat(problemRepository.count()).isEqualTo(1);
+    assertThat(memberSet.problems())
+        .singleElement()
+        .satisfies(
+            problem -> {
+              assertThat(problem.problemId()).isEqualTo(original.problems().get(0).problemId());
+              assertThat(problem.name()).isEqualTo("A+B");
+              assertThat(problem.url()).isEqualTo("https://www.acmicpc.net/problem/1000");
+            });
+  }
+
   private UUID registerGroupWithMember() {
     userAccountRepository.save(user(OWNER_ID.toString(), "owner@example.com", "owner"));
     userAccountRepository.save(user(MEMBER_ID.toString(), "member@example.com", "member"));

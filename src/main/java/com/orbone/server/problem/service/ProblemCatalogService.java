@@ -24,15 +24,15 @@ public class ProblemCatalogService implements ProblemQueryService, ProblemAdminS
     this.problemRepository = problemRepository;
   }
 
-  public ProblemResponse resolveOrUpdate(ProblemRequest request) {
+  /**
+   * Resolves a problem for group-scoped features, creating it only when the catalog identity is
+   * new. Existing global catalog metadata is intentionally left unchanged; only admin APIs may
+   * update it.
+   */
+  public ProblemResponse resolveOrCreate(ProblemRequest request) {
     Problem problem =
         problemRepository
             .findByProviderAndExternalProblemId(request.provider(), request.externalProblemId())
-            .map(
-                existing -> {
-                  existing.updateDetails(request.name(), request.url());
-                  return existing;
-                })
             .orElseGet(
                 () ->
                     problemRepository.saveAndFlush(

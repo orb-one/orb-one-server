@@ -261,7 +261,7 @@ public class ProblemSetDbService implements ProblemSetService {
   }
 
   private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
-    return requests.stream().map(problemCatalogService::resolveOrUpdate).toList();
+    return requests.stream().map(problemCatalogService::resolveOrCreate).toList();
   }
 
   private void saveProblemItems(UUID problemSetId, List<ProblemResponse> problems) {
