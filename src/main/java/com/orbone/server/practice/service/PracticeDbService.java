@@ -212,7 +212,7 @@ public class PracticeDbService implements PracticeService {
   }
 
   private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
-    return requests.stream().map(problemCatalogService::resolveOrUpdate).toList();
+    return requests.stream().map(problemCatalogService::resolveOrCreate).toList();
   }
 
   private PracticeSummaryResponse toSummaryResponse(Practice practice) {
