@@ -49,6 +49,19 @@ class RefreshTokenMariaDbIntegrationTests extends MariaDbIntegrationTest {
   }
 
   @Test
+  void refreshWithStaleTokenAfterRotationRevokesNewTokenInSameFamily() {
+    RefreshTokenResult initialToken = refreshTokenService.issue(userAccount);
+    RefreshTokenResult rotatedToken = refreshTokenService.rotate(initialToken.token());
+
+    assertThatThrownBy(() -> refreshTokenService.rotate(initialToken.token()))
+        .isInstanceOf(InvalidRefreshTokenException.class);
+
+    assertThat(
+            refreshTokenRepository.findByTokenHash(refreshTokenService.hash(rotatedToken.token())))
+        .hasValueSatisfying(token -> assertThat(token.isRevoked()).isTrue());
+  }
+
+  @Test
   void logoutKeepsAnotherTokenFamilyActive() {
     RefreshTokenResult loggedOutSession = refreshTokenService.issue(userAccount);
     RefreshTokenResult otherSession = refreshTokenService.issue(userAccount);
