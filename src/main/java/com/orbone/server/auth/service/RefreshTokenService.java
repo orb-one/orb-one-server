@@ -48,7 +48,7 @@ public class RefreshTokenService {
     return issue(userAccount, UUID.randomUUID().toString());
   }
 
-  @Transactional
+  @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
   public RefreshTokenResult rotate(String token) {
     LocalDateTime now = LocalDateTime.now();
     RefreshToken currentToken =

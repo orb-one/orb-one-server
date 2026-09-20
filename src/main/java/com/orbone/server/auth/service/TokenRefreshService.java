@@ -18,7 +18,7 @@ public class TokenRefreshService {
     this.jwtProvider = jwtProvider;
   }
 
-  @Transactional
+  @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
   public LoginResult refresh(String refreshToken) {
     if (!StringUtils.hasText(refreshToken)) {
       throw new InvalidRefreshTokenException();
