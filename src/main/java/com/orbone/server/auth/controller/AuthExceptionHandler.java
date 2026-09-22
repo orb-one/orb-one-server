@@ -1,5 +1,6 @@
 package com.orbone.server.auth.controller;
 
+import com.orbone.server.auth.audit.RefreshFailureAuditMarker;
 import com.orbone.server.auth.captcha.CaptchaInvalidException;
 import com.orbone.server.auth.service.DuplicateEmailException;
 import com.orbone.server.auth.service.InvalidLoginException;
@@ -8,6 +9,7 @@ import com.orbone.server.common.error.ErrorCode;
 import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.security.ActiveUserNotFoundException;
 import com.orbone.server.user.service.UserOwnsGroupException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
@@ -29,7 +31,9 @@ public class AuthExceptionHandler {
   }
 
   @ExceptionHandler(InvalidRefreshTokenException.class)
-  public ResponseEntity<ErrorResponse> handleInvalidRefreshToken() {
+  public ResponseEntity<ErrorResponse> handleInvalidRefreshToken(
+      InvalidRefreshTokenException exception, HttpServletRequest request) {
+    RefreshFailureAuditMarker.mark(request, exception.reason());
     return errorResponse(ErrorCode.INVALID_REFRESH_TOKEN);
   }
 

@@ -119,7 +119,9 @@ class RefreshTokenServiceTests {
         .thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> refreshTokenService.rotate("missing-refresh-token"))
-        .isInstanceOf(InvalidRefreshTokenException.class);
+        .isInstanceOfSatisfying(
+            InvalidRefreshTokenException.class,
+            exception -> assertThat(exception.reason()).isEqualTo(RefreshFailureReason.UNKNOWN));
     verify(refreshTokenRepository, never()).revokeActiveByTokenFamilyId(any(), any());
   }
 
@@ -138,7 +140,9 @@ class RefreshTokenServiceTests {
         .thenReturn(Optional.of(expiredRefreshToken));
 
     assertThatThrownBy(() -> refreshTokenService.rotate(currentRawToken))
-        .isInstanceOf(InvalidRefreshTokenException.class);
+        .isInstanceOfSatisfying(
+            InvalidRefreshTokenException.class,
+            exception -> assertThat(exception.reason()).isEqualTo(RefreshFailureReason.EXPIRED));
     verify(refreshTokenRepository, never()).revokeActiveByTokenFamilyId(any(), any());
   }
 
@@ -157,7 +161,9 @@ class RefreshTokenServiceTests {
         .thenReturn(Optional.of(revokedRefreshToken));
 
     assertThatThrownBy(() -> refreshTokenService.rotate(currentRawToken))
-        .isInstanceOf(InvalidRefreshTokenException.class);
+        .isInstanceOfSatisfying(
+            InvalidRefreshTokenException.class,
+            exception -> assertThat(exception.reason()).isEqualTo(RefreshFailureReason.REUSED));
     verify(refreshTokenRepository)
         .revokeActiveByTokenFamilyId(
             eq(revokedRefreshToken.getTokenFamilyId()), any(LocalDateTime.class));

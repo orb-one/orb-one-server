@@ -54,15 +54,15 @@ public class RefreshTokenService {
     RefreshToken currentToken =
         refreshTokenRepository
             .findByTokenHashForUpdate(hash(token))
-            .orElseThrow(InvalidRefreshTokenException::new);
+            .orElseThrow(() -> new InvalidRefreshTokenException(RefreshFailureReason.UNKNOWN));
 
     if (currentToken.isRevoked()) {
       refreshTokenRepository.revokeActiveByTokenFamilyId(currentToken.getTokenFamilyId(), now);
-      throw new InvalidRefreshTokenException();
+      throw new InvalidRefreshTokenException(RefreshFailureReason.REUSED);
     }
 
     if (currentToken.isExpired(now)) {
-      throw new InvalidRefreshTokenException();
+      throw new InvalidRefreshTokenException(RefreshFailureReason.EXPIRED);
     }
 
     currentToken.revoke(now);
