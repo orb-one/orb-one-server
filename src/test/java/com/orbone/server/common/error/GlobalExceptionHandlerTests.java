@@ -7,6 +7,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 class GlobalExceptionHandlerTests {
 
@@ -33,7 +34,8 @@ class GlobalExceptionHandlerTests {
   @Test
   void rateLimitExceededReturnsRetryAfterHeader() {
     ResponseEntity<ErrorResponse> response =
-        globalExceptionHandler.handleRateLimitExceeded(new RateLimitExceededException(42));
+        globalExceptionHandler.handleRateLimitExceeded(
+            new RateLimitExceededException(42), new MockHttpServletRequest());
 
     assertThat(response.getStatusCode()).isEqualTo(ErrorCode.RATE_LIMITED.status());
     assertThat(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("42");
