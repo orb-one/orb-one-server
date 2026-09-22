@@ -5,6 +5,8 @@ import com.orbone.server.auth.captcha.CaptchaInvalidException;
 import com.orbone.server.auth.service.DuplicateEmailException;
 import com.orbone.server.auth.service.InvalidLoginException;
 import com.orbone.server.auth.service.InvalidRefreshTokenException;
+import com.orbone.server.common.audit.AbuseAuditMarker;
+import com.orbone.server.common.audit.AbuseAuditType;
 import com.orbone.server.common.error.ErrorCode;
 import com.orbone.server.common.error.ErrorResponse;
 import com.orbone.server.common.security.ActiveUserNotFoundException;
@@ -38,7 +40,8 @@ public class AuthExceptionHandler {
   }
 
   @ExceptionHandler(CaptchaInvalidException.class)
-  public ResponseEntity<ErrorResponse> handleCaptchaInvalid() {
+  public ResponseEntity<ErrorResponse> handleCaptchaInvalid(HttpServletRequest request) {
+    AbuseAuditMarker.mark(request, AbuseAuditType.CAPTCHA_REJECTED);
     return errorResponse(ErrorCode.CAPTCHA_INVALID);
   }
 
