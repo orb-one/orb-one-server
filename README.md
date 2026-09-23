@@ -136,6 +136,10 @@ Jetson에서는 동일한 Compose 파일을 서로 다른 project name과 환경
 비밀값으로 교체합니다. 예시 포트 `8085`와 `3308`은 현재 개발 포트 `8083`과
 `3307`의 충돌을 피하기 위한 값이며 필요하면 변경할 수 있습니다. 운영 API 포트는
 loopback에만 bind하고 해당 포트를 운영 Cloudflare Tunnel ingress에 연결합니다.
+준비 단계에서는 `PRODUCTION_DEPLOY_ENABLED=false`를 유지합니다. 운영 DB, secret,
+도메인과 Tunnel 검증이 모두 끝난 뒤에만 값을 `true`로 바꾸면 이후 `master` push부터
+운영 자동 배포가 실행됩니다. 환경파일이 없거나 값이 `true`가 아니면 운영 배포는
+컨테이너를 변경하지 않고 안전하게 건너뜁니다.
 
 개발 환경을 필요할 때만 켜고 끄는 명령은 다음과 같습니다.
 

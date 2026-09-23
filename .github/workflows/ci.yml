@@ -73,7 +73,15 @@ jobs:
           COMPOSE_PROJECT: orb-one-production
           DEPLOY_ENV_FILE: /home/zener/Projects/orb-one-server/.env.production.docker
         run: |
-          test -f "$DEPLOY_ENV_FILE"
+          if [ ! -f "$DEPLOY_ENV_FILE" ]; then
+            echo "Production deployment is not configured; skipping."
+            exit 0
+          fi
+          PRODUCTION_DEPLOY_ENABLED="$(sed -n 's/^PRODUCTION_DEPLOY_ENABLED=//p' "$DEPLOY_ENV_FILE" | tail -n 1)"
+          if [ "$PRODUCTION_DEPLOY_ENABLED" != "true" ]; then
+            echo "Production deployment is disabled; skipping."
+            exit 0
+          fi
           APP_HOST_PORT="$(sed -n 's/^APP_HOST_PORT=//p' "$DEPLOY_ENV_FILE" | tail -n 1)"
           test -n "$APP_HOST_PORT"
           case "$APP_HOST_PORT" in (*[!0-9]*) exit 1;; esac
