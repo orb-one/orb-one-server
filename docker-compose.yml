@@ -23,6 +23,10 @@ services:
       AUTH_EVENT_AUDIT_ENABLED: ${AUTH_EVENT_AUDIT_ENABLED:-false}
       GROUP_AUDIT_ENABLED: ${GROUP_AUDIT_ENABLED:-false}
       ABUSE_AUDIT_ENABLED: ${ABUSE_AUDIT_ENABLED:-false}
+      AUDIT_LOG_FILE: ${AUDIT_LOG_FILE:-/var/log/orbone/security-audit.log}
+      AUDIT_LOG_MAX_FILE_SIZE: ${AUDIT_LOG_MAX_FILE_SIZE:-20MB}
+      AUDIT_LOG_MAX_HISTORY: ${AUDIT_LOG_MAX_HISTORY:-14}
+      AUDIT_LOG_TOTAL_SIZE_CAP: ${AUDIT_LOG_TOTAL_SIZE_CAP:-256MB}
       SPRING_CONFIG_IMPORT: optional:configtree:/run/secrets/
       CAPTCHA_REQUIRED: ${CAPTCHA_REQUIRED:-false}
       CAPTCHA_ALLOWED_HOSTNAMES: ${CAPTCHA_ALLOWED_HOSTNAMES}
@@ -73,10 +77,17 @@ services:
       RATE_LIMIT_GROUP_SENSITIVE_HOURLY_WINDOW: ${RATE_LIMIT_GROUP_SENSITIVE_HOURLY_WINDOW:-PT1H}
     ports:
       - "8083:8083"
+    volumes:
+      - orbone_audit_logs:/var/log/orbone
     secrets:
       - source: captcha_secret_key
         target: app.captcha.secret-key
     restart: unless-stopped
+    logging:
+      driver: local
+      options:
+        max-size: ${CONTAINER_LOG_MAX_SIZE:-20m}
+        max-file: ${CONTAINER_LOG_MAX_FILES:-5}
 
   orbone-mariadb:
     image: mariadb:10.11
@@ -96,9 +107,15 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
+    logging:
+      driver: local
+      options:
+        max-size: ${CONTAINER_LOG_MAX_SIZE:-20m}
+        max-file: ${CONTAINER_LOG_MAX_FILES:-5}
 
 volumes:
   orbone_mariadb_data:
+  orbone_audit_logs:
 
 secrets:
   captcha_secret_key:
