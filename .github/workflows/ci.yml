@@ -48,14 +48,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  deploy-dev:
-    name: Deploy dev to Jetson
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+  deploy-production:
+    name: Deploy production to Jetson
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: verify
     runs-on: [self-hosted, linux, arm64, jetson]
     timeout-minutes: 20
     concurrency:
-      group: jetson-dev-deploy
+      group: jetson-orbone-deploy
       cancel-in-progress: false
 
     steps:
@@ -70,13 +70,17 @@ jobs:
 
       - name: Build and deploy
         env:
-          DEPLOY_ENV_FILE: /home/zener/Projects/orb-one-server/.env.docker
+          COMPOSE_PROJECT: orb-one-production
+          DEPLOY_ENV_FILE: /home/zener/Projects/orb-one-server/.env.production.docker
         run: |
           test -f "$DEPLOY_ENV_FILE"
+          APP_HOST_PORT="$(sed -n 's/^APP_HOST_PORT=//p' "$DEPLOY_ENV_FILE" | tail -n 1)"
+          test -n "$APP_HOST_PORT"
+          case "$APP_HOST_PORT" in (*[!0-9]*) exit 1;; esac
           bash ./mvnw clean package -DskipTests
-          docker compose -p orb-one-server --env-file "$DEPLOY_ENV_FILE" up -d --build --remove-orphans
+          docker compose -p "$COMPOSE_PROJECT" --env-file "$DEPLOY_ENV_FILE" up -d --build --remove-orphans
           for attempt in $(seq 1 20); do
-            if curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8083/swagger-ui/index.html; then
+            if curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:${APP_HOST_PORT}/swagger-ui/index.html"; then
               exit 0
             fi
             echo "Waiting for server readiness (${attempt}/20)"

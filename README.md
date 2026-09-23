@@ -69,7 +69,8 @@ AI agent가 작업할 때는 [AGENTS.md](./AGENTS.md)의 팀 공통 규칙을 �
 ## Docker
 
 Docker Compose로 Spring Boot 서버와 MariaDB 10.11을 함께 실행할 수 있습니다.
-Docker 실행은 `db` profile을 사용하며, 서버 포트는 `8083`입니다.
+Docker 실행은 `db` profile을 사용합니다. 기본 서버 포트는 `8083`이며
+`APP_HOST_PORT`로 호스트 포트를 변경할 수 있습니다.
 
 ```bash
 ./mvnw clean package
@@ -115,6 +116,43 @@ http://localhost:8083/swagger-ui.html
 
 ```bash
 docker compose --env-file .env.docker down
+```
+
+### Jetson development / production separation
+
+Jetson에서는 동일한 Compose 파일을 서로 다른 project name과 환경 파일로 실행합니다.
+두 환경은 컨테이너, 네트워크, MariaDB volume이 서로 분리됩니다.
+
+| 환경 | Branch | Compose project | 환경 파일 | 배포 방식 |
+| --- | --- | --- | --- | --- |
+| Development | `dev` | `orb-one-server` | `.env.docker` | GitHub Actions 수동 실행 |
+| Production | `master` | `orb-one-production` | `.env.production.docker` | `master` push 후 자동 배포 |
+
+두 환경 파일에는 서로 다른 `APP_HOST_PORT`, `DB_HOST_PORT`, DB credentials,
+`AUTH_JWT_SECRET`, CAPTCHA secret file을 설정해야 합니다. 운영 secret을 개발 환경과
+공유하지 않습니다.
+
+운영 환경파일은 `.env.production.docker.example`을 복사한 뒤 실제 운영 도메인과
+비밀값으로 교체합니다. 예시 포트 `8085`와 `3308`은 현재 개발 포트 `8083`과
+`3307`의 충돌을 피하기 위한 값이며 필요하면 변경할 수 있습니다. 운영 API 포트는
+loopback에만 bind하고 해당 포트를 운영 Cloudflare Tunnel ingress에 연결합니다.
+
+개발 환경을 필요할 때만 켜고 끄는 명령은 다음과 같습니다.
+
+```bash
+docker compose -p orb-one-server --env-file .env.docker stop
+docker compose -p orb-one-server --env-file .env.docker start
+```
+
+개발 환경 컨테이너를 생성하거나 새 이미지로 갱신할 때는 GitHub Actions의
+`Deploy dev manually` workflow를 `dev` branch에서 실행합니다. 단순 `start`는 기존
+이미지와 컨테이너를 다시 시작하며 source code를 갱신하지 않습니다.
+
+운영 환경은 다음 명령으로 별도 확인합니다.
+
+```bash
+docker compose -p orb-one-production --env-file .env.production.docker ps
+docker compose -p orb-one-production --env-file .env.production.docker logs -f orbone-server
 ```
 
 ## Project Structure

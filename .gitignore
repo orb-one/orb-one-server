@@ -9,6 +9,7 @@ target/
 .env.*
 !.env.example
 !.env.docker.example
+!.env.production.docker.example
 .secrets/
 
 ### Agent Instructions ###
