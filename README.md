@@ -184,6 +184,7 @@ src/main/java/com/orbone/server/
 - `src/main/resources/application-mock.properties`: Mock profile 설정
 - `src/main/resources/application-db.properties`: DB profile 설정
 - `src/main/resources/db/migration/`: Flyway migration SQL
+- `docs/audit-log-operations.md`: 보안 감사 로그 보존·검색·점검 절차
 
 ## Environment Variables
 

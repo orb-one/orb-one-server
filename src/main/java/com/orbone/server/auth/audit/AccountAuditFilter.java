@@ -47,7 +47,10 @@ public class AccountAuditFilter extends OncePerRequestFilter {
               AccountAuditResult.fromStatus(status),
               status,
               RequestIdContext.getOrCreate(),
-              TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)));
+              TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt),
+              action == AccountAuditAction.REFRESH
+                  ? RefreshFailureAuditMarker.get(request)
+                  : null));
     }
   }
 }

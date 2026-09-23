@@ -2,11 +2,14 @@ package com.orbone.server.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.orbone.server.auth.service.InvalidRefreshTokenException;
+import com.orbone.server.auth.service.RefreshFailureReason;
 import com.orbone.server.common.error.ErrorCode;
 import com.orbone.server.common.error.ErrorResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 class AuthExceptionHandlerTests {
 
@@ -36,7 +39,10 @@ class AuthExceptionHandlerTests {
 
   @Test
   void handleInvalidRefreshTokenReturnsUnauthorizedResponse() {
-    ResponseEntity<ErrorResponse> response = authExceptionHandler.handleInvalidRefreshToken();
+    ResponseEntity<ErrorResponse> response =
+        authExceptionHandler.handleInvalidRefreshToken(
+            new InvalidRefreshTokenException(RefreshFailureReason.REUSED),
+            new MockHttpServletRequest());
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     assertThat(response.getBody()).isNotNull();

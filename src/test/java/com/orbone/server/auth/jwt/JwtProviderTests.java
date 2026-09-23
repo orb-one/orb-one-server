@@ -3,12 +3,15 @@ package com.orbone.server.auth.jwt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
+import java.util.Date;
 import org.junit.jupiter.api.Test;
 
 class JwtProviderTests {
@@ -50,6 +53,8 @@ class JwtProviderTests {
         new JwtProvider(jwtProperties(Duration.ofMinutes(30)), Clock.fixed(NOW, ZoneOffset.UTC));
 
     assertThat(jwtProvider.validateToken("invalid-token")).isFalse();
+    assertThat(jwtProvider.validateAccessToken("invalid-token").failureReason())
+        .isEqualTo(AccessTokenFailureReason.MALFORMED);
   }
 
   @Test
@@ -62,6 +67,8 @@ class JwtProviderTests {
     String token = issuingProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
 
     assertThat(validatingProvider.validateToken(token)).isFalse();
+    assertThat(validatingProvider.validateAccessToken(token).failureReason())
+        .isEqualTo(AccessTokenFailureReason.EXPIRED);
   }
 
   @Test
@@ -76,6 +83,42 @@ class JwtProviderTests {
 
     assertThatThrownBy(() -> validatingProvider.parseAccessToken(token))
         .isInstanceOf(RuntimeException.class);
+    assertThat(validatingProvider.validateAccessToken(token).failureReason())
+        .isEqualTo(AccessTokenFailureReason.INVALID_CLAIMS);
+  }
+
+  @Test
+  void classifiesTokenSignedWithDifferentSecret() {
+    JwtProvider issuingProvider =
+        new JwtProvider(jwtProperties(Duration.ofMinutes(30)), Clock.fixed(NOW, ZoneOffset.UTC));
+    JwtProperties otherProperties = jwtProperties(Duration.ofMinutes(30));
+    otherProperties.setSecret("different-test-secret-key-must-be-at-least-32-bytes");
+    JwtProvider validatingProvider =
+        new JwtProvider(otherProperties, Clock.fixed(NOW, ZoneOffset.UTC));
+
+    String token = issuingProvider.createAccessToken("00000000-0000-0000-0000-000000000001");
+
+    assertThat(validatingProvider.validateAccessToken(token).failureReason())
+        .isEqualTo(AccessTokenFailureReason.INVALID_SIGNATURE);
+  }
+
+  @Test
+  void classifiesSignedTokenWithMissingRequiredClaims() {
+    JwtProvider jwtProvider =
+        new JwtProvider(jwtProperties(Duration.ofMinutes(30)), Clock.fixed(NOW, ZoneOffset.UTC));
+    String token =
+        Jwts.builder()
+            .issuer("orbone")
+            .audience()
+            .add("orbone-web")
+            .and()
+            .issuedAt(Date.from(NOW))
+            .expiration(Date.from(NOW.plus(Duration.ofMinutes(30))))
+            .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)), Jwts.SIG.HS256)
+            .compact();
+
+    assertThat(jwtProvider.validateAccessToken(token).failureReason())
+        .isEqualTo(AccessTokenFailureReason.INVALID_CLAIMS);
   }
 
   private static JwtProperties jwtProperties(Duration accessTokenTtl) {
