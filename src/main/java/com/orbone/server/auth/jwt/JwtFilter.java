@@ -1,5 +1,6 @@
 package com.orbone.server.auth.jwt;
 
+import com.orbone.server.auth.audit.AccessTokenAuditMarker;
 import com.orbone.server.auth.cookie.AuthCookieService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -31,14 +32,16 @@ public class JwtFilter extends OncePerRequestFilter {
       throws ServletException, IOException {
 
     String token = authCookieService.getAccessToken(request);
-    if (StringUtils.hasText(token)
-        && jwtProvider.validateToken(token)
-        && SecurityContextHolder.getContext().getAuthentication() == null) {
-      String userId = jwtProvider.getSubject(token);
-      UsernamePasswordAuthenticationToken authentication =
-          new UsernamePasswordAuthenticationToken(userId, null, List.of());
-      authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-      SecurityContextHolder.getContext().setAuthentication(authentication);
+    if (StringUtils.hasText(token)) {
+      JwtValidationResult validation = jwtProvider.validateAccessToken(token);
+      if (!validation.isValid()) {
+        AccessTokenAuditMarker.mark(request, validation.failureReason());
+      } else if (SecurityContextHolder.getContext().getAuthentication() == null) {
+        UsernamePasswordAuthenticationToken authentication =
+            new UsernamePasswordAuthenticationToken(validation.claims().subject(), null, List.of());
+        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+      }
     }
 
     filterChain.doFilter(request, response);

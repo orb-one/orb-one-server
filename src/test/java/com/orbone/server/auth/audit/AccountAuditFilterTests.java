@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.orbone.server.auth.service.RefreshFailureReason;
 import com.orbone.server.common.error.RequestIdContext;
 import jakarta.servlet.ServletException;
 import java.io.IOException;
@@ -48,6 +49,44 @@ class AccountAuditFilterTests {
         .isEqualTo(AccountAuditResult.REJECTED_AUTHORIZATION);
     assertThat(AccountAuditResult.fromStatus(409)).isEqualTo(AccountAuditResult.REJECTED_REQUEST);
     assertThat(AccountAuditResult.fromStatus(500)).isEqualTo(AccountAuditResult.SERVER_ERROR);
+  }
+
+  @Test
+  void recordsRefreshFailureReasonWithoutTokenValue() throws ServletException, IOException {
+    AccountAuditFilter filter = new AccountAuditFilter(auditLogger);
+    MockHttpServletRequest request = request("POST", "/auth/refresh");
+    request.addHeader("Cookie", "refresh_token=secret-value");
+    filter.doFilter(
+        request,
+        new MockHttpServletResponse(),
+        (servletRequest, servletResponse) -> {
+          RefreshFailureAuditMarker.mark(request, RefreshFailureReason.REUSED);
+          ((MockHttpServletResponse) servletResponse).setStatus(401);
+        });
+
+    ArgumentCaptor<AccountAuditEvent> captor = ArgumentCaptor.forClass(AccountAuditEvent.class);
+    verify(auditLogger).log(captor.capture());
+    assertThat(captor.getValue().refreshFailureReason()).isEqualTo(RefreshFailureReason.REUSED);
+  }
+
+  @Test
+  void logsRefreshFailureReasonButNotCookie(CapturedOutput output)
+      throws ServletException, IOException {
+    AccountAuditFilter filter = new AccountAuditFilter(new AccountAuditLogger());
+    MockHttpServletRequest request = request("POST", "/auth/refresh");
+    request.addHeader("Cookie", "refresh_token=secret-refresh-value");
+
+    filter.doFilter(
+        request,
+        new MockHttpServletResponse(),
+        (servletRequest, servletResponse) -> {
+          RefreshFailureAuditMarker.mark(request, RefreshFailureReason.REUSED);
+          ((MockHttpServletResponse) servletResponse).setStatus(401);
+        });
+
+    assertThat(output)
+        .contains("securityEvent=REFRESH", "reason=REUSED")
+        .doesNotContain("secret-refresh-value");
   }
 
   @Test
@@ -120,6 +159,7 @@ class AccountAuditFilterTests {
     assertThat(event.status()).isEqualTo(status);
     assertThat(event.requestId()).isEqualTo("request-id");
     assertThat(event.durationMs()).isNotNegative();
+    assertThat(event.refreshFailureReason()).isNull();
   }
 
   private MockHttpServletRequest request(String method, String path) {

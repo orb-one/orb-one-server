@@ -21,7 +21,7 @@ public class TokenRefreshService {
   @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
   public LoginResult refresh(String refreshToken) {
     if (!StringUtils.hasText(refreshToken)) {
-      throw new InvalidRefreshTokenException();
+      throw new InvalidRefreshTokenException(RefreshFailureReason.MISSING);
     }
 
     RefreshTokenResult rotatedRefreshToken = refreshTokenService.rotate(refreshToken);
