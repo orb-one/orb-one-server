@@ -1,0 +1,48 @@
+name: Deploy dev manually
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-dev:
+    name: Deploy dev to Jetson
+    if: github.ref == 'refs/heads/dev'
+    runs-on: [self-hosted, linux, arm64, jetson]
+    timeout-minutes: 20
+    concurrency:
+      group: jetson-orbone-deploy
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build and deploy
+        env:
+          COMPOSE_PROJECT: orb-one-server
+          DEPLOY_ENV_FILE: /home/zener/Projects/orb-one-server/.env.docker
+        run: |
+          test -f "$DEPLOY_ENV_FILE"
+          APP_HOST_PORT="$(sed -n 's/^APP_HOST_PORT=//p' "$DEPLOY_ENV_FILE" | tail -n 1)"
+          test -n "$APP_HOST_PORT"
+          case "$APP_HOST_PORT" in (*[!0-9]*) exit 1;; esac
+          bash ./mvnw clean package -DskipTests
+          docker compose -p "$COMPOSE_PROJECT" --env-file "$DEPLOY_ENV_FILE" up -d --build --remove-orphans
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:${APP_HOST_PORT}/swagger-ui/index.html"; then
+              exit 0
+            fi
+            echo "Waiting for server readiness (${attempt}/20)"
+            sleep 3
+          done
+          echo "Server did not become ready within 60 seconds."
+          exit 1
