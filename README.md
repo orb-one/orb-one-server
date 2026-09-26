@@ -135,7 +135,9 @@ Jetson에서는 동일한 Compose 파일을 서로 다른 project name과 환경
 운영 환경파일은 `.env.production.docker.example`을 복사한 뒤 실제 운영 도메인과
 비밀값으로 교체합니다. 예시 포트 `8085`와 `3308`은 현재 개발 포트 `8083`과
 `3307`의 충돌을 피하기 위한 값이며 필요하면 변경할 수 있습니다. 운영 API 포트는
-loopback에만 bind하고 해당 포트를 운영 Cloudflare Tunnel ingress에 연결합니다.
+loopback에만 bind하고 해당 포트를 `https://api.orb-one.cc` Cloudflare Tunnel
+ingress에 연결합니다. `APP_CORS_ALLOWED_ORIGINS`와 `CAPTCHA_ALLOWED_HOSTNAMES`에는
+API 주소가 아니라 브라우저가 실제로 접속하는 운영 프론트엔드 주소를 설정합니다.
 준비 단계에서는 `PRODUCTION_DEPLOY_ENABLED=false`를 유지합니다. 운영 DB, secret,
 도메인과 Tunnel 검증이 모두 끝난 뒤에만 값을 `true`로 바꾸면 이후 `master` push부터
 운영 자동 배포가 실행됩니다. 환경파일이 없거나 값이 `true`가 아니면 운영 배포는
