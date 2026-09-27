@@ -71,8 +71,12 @@ jobs:
       - name: Build and deploy
         env:
           COMPOSE_PROJECT: orb-one-production
-          DEPLOY_ENV_FILE: /home/zener/Projects/orb-one-server/.env.production.docker
+          DEPLOY_ENV_FILE: ${{ vars.PRODUCTION_DEPLOY_ENV_FILE }}
         run: |
+          if [ -z "$DEPLOY_ENV_FILE" ]; then
+            echo "Production deployment environment file is not configured; skipping."
+            exit 0
+          fi
           if [ ! -f "$DEPLOY_ENV_FILE" ]; then
             echo "Production deployment is not configured; skipping."
             exit 0
