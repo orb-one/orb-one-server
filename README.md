@@ -128,6 +128,10 @@ Jetson에서는 동일한 Compose 파일을 서로 다른 project name과 환경
 | Development | `dev` | `orb-one-server` | `.env.docker` | GitHub Actions 수동 실행 |
 | Production | `master` | `orb-one-production` | `.env.production.docker` | `master` push 후 자동 배포 |
 
+배포 runner의 환경 파일 위치는 저장소에 직접 기록하지 않습니다. GitHub Actions
+repository variable `DEV_DEPLOY_ENV_FILE`과 `PRODUCTION_DEPLOY_ENV_FILE`에 각각의
+절대 경로를 설정합니다.
+
 두 환경 파일에는 서로 다른 `APP_HOST_PORT`, `DB_HOST_PORT`, DB credentials,
 `AUTH_JWT_SECRET`, CAPTCHA secret file을 설정해야 합니다. 운영 secret을 개발 환경과
 공유하지 않습니다.
