@@ -138,6 +138,8 @@ Jetson에서는 동일한 Compose 파일을 서로 다른 project name과 환경
 loopback에만 bind하고 해당 포트를 `https://api.orb-one.cc` Cloudflare Tunnel
 ingress에 연결합니다. `APP_CORS_ALLOWED_ORIGINS`와 `CAPTCHA_ALLOWED_HOSTNAMES`에는
 API 주소가 아니라 브라우저가 실제로 접속하는 운영 프론트엔드 주소를 설정합니다.
+`APP_CORS_MAX_AGE_SECONDS`는 성공한 preflight의 브라우저 캐시 시간이며 기본값은
+`3600`초입니다.
 준비 단계에서는 `PRODUCTION_DEPLOY_ENABLED=false`를 유지합니다. 운영 DB, secret,
 도메인과 Tunnel 검증이 모두 끝난 뒤에만 값을 `true`로 바꾸면 이후 `master` push부터
 운영 자동 배포가 실행됩니다. 환경파일이 없거나 값이 `true`가 아니면 운영 배포는

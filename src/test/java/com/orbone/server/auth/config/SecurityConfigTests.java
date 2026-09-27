@@ -72,7 +72,8 @@ class SecurityConfigTests {
             options("/users/me")
                 .header(HttpHeaders.ORIGIN, "http://localhost:5173")
                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_MAX_AGE, "3600"));
   }
 
   @Test
