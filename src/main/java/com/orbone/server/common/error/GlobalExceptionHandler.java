@@ -1,10 +1,13 @@
 package com.orbone.server.common.error;
 
+import com.orbone.server.common.audit.AbuseAuditMarker;
+import com.orbone.server.common.audit.AbuseAuditType;
 import com.orbone.server.common.ratelimit.RateLimitExceededException;
 import com.orbone.server.problem.service.DuplicateProblemException;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemNotFoundException;
 import com.orbone.server.solution.service.SolutionInvalidDraftTransitionException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -122,7 +125,8 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(RateLimitExceededException.class)
   public ResponseEntity<ErrorResponse> handleRateLimitExceeded(
-      RateLimitExceededException exception) {
+      RateLimitExceededException exception, HttpServletRequest request) {
+    AbuseAuditMarker.mark(request, AbuseAuditType.RATE_LIMIT_REJECTED);
     return ResponseEntity.status(ErrorCode.RATE_LIMITED.status())
         .header(HttpHeaders.RETRY_AFTER, Long.toString(exception.retryAfterSeconds()))
         .body(ErrorResponse.from(ErrorCode.RATE_LIMITED));

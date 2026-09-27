@@ -2,7 +2,8 @@
 
 Java 17, Spring Boot 기반 backend 프로젝트입니다.
 
-현재 인증 API 계약, Swagger/OpenAPI 문서, Mock 응답 기반 API, MariaDB/Flyway 기반 DB 실행 구성이 준비되어 있습니다.
+인증·계정, 그룹, 전역 문제 카탈로그, 문제집, 연습, 풀이 API를 제공합니다.
+로컬 Mock profile과 MariaDB/Flyway 기반 DB profile을 지원합니다.
 
 ## 기술 스택
 
@@ -68,7 +69,8 @@ AI agent가 작업할 때는 [AGENTS.md](./AGENTS.md)의 팀 공통 규칙을 �
 ## Docker
 
 Docker Compose로 Spring Boot 서버와 MariaDB 10.11을 함께 실행할 수 있습니다.
-Docker 실행은 `db` profile을 사용하며, 서버 포트는 `8083`입니다.
+Docker 실행은 `db` profile을 사용합니다. 기본 서버 포트는 `8083`이며
+`APP_HOST_PORT`로 호스트 포트를 변경할 수 있습니다.
 
 ```bash
 ./mvnw clean package
@@ -80,6 +82,9 @@ cp .env.docker.example .env.docker
 
 `.env.docker`의 DB 계정 정보와 비밀번호를 실제 서버 로컬 값으로 변경한 뒤 실행합니다.
 이 파일은 커밋되지 않습니다.
+
+`CAPTCHA_SECRET_KEY_FILE`이 가리키는 파일도 실행 전에 생성해야 합니다.
+로컬에서 CAPTCHA를 비활성화한 경우에는 Cloudflare 공개 테스트 키를 사용할 수 있지만, DB profile의 실제 배포 키는 repository에 저장하지 않습니다.
 
 `AUTH_JWT_SECRET`은 반드시 실제 실행 환경에서 설정해야 합니다.
 빈 값이거나 32자 미만이면 서버가 시작되지 않습니다.
@@ -113,14 +118,65 @@ http://localhost:8083/swagger-ui.html
 docker compose --env-file .env.docker down
 ```
 
+### Jetson development / production separation
+
+Jetson에서는 동일한 Compose 파일을 서로 다른 project name과 환경 파일로 실행합니다.
+두 환경은 컨테이너, 네트워크, MariaDB volume이 서로 분리됩니다.
+
+| 환경 | Branch | Compose project | 환경 파일 | 배포 방식 |
+| --- | --- | --- | --- | --- |
+| Development | `dev` | `orb-one-server` | `.env.docker` | GitHub Actions 수동 실행 |
+| Production | `master` | `orb-one-production` | `.env.production.docker` | `master` push 후 자동 배포 |
+
+배포 runner의 환경 파일 위치는 저장소에 직접 기록하지 않습니다. GitHub Actions
+repository variable `DEV_DEPLOY_ENV_FILE`과 `PRODUCTION_DEPLOY_ENV_FILE`에 각각의
+절대 경로를 설정합니다.
+
+두 환경 파일에는 서로 다른 `APP_HOST_PORT`, `DB_HOST_PORT`, DB credentials,
+`AUTH_JWT_SECRET`, CAPTCHA secret file을 설정해야 합니다. 운영 secret을 개발 환경과
+공유하지 않습니다.
+
+운영 환경파일은 `.env.production.docker.example`을 복사한 뒤 실제 운영 도메인과
+비밀값으로 교체합니다. 예시 포트 `8085`와 `3308`은 현재 개발 포트 `8083`과
+`3307`의 충돌을 피하기 위한 값이며 필요하면 변경할 수 있습니다. 운영 API 포트는
+loopback에만 bind하고 해당 포트를 `https://api.orb-one.cc` Cloudflare Tunnel
+ingress에 연결합니다. `APP_CORS_ALLOWED_ORIGINS`와 `CAPTCHA_ALLOWED_HOSTNAMES`에는
+API 주소가 아니라 브라우저가 실제로 접속하는 운영 프론트엔드 주소를 설정합니다.
+`APP_CORS_MAX_AGE_SECONDS`는 성공한 preflight의 브라우저 캐시 시간이며 기본값은
+`3600`초입니다.
+준비 단계에서는 `PRODUCTION_DEPLOY_ENABLED=false`를 유지합니다. 운영 DB, secret,
+도메인과 Tunnel 검증이 모두 끝난 뒤에만 값을 `true`로 바꾸면 이후 `master` push부터
+운영 자동 배포가 실행됩니다. 환경파일이 없거나 값이 `true`가 아니면 운영 배포는
+컨테이너를 변경하지 않고 안전하게 건너뜁니다.
+
+개발 환경을 필요할 때만 켜고 끄는 명령은 다음과 같습니다.
+
+```bash
+docker compose -p orb-one-server --env-file .env.docker stop
+docker compose -p orb-one-server --env-file .env.docker start
+```
+
+개발 환경 컨테이너를 생성하거나 새 이미지로 갱신할 때는 GitHub Actions의
+`Deploy dev manually` workflow를 `dev` branch에서 실행합니다. 단순 `start`는 기존
+이미지와 컨테이너를 다시 시작하며 source code를 갱신하지 않습니다.
+
+운영 환경은 다음 명령으로 별도 확인합니다.
+
+```bash
+docker compose -p orb-one-production --env-file .env.production.docker ps
+docker compose -p orb-one-production --env-file .env.production.docker logs -f orbone-server
+```
+
 ## Project Structure
 
 ```txt
 src/main/java/com/orbone/server/
-  auth/        인증/인가 API, DTO, JWT 관련 코드
+  auth/        인증, JWT, CAPTCHA, 인증 감사 로그
+  common/      공통 오류, 보안, Rate Limit
   global/      전역 설정
   user/        사용자 API
   group/       그룹 도메인
+  problem/     전역 문제 카탈로그
   practice/    연습 도메인
   problemset/  문제집 도메인
   solution/    풀이 도메인
@@ -136,6 +192,7 @@ src/main/java/com/orbone/server/
 - `src/main/resources/application-mock.properties`: Mock profile 설정
 - `src/main/resources/application-db.properties`: DB profile 설정
 - `src/main/resources/db/migration/`: Flyway migration SQL
+- `docs/audit-log-operations.md`: 보안 감사 로그 보존·검색·점검 절차
 
 ## Environment Variables
 
@@ -145,19 +202,18 @@ src/main/java/com/orbone/server/
 cp .env.example .env
 ```
 
-현재 사용하는 환경변수:
+DB profile 실행에 필요한 핵심 환경변수:
 
 ```txt
 APP_CORS_ALLOWED_ORIGINS=http://localhost:5173
 DB_URL=jdbc:mariadb://localhost:3306/orbone
 DB_USERNAME=change_this_db_username
 DB_PASSWORD=change_this_db_password
-DB_ROOT_PASSWORD=change_this_root_password
 AUTH_JWT_SECRET=change_this_jwt_secret_at_least_32_chars
-AUTH_JWT_ISSUER=orbone
-AUTH_JWT_AUDIENCE=orbone-web
-AUTH_JWT_ACCESS_TOKEN_TTL=PT30M
 ```
+
+Docker의 DB 초기화, CAPTCHA secret 파일, 보안 Cookie, CSRF, Rate Limit, 감사 로그 설정은 `.env.docker.example`을 참고합니다.
+애플리케이션이 지원하는 전체 기본값과 매핑은 `src/main/resources/application.properties`에 있습니다.
 
 주의:
 
@@ -194,6 +250,7 @@ http://localhost:8080/v3/api-docs
 
 | Method | Path | Status |
 | --- | --- | --- |
+| GET | `/auth/csrf` | Mock / DB implemented |
 | POST | `/auth/register` | Mock / DB implemented |
 | POST | `/auth/login` | Mock / DB implemented |
 | POST | `/auth/refresh` | Mock / DB implemented |
@@ -216,6 +273,7 @@ http://localhost:8080/v3/api-docs
 | POST | `/groups` | 인증된 사용자를 OWNER로 하여 그룹 생성 | `access_token` Cookie | Mock / DB implemented |
 | GET | `/groups` | 전체 그룹 목록 조회 | `access_token` Cookie | Mock / DB implemented |
 | GET | `/groups/{groupId}` | 그룹 기본 정보와 멤버 목록 조회 | `access_token` Cookie | Mock / DB implemented |
+| PATCH | `/groups/{groupId}` | OWNER가 그룹 이름 수정 | `access_token` Cookie | Mock / DB implemented |
 | POST | `/groups/{groupId}/members` | 인증된 사용자를 그룹 멤버로 가입 | `access_token` Cookie | Mock / DB implemented |
 | DELETE | `/groups/{groupId}/members/me` | 인증된 사용자가 그룹에서 탈퇴 | `access_token` Cookie | Mock / DB implemented |
 | DELETE | `/groups/{groupId}/members/{memberId}` | OWNER가 다른 현재 그룹 멤버를 강퇴 | `access_token` Cookie | Mock / DB implemented |
@@ -250,16 +308,21 @@ http://localhost:8080/v3/api-docs
 
 | Method | Path | Description | Authentication | Status |
 | --- | --- | --- | --- | --- |
+| GET | `/groups/{groupId}/problem-sets` | 그룹 멤버가 문제집 목록 조회 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/groups/{groupId}/problem-sets/{problemSetId}` | 그룹 멤버가 문제집 상세 조회 | `access_token` Cookie | Mock / DB implemented |
 | POST | `/groups/{groupId}/problem-sets` | 문제집 생성 | `access_token` Cookie | Mock / DB implemented |
 | PUT | `/groups/{groupId}/problem-sets/{problemSetId}` | 문제집 이름과 문제 목록을 전체 교체 방식으로 수정 | `access_token` Cookie | Mock / DB implemented |
 | POST | `/groups/{groupId}/problem-sets/{problemSetId}/problems` | 기존 문제집에 문제를 추가 | `access_token` Cookie | Mock / DB implemented |
+| PATCH | `/groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}` | 문제집의 문제 UUID 교체 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}` | 문제집에서 문제 제거 | `access_token` Cookie | Mock / DB implemented |
 | DELETE | `/groups/{groupId}/problem-sets/{problemSetId}` | 생성자 또는 OWNER가 문제집과 연결 항목을 삭제 | `access_token` Cookie | Mock / DB implemented |
 
 문제집 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다.
 생성자·수정/문제 추가·삭제 요청자의 식별자는 요청 body나 path가 아닌 인증 principal에서 가져옵니다.
 문제 목록은 `problems` 배열로 전달하며, 각 항목은 `provider`, `externalProblemId`, `name`, `url`을 가집니다.
 DB profile의 서버는 UUID `problemId`를 생성하고, 동일한 `provider`와 `externalProblemId`는 하나의 문제로 재사용합니다.
-요청에 포함된 `name`과 `url`이 있으면 최신 값으로 갱신합니다. mock profile은 상태를 저장하지 않으므로 각 요청에 독립적인 응답을 반환합니다.
+기존 전역 문제의 메타데이터는 그룹 API 요청으로 변경되지 않으며 관리자 API에서만 수정할 수 있습니다.
+mock profile은 상태를 저장하지 않으므로 각 요청에 독립적인 응답을 반환합니다.
 
 ### Practice
 
@@ -270,6 +333,7 @@ DB profile의 서버는 UUID `problemId`를 생성하고, 동일한 `provider`�
 | POST | `/groups/{groupId}/practices` | 연습 생성 | `access_token` Cookie | Mock / DB implemented |
 | PUT | `/groups/{groupId}/practices/{practiceId}` | 현재 그룹 멤버가 종료 전 연습의 이름·기간 수정 | `access_token` Cookie | Mock / DB implemented |
 | POST | `/groups/{groupId}/practices/{practiceId}/problems` | 현재 그룹 멤버가 종료 전 연습에 문제 등록 | `access_token` Cookie | Mock / DB implemented |
+| DELETE | `/groups/{groupId}/practices/{practiceId}/problems/{problemId}` | 현재 그룹 멤버가 종료 전 연습에서 문제 제거 | `access_token` Cookie | Mock / DB implemented |
 | DELETE | `/groups/{groupId}/practices/{practiceId}` | 생성자 또는 OWNER가 연습과 연결 항목을 삭제 | `access_token` Cookie | Mock / DB implemented |
 
 연습 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다. 생성자·수정/문제 추가·삭제 요청자의 식별자는 요청 body나 path가 아닌 인증 principal에서 가져옵니다.
@@ -288,6 +352,22 @@ DB profile의 서버는 UUID `problemId`를 생성하고, 동일한 `provider`�
 풀이 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다. 작성자·조회자의 식별자는 인증 principal에서 가져옵니다.
 목록은 최신 수정 시각 순으로 정렬하며, `page`(0부터 시작)와 `size`(기본값 20, 최대 100)를 받습니다.
 등록·수정 요청의 `code`는 UTF-8 기준 최대 32KiB입니다. 등록은 사용자별 분당 3회·시간당 20회·일당 100회, 수정은 분당 10회·시간당 120회·일당 500회로 제한하며 초과 시 `429 RATE_LIMITED`와 `Retry-After` 헤더를 반환합니다.
+
+## Error Responses
+
+오류 응답은 `code`, `message`, `timestamp`, `requestId`를 공통으로 제공하며, 입력 검증 실패 시 `fieldErrors`가 추가될 수 있습니다.
+
+| HTTP | 대표 코드 | 의미 |
+| --- | --- | --- |
+| 400 | `INVALID_FIELD`, `MALFORMED_REQUEST`, `CAPTCHA_INVALID` | 요청 값·본문·CAPTCHA 검증 실패 |
+| 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` | 인증 정보 없음 또는 인증·토큰 검증 실패 |
+| 403 | `FORBIDDEN`, `GROUP_OWNER_REQUIRED`, `PROBLEM_SET_FORBIDDEN`, `PRACTICE_FORBIDDEN` | 인증됐지만 작업 권한 없음 |
+| 404 | `*_NOT_FOUND`, `PROBLEM_NOT_IN_SET`, `PROBLEM_NOT_IN_PRACTICE` | 대상 리소스 또는 연결 항목 없음 |
+| 409 | `DUPLICATE_*`, `USER_OWNS_GROUP`, `GROUP_NOT_EMPTY`, `PRACTICE_ALREADY_ENDED` | 현재 리소스 상태와 요청이 충돌 |
+| 429 | `RATE_LIMITED` | 요청 횟수 제한 초과 (`Retry-After` 헤더 제공) |
+| 500 | `INTERNAL_SERVER_ERROR` | 처리하지 못한 서버 오류; `requestId`로 로그 추적 |
+
+API별 정확한 오류 매핑과 메시지는 [docs/error-codes.md](docs/error-codes.md)를 참고합니다.
 
 ## Mock API
 
@@ -418,21 +498,29 @@ SPRING_PROFILES_ACTIVE=db ./mvnw spring-boot:run
 ```
 
 `db` profile에서는 MariaDB 10.11과 Flyway를 이용해 DB schema를 관리합니다.
-현재 migration은 인증/인가 구현을 위한 `user`, `refresh_token` 테이블을 생성합니다.
 
-```txt
-src/main/resources/db/migration/V1__create_auth_tables.sql
-```
+| Version | Scope |
+| --- | --- |
+| V1 | 사용자·Refresh Token |
+| V2 | 그룹·그룹 멤버 |
+| V3 | 문제집 |
+| V4 | 연습 |
+| V5~V6 | 전역 문제 카탈로그·그룹 관계 정합성·난이도 |
+| V7~V8 | 풀이·삭제 유예·조회 인덱스 |
+| V9 | 전역 관리자 역할 |
+| V10 | 회원탈퇴 시 풀이 CASCADE 삭제 |
+
+적용된 migration은 수정하지 않고 새 버전을 추가합니다.
 
 ## Testing
 
 테스트는 Spring Boot Test 기반으로 실행합니다.
 
 ```bash
-./mvnw test
+./mvnw verify
 ```
 
-API 변경 시 controller/service test 추가를 고려합니다.
+`verify`는 단위·통합 테스트와 포맷 검증을 실행합니다. Docker가 필요한 MariaDB 통합 테스트는 실행 환경에서 Docker를 사용할 수 있어야 합니다.
 
 ## Formatting
 
@@ -449,4 +537,4 @@ Java 코드 포맷과 소스 파일 기본 규칙은 Spotless와 `.editorconfig`
 ```
 
 기본 소스 파일 규칙은 UTF-8, LF, final newline, trailing whitespace 제거입니다.
-SQL 파일도 동일한 기본 규칙을 적용하되, 이미 적용된 Flyway migration SQL은 checksum 보호를 위해 포맷 대상에서 제외합니다.
+SQL 파일도 동일한 기본 규칙을 적용하며, 현재 `V1__create_auth_tables.sql`은 checksum 보호를 위해 포맷 대상에서 제외합니다.

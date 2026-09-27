@@ -35,7 +35,9 @@ class TokenRefreshServiceTests {
   @Test
   void refreshRejectsBlankRefreshToken() {
     assertThatThrownBy(() -> tokenRefreshService.refresh(""))
-        .isInstanceOf(InvalidRefreshTokenException.class);
+        .isInstanceOfSatisfying(
+            InvalidRefreshTokenException.class,
+            exception -> assertThat(exception.reason()).isEqualTo(RefreshFailureReason.MISSING));
     verifyNoInteractions(refreshTokenService);
   }
 

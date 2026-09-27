@@ -29,7 +29,7 @@ class ProblemCatalogServiceTests {
       new ProblemCatalogService(problemRepository);
 
   @Test
-  void resolveOrUpdateCreatesProblemWhenProviderAndExternalProblemIdAreNew() {
+  void resolveOrCreateCreatesProblemWhenProviderAndExternalProblemIdAreNew() {
     ProblemRequest request =
         new ProblemRequest(ProblemProvider.SWEA, "1204", "최빈수 구하기", "https://example.com/1204");
     when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.SWEA, "1204"))
@@ -37,7 +37,7 @@ class ProblemCatalogServiceTests {
     when(problemRepository.saveAndFlush(org.mockito.ArgumentMatchers.any(Problem.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
 
-    ProblemResponse response = problemCatalogService.resolveOrUpdate(request);
+    ProblemResponse response = problemCatalogService.resolveOrCreate(request);
 
     assertThat(response.provider()).isEqualTo(ProblemProvider.SWEA);
     assertThat(response.externalProblemId()).isEqualTo("1204");
@@ -47,7 +47,7 @@ class ProblemCatalogServiceTests {
   }
 
   @Test
-  void resolveOrUpdateUpdatesMetadataWhenProblemAlreadyExists() {
+  void resolveOrCreateKeepsGlobalMetadataWhenProblemAlreadyExists() {
     UUID problemId = UUID.randomUUID();
     var existing =
         problem(problemId, ProblemProvider.BOJ, "1000", "기존 제목", "https://old.example.com");
@@ -55,13 +55,13 @@ class ProblemCatalogServiceTests {
         .thenReturn(Optional.of(existing));
 
     ProblemResponse response =
-        problemCatalogService.resolveOrUpdate(
+        problemCatalogService.resolveOrCreate(
             new ProblemRequest(ProblemProvider.BOJ, "1000", "A+B", "https://new.example.com"));
 
     assertThat(response)
         .isEqualTo(
             new ProblemResponse(
-                problemId, ProblemProvider.BOJ, "1000", "A+B", "https://new.example.com"));
+                problemId, ProblemProvider.BOJ, "1000", "기존 제목", "https://old.example.com"));
     verify(problemRepository).findByProviderAndExternalProblemId(ProblemProvider.BOJ, "1000");
     verifyNoMoreInteractions(problemRepository);
   }

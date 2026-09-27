@@ -2,7 +2,6 @@ services:
   orbone-server:
     build:
       context: .
-    container_name: orbone-server
     depends_on:
       orbone-mariadb:
         condition: service_healthy
@@ -13,6 +12,7 @@ services:
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
       APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      APP_CORS_MAX_AGE_SECONDS: ${APP_CORS_MAX_AGE_SECONDS:-3600}
       APP_SECURITY_CSRF_ENABLED: ${APP_SECURITY_CSRF_ENABLED:-false}
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET}
       AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-orbone}
@@ -20,6 +20,13 @@ services:
       AUTH_JWT_ACCESS_TOKEN_TTL: ${AUTH_JWT_ACCESS_TOKEN_TTL:-PT30M}
       AUTH_LOGIN_AUDIT_ENABLED: ${AUTH_LOGIN_AUDIT_ENABLED:-false}
       AUTH_LOGIN_AUDIT_INCLUDE_CLIENT_IP: ${AUTH_LOGIN_AUDIT_INCLUDE_CLIENT_IP:-false}
+      AUTH_EVENT_AUDIT_ENABLED: ${AUTH_EVENT_AUDIT_ENABLED:-false}
+      GROUP_AUDIT_ENABLED: ${GROUP_AUDIT_ENABLED:-false}
+      ABUSE_AUDIT_ENABLED: ${ABUSE_AUDIT_ENABLED:-false}
+      AUDIT_LOG_FILE: ${AUDIT_LOG_FILE:-/var/log/orbone/security-audit.log}
+      AUDIT_LOG_MAX_FILE_SIZE: ${AUDIT_LOG_MAX_FILE_SIZE:-20MB}
+      AUDIT_LOG_MAX_HISTORY: ${AUDIT_LOG_MAX_HISTORY:-14}
+      AUDIT_LOG_TOTAL_SIZE_CAP: ${AUDIT_LOG_TOTAL_SIZE_CAP:-256MB}
       SPRING_CONFIG_IMPORT: optional:configtree:/run/secrets/
       CAPTCHA_REQUIRED: ${CAPTCHA_REQUIRED:-false}
       CAPTCHA_ALLOWED_HOSTNAMES: ${CAPTCHA_ALLOWED_HOSTNAMES}
@@ -69,15 +76,21 @@ services:
       RATE_LIMIT_GROUP_SENSITIVE_HOURLY_MAX_REQUESTS: ${RATE_LIMIT_GROUP_SENSITIVE_HOURLY_MAX_REQUESTS:-20}
       RATE_LIMIT_GROUP_SENSITIVE_HOURLY_WINDOW: ${RATE_LIMIT_GROUP_SENSITIVE_HOURLY_WINDOW:-PT1H}
     ports:
-      - "8083:8083"
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_HOST_PORT:-8083}:8083"
+    volumes:
+      - orbone_audit_logs:/var/log/orbone
     secrets:
       - source: captcha_secret_key
         target: app.captcha.secret-key
-    restart: unless-stopped
+    restart: "${RESTART_POLICY:-unless-stopped}"
+    logging:
+      driver: local
+      options:
+        max-size: ${CONTAINER_LOG_MAX_SIZE:-20m}
+        max-file: ${CONTAINER_LOG_MAX_FILES:-5}
 
   orbone-mariadb:
     image: mariadb:10.11
-    container_name: orbone-mariadb
     environment:
       MARIADB_DATABASE: orbone
       MARIADB_USER: ${DB_USERNAME}
@@ -86,16 +99,22 @@ services:
     volumes:
       - orbone_mariadb_data:/var/lib/mysql
     ports:
-      - "127.0.0.1:3307:3306"
+      - "${DB_BIND_ADDRESS:-127.0.0.1}:${DB_HOST_PORT:-3307}:3306"
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
       retries: 10
-    restart: unless-stopped
+    restart: "${RESTART_POLICY:-unless-stopped}"
+    logging:
+      driver: local
+      options:
+        max-size: ${CONTAINER_LOG_MAX_SIZE:-20m}
+        max-file: ${CONTAINER_LOG_MAX_FILES:-5}
 
 volumes:
   orbone_mariadb_data:
+  orbone_audit_logs:
 
 secrets:
   captcha_secret_key:

@@ -25,6 +25,9 @@ public class SecurityConfig {
   @Value("${app.cors.allowed-origins}")
   private List<String> allowedOrigins;
 
+  @Value("${app.cors.max-age-seconds}")
+  private long corsMaxAgeSeconds;
+
   @Value("${app.security.csrf.enabled}")
   private boolean csrfEnabled;
 
@@ -88,6 +91,7 @@ public class SecurityConfig {
     configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
     configuration.setAllowedHeaders(List.of("*"));
     configuration.setAllowCredentials(true);
+    configuration.setMaxAge(corsMaxAgeSeconds);
 
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", configuration);

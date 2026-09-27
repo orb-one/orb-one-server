@@ -7,5 +7,6 @@ public enum ProblemProvider {
   BOJ,
   JUNGOL,
   SWEA,
-  PROGRAMMERS
+  PROGRAMMERS,
+  LEETCODE
 }

@@ -81,7 +81,7 @@ class ProblemSetDbServiceTests {
 
     verify(problemSetItemRepository).deleteAllByProblemSetId(problemSetId);
     verify(problemSetRepository).delete(problemSet);
-    verify(problemCatalogService, never()).resolveOrUpdate(org.mockito.ArgumentMatchers.any());
+    verify(problemCatalogService, never()).resolveOrCreate(org.mockito.ArgumentMatchers.any());
   }
 
   @Test
@@ -349,7 +349,7 @@ class ProblemSetDbServiceTests {
     assertThat(response.previousProblemId()).isEqualTo(currentProblemId);
     assertThat(response.problem()).isEqualTo(replacement);
     verify(problemSetItemRepository).saveAndFlush(item);
-    verify(problemCatalogService, never()).resolveOrUpdate(org.mockito.ArgumentMatchers.any());
+    verify(problemCatalogService, never()).resolveOrCreate(org.mockito.ArgumentMatchers.any());
   }
 
   @Test

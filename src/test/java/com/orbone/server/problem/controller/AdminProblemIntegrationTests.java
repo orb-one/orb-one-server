@@ -81,6 +81,45 @@ class AdminProblemIntegrationTests {
   }
 
   @Test
+  void adminCanCreateLeetCodeProblemWithOriginalValues() throws Exception {
+    when(userAccountRepository.findById(ADMIN_ID)).thenReturn(Optional.of(admin(ADMIN_ID)));
+    when(problemAdminService.createProblem(any()))
+        .thenReturn(
+            new ProblemResponse(
+                PROBLEM_ID,
+                ProblemProvider.LEETCODE,
+                "1",
+                "Two Sum",
+                "https://leetcode.com/problems/two-sum/",
+                "EASY"));
+
+    mockMvc
+        .perform(
+            post("/admin/problems")
+                .cookie(accessCookie(ADMIN_ID))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"provider":"LEETCODE","externalProblemId":"1","name":"Two Sum",
+                     "url":"https://leetcode.com/problems/two-sum/","difficulty":"EASY"}
+                    """))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.provider").value("LEETCODE"))
+        .andExpect(jsonPath("$.externalProblemId").value("1"))
+        .andExpect(jsonPath("$.url").value("https://leetcode.com/problems/two-sum/"))
+        .andExpect(jsonPath("$.difficulty").value("EASY"));
+
+    verify(problemAdminService)
+        .createProblem(
+            new AdminProblemRequest(
+                ProblemProvider.LEETCODE,
+                "1",
+                "Two Sum",
+                "https://leetcode.com/problems/two-sum/",
+                "EASY"));
+  }
+
+  @Test
   void normalUserCannotUpdateProblem() throws Exception {
     when(userAccountRepository.findById(USER_ID)).thenReturn(Optional.of(user(USER_ID)));
 

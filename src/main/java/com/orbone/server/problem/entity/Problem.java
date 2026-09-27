@@ -66,11 +66,6 @@ public class Problem {
     this.difficulty = difficulty;
   }
 
-  public void updateDetails(String name, String url) {
-    this.name = name;
-    this.url = url;
-  }
-
   public void updateDetails(
       ProblemProvider provider,
       String externalProblemId,
