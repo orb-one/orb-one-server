@@ -89,6 +89,11 @@ jobs:
           APP_HOST_PORT="$(sed -n 's/^APP_HOST_PORT=//p' "$DEPLOY_ENV_FILE" | tail -n 1)"
           test -n "$APP_HOST_PORT"
           case "$APP_HOST_PORT" in (*[!0-9]*) exit 1;; esac
+          FLYWAY_ENABLED="$(sed -n 's/^SPRING_FLYWAY_ENABLED=//p' "$DEPLOY_ENV_FILE" | tail -n 1)"
+          if [ "$FLYWAY_ENABLED" != "false" ]; then
+            echo "Production deployment requires SPRING_FLYWAY_ENABLED=false."
+            exit 1
+          fi
           bash ./mvnw clean package -DskipTests
           docker compose -p "$COMPOSE_PROJECT" --env-file "$DEPLOY_ENV_FILE" up -d --build --remove-orphans
           for attempt in $(seq 1 20); do
