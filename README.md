@@ -136,6 +136,32 @@ repository variable `DEV_DEPLOY_ENV_FILE`과 `PRODUCTION_DEPLOY_ENV_FILE`에 각
 `AUTH_JWT_SECRET`, CAPTCHA secret file을 설정해야 합니다. 운영 secret을 개발 환경과
 공유하지 않습니다.
 
+운영 DB 계정은 역할별로 분리합니다. `orbone_prod`는 애플리케이션의 DML 전용 계정,
+`orb_migrate`는 명시적으로 실행하는 Flyway 전용 계정, `orb_admin`은 `orbone` schema
+관리 계정이며 MariaDB `root`는 초기화와 비상 복구에만 사용합니다. 운영 환경에서는
+`SPRING_FLYWAY_ENABLED=false`를 유지하므로 일반 애플리케이션 기동이 schema를
+변경하지 않습니다.
+
+최초 운영 DB 역할 구성 시 비밀번호를 shell history에 직접 적지 말고 환경 변수로
+일시 주입한 뒤 다음 스크립트를 실행합니다.
+
+```bash
+read -rsp "orb_admin password: " ORB_ADMIN_PASSWORD && echo
+read -rsp "orb_migrate password: " ORB_MIGRATE_PASSWORD && echo
+export ORB_ADMIN_PASSWORD ORB_MIGRATE_PASSWORD
+./scripts/bootstrap-production-db-roles.sh /absolute/path/to/.env.production.docker
+unset ORB_ADMIN_PASSWORD ORB_MIGRATE_PASSWORD
+```
+
+Flyway migration도 일반 서버 기동과 분리하여 실행합니다.
+
+```bash
+read -rsp "orb_migrate password: " ORB_MIGRATE_PASSWORD && echo
+export ORB_MIGRATE_PASSWORD
+./scripts/run-production-migrations.sh /absolute/path/to/.env.production.docker
+unset ORB_MIGRATE_PASSWORD
+```
+
 운영 환경파일은 `.env.production.docker.example`을 복사한 뒤 실제 운영 도메인과
 비밀값으로 교체합니다. 예시 포트 `8085`와 `3308`은 현재 개발 포트 `8083`과
 `3307`의 충돌을 피하기 위한 값이며 필요하면 변경할 수 있습니다. 운영 API 포트는
