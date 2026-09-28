@@ -41,7 +41,8 @@ public class ProblemCatalogService implements ProblemQueryService, ProblemAdminS
                             request.provider(),
                             request.externalProblemId(),
                             request.name(),
-                            request.url())));
+                            request.url(),
+                            request.difficulty())));
     return toResponse(problem);
   }
 

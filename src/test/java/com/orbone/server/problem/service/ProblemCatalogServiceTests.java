@@ -31,7 +31,8 @@ class ProblemCatalogServiceTests {
   @Test
   void resolveOrCreateCreatesProblemWhenProviderAndExternalProblemIdAreNew() {
     ProblemRequest request =
-        new ProblemRequest(ProblemProvider.SWEA, "1204", "최빈수 구하기", "https://example.com/1204");
+        new ProblemRequest(
+            ProblemProvider.SWEA, "1204", "최빈수 구하기", "https://example.com/1204", "D3");
     when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.SWEA, "1204"))
         .thenReturn(Optional.empty());
     when(problemRepository.saveAndFlush(org.mockito.ArgumentMatchers.any(Problem.class)))
@@ -43,6 +44,7 @@ class ProblemCatalogServiceTests {
     assertThat(response.externalProblemId()).isEqualTo("1204");
     assertThat(response.name()).isEqualTo("최빈수 구하기");
     assertThat(response.url()).isEqualTo("https://example.com/1204");
+    assertThat(response.difficulty()).isEqualTo("D3");
     verify(problemRepository).saveAndFlush(org.mockito.ArgumentMatchers.any(Problem.class));
   }
 
@@ -56,7 +58,8 @@ class ProblemCatalogServiceTests {
 
     ProblemResponse response =
         problemCatalogService.resolveOrCreate(
-            new ProblemRequest(ProblemProvider.BOJ, "1000", "A+B", "https://new.example.com"));
+            new ProblemRequest(
+                ProblemProvider.BOJ, "1000", "A+B", "https://new.example.com", "GOLD_1"));
 
     assertThat(response)
         .isEqualTo(

@@ -24,6 +24,7 @@ public record ProblemResponse(
         request.provider(),
         request.externalProblemId(),
         request.name(),
-        request.url());
+        request.url(),
+        request.difficulty());
   }
 }
