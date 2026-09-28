@@ -66,7 +66,8 @@ class ProblemSetMariaDbIntegrationTests extends MariaDbIntegrationTest {
                         ProblemProvider.BOJ,
                         "1000",
                         "A+B",
-                        "https://www.acmicpc.net/problem/1000"))));
+                        "https://www.acmicpc.net/problem/1000",
+                        "BRONZE_5"))));
 
     var summaries = problemSetService.getProblemSets(groupId, MEMBER_ID);
     var detail = problemSetService.getProblemSetDetail(groupId, created.problemSetId(), MEMBER_ID);
@@ -92,6 +93,7 @@ class ProblemSetMariaDbIntegrationTests extends MariaDbIntegrationTest {
               assertThat(problem.externalProblemId()).isEqualTo("1000");
               assertThat(problem.name()).isEqualTo("A+B");
               assertThat(problem.url()).isEqualTo("https://www.acmicpc.net/problem/1000");
+              assertThat(problem.difficulty()).isEqualTo("BRONZE_5");
             });
   }
 
@@ -109,7 +111,8 @@ class ProblemSetMariaDbIntegrationTests extends MariaDbIntegrationTest {
                         ProblemProvider.BOJ,
                         "1000",
                         "A+B",
-                        "https://www.acmicpc.net/problem/1000"))));
+                        "https://www.acmicpc.net/problem/1000",
+                        "BRONZE_5"))));
     var catalogHolder =
         problemSetService.createProblemSet(
             groupId,
@@ -121,7 +124,8 @@ class ProblemSetMariaDbIntegrationTests extends MariaDbIntegrationTest {
                         ProblemProvider.BOJ,
                         "1001",
                         "A-B",
-                        "https://www.acmicpc.net/problem/1001"))));
+                        "https://www.acmicpc.net/problem/1001",
+                        "BRONZE_5"))));
     UUID currentProblemId = sourceSet.problems().get(0).problemId();
     UUID replacementProblemId = catalogHolder.problems().get(0).problemId();
 
@@ -171,7 +175,8 @@ class ProblemSetMariaDbIntegrationTests extends MariaDbIntegrationTest {
                         ProblemProvider.BOJ,
                         "1000",
                         "A+B",
-                        "https://www.acmicpc.net/problem/1000"))));
+                        "https://www.acmicpc.net/problem/1000",
+                        "BRONZE_5"))));
 
     var memberSet =
         problemSetService.createProblemSet(
@@ -184,7 +189,8 @@ class ProblemSetMariaDbIntegrationTests extends MariaDbIntegrationTest {
                         ProblemProvider.BOJ,
                         "1000",
                         "변조된 제목",
-                        "https://malicious.example/problem/1000"))));
+                        "https://malicious.example/problem/1000",
+                        "GOLD_1"))));
 
     assertThat(problemRepository.count()).isEqualTo(1);
     assertThat(memberSet.problems())
@@ -194,6 +200,7 @@ class ProblemSetMariaDbIntegrationTests extends MariaDbIntegrationTest {
               assertThat(problem.problemId()).isEqualTo(original.problems().get(0).problemId());
               assertThat(problem.name()).isEqualTo("A+B");
               assertThat(problem.url()).isEqualTo("https://www.acmicpc.net/problem/1000");
+              assertThat(problem.difficulty()).isEqualTo("BRONZE_5");
             });
   }
 
