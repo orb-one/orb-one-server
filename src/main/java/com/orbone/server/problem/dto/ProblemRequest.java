@@ -20,5 +20,9 @@ public record ProblemRequest(
         String url,
     @NotBlank(message = "문제 난이도는 필수입니다.")
         @Size(max = 32)
-        @Schema(description = "제공자별 원본 난이도", example = "D3")
+        @Schema(
+            description = "제공자별 원본 난이도 (예: BOJ BRONZE_5, SWEA D3, LEETCODE EASY)",
+            example = "D3",
+            requiredMode = Schema.RequiredMode.REQUIRED,
+            maxLength = 32)
         String difficulty) {}

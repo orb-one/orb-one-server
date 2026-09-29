@@ -1,9 +1,14 @@
 package com.orbone.server.problem.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orbone.server.auth.jwt.JwtProvider;
 import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
@@ -18,6 +23,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,9 +45,80 @@ class ProblemDifficultyApiSmokeTests {
 
   @Autowired private MockMvc mockMvc;
   @Autowired private JwtProvider jwtProvider;
+  @Autowired private ObjectMapper objectMapper;
 
   @MockitoBean private ProblemSetService problemSetService;
   @MockitoBean private PracticeService practiceService;
+
+  @ParameterizedTest
+  @CsvSource({
+    "/groups/{groupId}/problem-sets, ProblemSetCreateRequest",
+    "/groups/{groupId}/practices, PracticeCreateRequest",
+    "/groups/{groupId}/problem-sets/{problemSetId}/problems, ProblemSetAddProblemsRequest",
+    "/groups/{groupId}/practices/{practiceId}/problems, PracticeAddProblemsRequest"
+  })
+  void swaggerExposesRequiredDifficultyForEachRequest(String path, String requestName)
+      throws Exception {
+    String body =
+        mockMvc
+            .perform(get("/v3/api-docs"))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    JsonNode document = objectMapper.readTree(body);
+    JsonNode content =
+        document.path("paths").path(path).path("post").path("requestBody").path("content");
+    assertThat(content.isEmpty()).isFalse();
+    for (JsonNode mediaType : content) {
+      assertThat(mediaType.path("schema").path("$ref").asText())
+          .isEqualTo("#/components/schemas/" + requestName);
+    }
+    JsonNode schemas = document.path("components").path("schemas");
+    assertThat(
+            schemas
+                .path(requestName)
+                .path("properties")
+                .path("problems")
+                .path("items")
+                .path("$ref")
+                .asText())
+        .isEqualTo("#/components/schemas/ProblemRequest");
+    JsonNode problem = schemas.path("ProblemRequest");
+    JsonNode difficulty = problem.path("properties").path("difficulty");
+    assertThat(difficulty.path("type").asText()).isEqualTo("string");
+    assertThat(difficulty.path("example").asText()).isEqualTo("D3");
+    assertThat(difficulty.path("description").asText()).contains("난이도");
+    assertThat(difficulty.path("maxLength").asInt()).isEqualTo(32);
+    assertThat(problem.path("required")).contains(objectMapper.valueToTree("difficulty"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"null", "\"\"", "\"   \"", "\"123456789012345678901234567890123\""})
+  void allFourApisRejectInvalidDifficultyBeforeCallingService(String difficulty) throws Exception {
+    String[] paths = {
+      "/groups/" + GROUP_ID + "/problem-sets",
+      "/groups/" + GROUP_ID + "/practices",
+      "/groups/" + GROUP_ID + "/problem-sets/" + PROBLEM_SET_ID + "/problems",
+      "/groups/" + GROUP_ID + "/practices/" + PRACTICE_ID + "/problems"
+    };
+    String[] requests = {
+      problemSetCreationJson(true),
+      practiceCreationJson(true),
+      problemsJson(true),
+      problemsJson(true)
+    };
+    for (int i = 0; i < paths.length; i++) {
+      mockMvc
+          .perform(
+              post(paths[i])
+                  .cookie(accessCookie())
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(requests[i].replace("\"BRONZE_5\"", difficulty)))
+          .andExpect(status().isBadRequest());
+    }
+    verifyNoInteractions(problemSetService, practiceService);
+  }
 
   @Test
   void problemSetCreationPassesDifficultyToService() throws Exception {
