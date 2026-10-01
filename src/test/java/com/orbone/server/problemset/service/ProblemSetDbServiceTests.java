@@ -319,6 +319,36 @@ class ProblemSetDbServiceTests {
   }
 
   @Test
+  void addProblemsKeepsLegacyResolveOrCreateBehavior() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    ProblemRequest legacyProblem =
+        new ProblemRequest(
+            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
+    ProblemResponse problem =
+        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
+    when(problemSetRepository.findById(problemSetId))
+        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(problemCatalogService.resolveOrCreate(legacyProblem)).thenReturn(problem);
+    when(problemSetItemRepository.findAllByProblemSetId(problemSetId)).thenReturn(List.of());
+
+    service()
+        .addProblems(
+            groupId,
+            problemSetId,
+            requesterId,
+            new ProblemSetAddProblemsRequest(List.of(legacyProblem), null));
+
+    verify(problemCatalogService).resolveOrCreate(legacyProblem);
+    verify(problemSetItemRepository)
+        .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
+  }
+
+  @Test
   void updateProblemSetAllowsCurrentMemberForAnotherMembersProblemSet() {
     UUID groupId = UUID.randomUUID();
     UUID problemSetId = UUID.randomUUID();

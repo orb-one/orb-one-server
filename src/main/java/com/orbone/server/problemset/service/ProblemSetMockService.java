@@ -78,7 +78,10 @@ public class ProblemSetMockService implements ProblemSetService {
     //   3. 응답에는 추가 후 "전체" 문제 id 목록을 담아야 하는데, mock은 기존 목록을 모르므로
     //      이번에 요청받은 problems만 담아 반환한다 (실제 DB 버전과 달리 누적 목록이 아님에 주의).
     return new ProblemSetAddProblemsResponse(
-        problemSetId, groupId, toResponsesById(request.problemIds()), LocalDateTime.now());
+        problemSetId,
+        groupId,
+        combineResponses(request.problems(), request.problemIds()),
+        LocalDateTime.now());
   }
 
   @Override

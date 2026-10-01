@@ -104,6 +104,26 @@ class ProblemReferenceApiSmokeTests {
   }
 
   @Test
+  void addingProblemToProblemSetKeepsLegacyProblemsBody() throws Exception {
+    ProblemRequest problem = legacyProblem();
+
+    mockMvc
+        .perform(
+            post("/groups/{groupId}/problem-sets/{problemSetId}/problems", GROUP_ID, PROBLEM_SET_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"problems\":[" + legacyProblemJson() + "]}"))
+        .andExpect(status().isOk());
+
+    verify(problemSetService)
+        .addProblems(
+            GROUP_ID,
+            PROBLEM_SET_ID,
+            USER_ID,
+            new ProblemSetAddProblemsRequest(List.of(problem), null));
+  }
+
+  @Test
   void problemSetNamePatchPassesOnlyNameToService() throws Exception {
     mockMvc
         .perform(
@@ -164,5 +184,16 @@ class ProblemReferenceApiSmokeTests {
 
   private Cookie accessCookie() {
     return new Cookie("access_token", jwtProvider.createAccessToken(USER_ID.toString()));
+  }
+
+  private ProblemRequest legacyProblem() {
+    return new ProblemRequest(
+        ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
+  }
+
+  private String legacyProblemJson() {
+    return "{\"provider\":\"BOJ\",\"externalProblemId\":\"1000\","
+        + "\"name\":\"A+B\",\"url\":\"https://www.acmicpc.net/problem/1000\","
+        + "\"difficulty\":\"BRONZE_5\"}";
   }
 }
