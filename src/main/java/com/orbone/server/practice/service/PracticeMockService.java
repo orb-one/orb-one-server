@@ -8,13 +8,10 @@ import com.orbone.server.practice.dto.PracticeDetailResponse;
 import com.orbone.server.practice.dto.PracticeSummaryResponse;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateResponse;
-import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import java.time.LocalDateTime;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -114,16 +111,12 @@ public class PracticeMockService implements PracticeService {
     //   1. practiceId + groupId로 연습 조회, requesterId 확인, 종료 여부 확인
     //   2. 이미 등록된 문제인지 DB에서 확인 (하나라도 겹치면 ProblemAlreadyInPracticeException)
     // mock 단계에서는 "이번 요청 안에서의 중복"만 확인한다.
-    Set<ProblemKey> seen = new HashSet<>();
-    for (ProblemRequest problem : request.problems()) {
-      ProblemKey key = new ProblemKey(problem.provider(), problem.externalProblemId());
-      if (!seen.add(key)) {
-        throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다: " + key);
-      }
+    if (request.problemIds().stream().distinct().count() != request.problemIds().size()) {
+      throw new DuplicateProblemInRequestException("요청 안에 같은 problemId가 중복으로 들어있습니다.");
     }
 
     return new PracticeAddProblemsResponse(
-        practiceId, groupId, toResponses(request.problems()), LocalDateTime.now());
+        practiceId, groupId, toResponsesById(request.problemIds()), LocalDateTime.now());
   }
 
   @Override
@@ -139,10 +132,6 @@ public class PracticeMockService implements PracticeService {
     // 종료된 연습도 삭제 가능하며, mock은 저장 상태가 없으므로 성공 응답(204)을 위한 호출만 지원한다.
   }
 
-  private List<ProblemResponse> toResponses(List<ProblemRequest> problems) {
-    return problems.stream().map(ProblemResponse::from).toList();
-  }
-
   private List<ProblemResponse> toResponsesById(List<UUID> problemIds) {
     return problemIds.stream()
         .map(
@@ -155,9 +144,6 @@ public class PracticeMockService implements PracticeService {
                     null))
         .toList();
   }
-
-  private record ProblemKey(
-      com.orbone.server.problem.ProblemProvider provider, String externalProblemId) {}
 
   private void validateEndDateNotInPast(LocalDateTime endDate) {
     if (endDate.isBefore(LocalDateTime.now())) {

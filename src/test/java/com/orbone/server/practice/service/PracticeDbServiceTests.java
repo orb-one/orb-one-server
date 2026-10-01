@@ -387,15 +387,25 @@ class PracticeDbServiceTests {
     UUID groupId = UUID.randomUUID();
     UUID practiceId = UUID.randomUUID();
     UUID requesterId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    ProblemResponse problem =
+        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
     when(practiceRepository.findById(practiceId))
         .thenReturn(
             Optional.of(practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1))));
     when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
         .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(problemCatalogService.findAll(List.of(problemId))).thenReturn(List.of(problem));
 
     service()
-        .addProblems(groupId, practiceId, requesterId, new PracticeAddProblemsRequest(List.of()));
+        .addProblems(
+            groupId, practiceId, requesterId, new PracticeAddProblemsRequest(List.of(problemId)));
 
+    ArgumentCaptor<PracticeItem> itemCaptor = ArgumentCaptor.forClass(PracticeItem.class);
+    verify(problemCatalogService).findAll(List.of(problemId));
+    verify(practiceItemRepository).save(itemCaptor.capture());
+    assertThat(itemCaptor.getValue().getPracticeId()).isEqualTo(practiceId);
+    assertThat(itemCaptor.getValue().getProblemId()).isEqualTo(problemId);
     verify(practiceItemRepository).findAllByPracticeId(practiceId);
   }
 

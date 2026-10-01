@@ -1,0 +1,126 @@
+package com.orbone.server.problem.controller;
+
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.orbone.server.auth.jwt.JwtProvider;
+import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
+import com.orbone.server.practice.dto.PracticeCreateRequest;
+import com.orbone.server.practice.service.PracticeService;
+import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
+import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
+import com.orbone.server.problemset.service.ProblemSetService;
+import jakarta.servlet.http.Cookie;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class ProblemReferenceApiSmokeTests {
+
+  private static final UUID USER_ID = UUID.fromString("40000000-0000-0000-0000-000000000001");
+  private static final UUID GROUP_ID = UUID.fromString("40000000-0000-0000-0000-000000000002");
+  private static final UUID PROBLEM_SET_ID =
+      UUID.fromString("40000000-0000-0000-0000-000000000003");
+  private static final UUID PRACTICE_ID = UUID.fromString("40000000-0000-0000-0000-000000000004");
+
+  @Autowired private MockMvc mockMvc;
+  @Autowired private JwtProvider jwtProvider;
+
+  @MockitoBean private ProblemSetService problemSetService;
+  @MockitoBean private PracticeService practiceService;
+
+  @Test
+  void problemSetCreationPassesProblemIdsToService() throws Exception {
+    UUID problemId = UUID.randomUUID();
+
+    mockMvc
+        .perform(
+            post("/groups/{groupId}/problem-sets", GROUP_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"문제집\",\"problemIds\":[\"" + problemId + "\"]}"))
+        .andExpect(status().isCreated());
+
+    verify(problemSetService)
+        .createProblemSet(
+            GROUP_ID, USER_ID, new ProblemSetCreateRequest("문제집", List.of(problemId)));
+  }
+
+  @Test
+  void addingProblemToProblemSetPassesProblemIdsToService() throws Exception {
+    UUID problemId = UUID.randomUUID();
+
+    mockMvc
+        .perform(
+            post("/groups/{groupId}/problem-sets/{problemSetId}/problems", GROUP_ID, PROBLEM_SET_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"problemIds\":[\"" + problemId + "\"]}"))
+        .andExpect(status().isOk());
+
+    verify(problemSetService)
+        .addProblems(
+            GROUP_ID,
+            PROBLEM_SET_ID,
+            USER_ID,
+            new ProblemSetAddProblemsRequest(List.of(problemId)));
+  }
+
+  @Test
+  void practiceCreationPassesProblemIdsToService() throws Exception {
+    UUID problemId = UUID.randomUUID();
+
+    mockMvc
+        .perform(
+            post("/groups/{groupId}/practices", GROUP_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"title\":\"연습\",\"startDate\":\"2030-01-01T09:00:00\","
+                        + "\"endDate\":\"2030-01-01T10:00:00\",\"problemIds\":[\""
+                        + problemId
+                        + "\"]}"))
+        .andExpect(status().isCreated());
+
+    verify(practiceService)
+        .createPractice(
+            GROUP_ID,
+            USER_ID,
+            new PracticeCreateRequest(
+                "연습",
+                LocalDateTime.parse("2030-01-01T09:00:00"),
+                LocalDateTime.parse("2030-01-01T10:00:00"),
+                List.of(problemId)));
+  }
+
+  @Test
+  void addingProblemToPracticePassesProblemIdsToService() throws Exception {
+    UUID problemId = UUID.randomUUID();
+
+    mockMvc
+        .perform(
+            post("/groups/{groupId}/practices/{practiceId}/problems", GROUP_ID, PRACTICE_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"problemIds\":[\"" + problemId + "\"]}"))
+        .andExpect(status().isOk());
+
+    verify(practiceService)
+        .addProblems(
+            GROUP_ID, PRACTICE_ID, USER_ID, new PracticeAddProblemsRequest(List.of(problemId)));
+  }
+
+  private Cookie accessCookie() {
+    return new Cookie("access_token", jwtProvider.createAccessToken(USER_ID.toString()));
+  }
+}

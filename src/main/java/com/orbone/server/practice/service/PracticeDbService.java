@@ -15,9 +15,7 @@ import com.orbone.server.practice.entity.Practice;
 import com.orbone.server.practice.entity.PracticeItem;
 import com.orbone.server.practice.repository.PracticeItemRepository;
 import com.orbone.server.practice.repository.PracticeRepository;
-import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
-import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -148,10 +146,7 @@ public class PracticeDbService implements PracticeService {
     }
 
     // 요청받은 문제 id 중 하나라도 이미 등록되어 있으면 요청 전체를 거부한다.
-    List<ProblemResponse> requestedProblems = resolveProblems(request.problems());
-    if (hasDuplicateProblemIds(requestedProblems)) {
-      throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다.");
-    }
+    List<ProblemResponse> requestedProblems = problemCatalogService.findAll(request.problemIds());
     List<ProblemResponse> alreadyExisting =
         requestedProblems.stream()
             .filter(
@@ -211,10 +206,6 @@ public class PracticeDbService implements PracticeService {
     practiceRepository.delete(practice);
   }
 
-  private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
-    return requests.stream().map(problemCatalogService::resolveOrCreate).toList();
-  }
-
   private PracticeSummaryResponse toSummaryResponse(Practice practice) {
     return new PracticeSummaryResponse(
         practice.getId(),
@@ -230,10 +221,6 @@ public class PracticeDbService implements PracticeService {
   private void saveProblemItems(UUID practiceId, List<ProblemResponse> problems) {
     problems.forEach(
         problem -> practiceItemRepository.save(new PracticeItem(practiceId, problem.problemId())));
-  }
-
-  private boolean hasDuplicateProblemIds(List<ProblemResponse> problems) {
-    return problems.stream().map(ProblemResponse::problemId).distinct().count() != problems.size();
   }
 
   /** practiceId로 조회하고, 그 연습이 groupId에 속하는지 확인한다. */
