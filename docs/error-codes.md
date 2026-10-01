@@ -32,7 +32,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | METHOD_NOT_ALLOWED | 405 | 지원하지 않는 HTTP 메서드입니다. | 해당 경로가 요청 메서드를 지원하지 않는 경우 |
 | UNSUPPORTED_MEDIA_TYPE | 415 | 지원하지 않는 콘텐츠 형식입니다. | API가 받지 않는 `Content-Type`인 경우 |
 | INTERNAL_SERVER_ERROR | 500 | 서버 내부 오류가 발생했습니다. | 처리하지 못한 서버 예외. `requestId`로 로그 추적 |
-| DUPLICATE_PROBLEM_IN_REQUEST | 400 | 요청에 중복된 문제가 포함되어 있습니다. | 한 요청 본문에 같은 provider와 externalProblemId가 반복된 경우 |
+| DUPLICATE_PROBLEM_IN_REQUEST | 400 | 요청에 중복된 문제가 포함되어 있습니다. | 한 요청 본문에 같은 provider와 externalProblemId가 반복되거나 같은 `problemId`가 중복된 경우 |
 
 ## Auth
 
@@ -183,7 +183,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 
 | API | HTTP Status | Code |
 | --- | --- | --- |
-| POST /groups/{groupId}/problem-sets | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| POST /groups/{groupId}/problem-sets | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST |
 | POST /groups/{groupId}/problem-sets | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/problem-sets | 403 | PROBLEM_SET_FORBIDDEN |
 | POST /groups/{groupId}/problem-sets | 404 | PROBLEM_NOT_FOUND (`problemIds` 입력) |
@@ -219,6 +219,13 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 403 | PROBLEM_SET_FORBIDDEN |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
 
+### ORBONE-182 problem input compatibility
+
+- Problem-set create/add requests accept both the deprecated `problems` metadata list and the preferred `problemIds` UUID list. At least one list must be non-empty; both may be supplied together.
+- `problemIds` only references existing global catalog entries. A missing referenced UUID returns `PROBLEM_NOT_FOUND` (404), and a duplicated UUID returns `DUPLICATE_PROBLEM_IN_REQUEST` (400).
+- Deprecated `problems` input retains the existing `resolveOrCreate` behavior: an unknown provider/externalProblemId identity is created instead of returning `PROBLEM_NOT_FOUND`. The legacy whole-set PUT retains the same behavior.
+- For the batch problem PATCH, an empty operation or any ID reused across add, remove, replacement-source, or replacement-target roles returns `INVALID_FIELD` (400). Missing remove/replacement-source links return `PROBLEM_NOT_IN_SET` (404); missing add/replacement targets return `PROBLEM_NOT_FOUND` (404); and targets already in the set return `PROBLEM_ALREADY_IN_SET` (409).
+
 ## Practice
 
 | Code | HTTP Status | Message | Description |
@@ -235,7 +242,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 
 | API | HTTP Status | Code |
 | --- | --- | --- |
-| POST /groups/{groupId}/practices | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, PRACTICE_INVALID_END_DATE |
+| POST /groups/{groupId}/practices | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST, PRACTICE_INVALID_END_DATE |
 | POST /groups/{groupId}/practices | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/practices | 403 | PRACTICE_FORBIDDEN |
 | POST /groups/{groupId}/practices | 404 | PROBLEM_NOT_FOUND (`problemIds` 입력) |
@@ -259,6 +266,8 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | DELETE /groups/{groupId}/practices/{practiceId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/practices/{practiceId} | 403 | PRACTICE_FORBIDDEN |
 | DELETE /groups/{groupId}/practices/{practiceId} | 404 | PRACTICE_NOT_FOUND |
+
+Practice create/add requests use the same dual-input compatibility rule: preferred `problemIds` references must already exist, while deprecated `problems` entries retain `resolveOrCreate` behavior and therefore do not return `PROBLEM_NOT_FOUND` merely because the catalog identity is new.
 
 ## Solution
 
