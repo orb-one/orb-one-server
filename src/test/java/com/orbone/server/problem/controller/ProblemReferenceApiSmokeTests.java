@@ -210,6 +210,23 @@ class ProblemReferenceApiSmokeTests {
             GROUP_ID, PRACTICE_ID, USER_ID, new PracticeAddProblemsRequest(List.of(problemId)));
   }
 
+  @Test
+  void addingProblemToPracticeKeepsLegacyProblemsBody() throws Exception {
+    ProblemRequest problem = legacyProblem();
+
+    mockMvc
+        .perform(
+            post("/groups/{groupId}/practices/{practiceId}/problems", GROUP_ID, PRACTICE_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"problems\":[" + legacyProblemJson() + "]}"))
+        .andExpect(status().isOk());
+
+    verify(practiceService)
+        .addProblems(
+            GROUP_ID, PRACTICE_ID, USER_ID, new PracticeAddProblemsRequest(List.of(problem), null));
+  }
+
   private Cookie accessCookie() {
     return new Cookie("access_token", jwtProvider.createAccessToken(USER_ID.toString()));
   }

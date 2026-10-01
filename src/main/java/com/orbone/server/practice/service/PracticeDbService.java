@@ -17,6 +17,7 @@ import com.orbone.server.practice.repository.PracticeItemRepository;
 import com.orbone.server.practice.repository.PracticeRepository;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
+import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -147,7 +148,11 @@ public class PracticeDbService implements PracticeService {
     }
 
     // 요청받은 문제 id 중 하나라도 이미 등록되어 있으면 요청 전체를 거부한다.
-    List<ProblemResponse> requestedProblems = problemCatalogService.findAll(request.problemIds());
+    List<ProblemResponse> requestedProblems =
+        resolveProblems(request.problems(), request.problemIds());
+    if (hasDuplicateProblemIds(requestedProblems)) {
+      throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다.");
+    }
     List<ProblemResponse> alreadyExisting =
         requestedProblems.stream()
             .filter(
@@ -236,6 +241,10 @@ public class PracticeDbService implements PracticeService {
             : requests.stream().map(problemCatalogService::resolveOrCreate).toList();
     return java.util.stream.Stream.concat(legacyProblems.stream(), referencedProblems.stream())
         .toList();
+  }
+
+  private boolean hasDuplicateProblemIds(List<ProblemResponse> problems) {
+    return problems.stream().map(ProblemResponse::problemId).distinct().count() != problems.size();
   }
 
   /** practiceId로 조회하고, 그 연습이 groupId에 속하는지 확인한다. */

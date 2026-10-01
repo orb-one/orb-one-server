@@ -12,7 +12,9 @@ import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -112,12 +114,13 @@ public class PracticeMockService implements PracticeService {
     //   1. practiceId + groupId로 연습 조회, requesterId 확인, 종료 여부 확인
     //   2. 이미 등록된 문제인지 DB에서 확인 (하나라도 겹치면 ProblemAlreadyInPracticeException)
     // mock 단계에서는 "이번 요청 안에서의 중복"만 확인한다.
-    if (request.problemIds().stream().distinct().count() != request.problemIds().size()) {
-      throw new DuplicateProblemInRequestException("요청 안에 같은 problemId가 중복으로 들어있습니다.");
-    }
+    validateNoDuplicateProblems(request);
 
     return new PracticeAddProblemsResponse(
-        practiceId, groupId, toResponsesById(request.problemIds()), LocalDateTime.now());
+        practiceId,
+        groupId,
+        combineResponses(request.problems(), request.problemIds()),
+        LocalDateTime.now());
   }
 
   @Override
@@ -159,6 +162,26 @@ public class PracticeMockService implements PracticeService {
     return java.util.stream.Stream.concat(legacyResponses.stream(), referencedResponses.stream())
         .toList();
   }
+
+  private void validateNoDuplicateProblems(PracticeAddProblemsRequest request) {
+    if (request.problemIds() != null
+        && request.problemIds().stream().distinct().count() != request.problemIds().size()) {
+      throw new DuplicateProblemInRequestException("요청 안에 같은 problemId가 중복으로 들어있습니다.");
+    }
+
+    Set<ProblemKey> seen = new HashSet<>();
+    if (request.problems() != null) {
+      for (ProblemRequest problem : request.problems()) {
+        ProblemKey key = new ProblemKey(problem.provider(), problem.externalProblemId());
+        if (!seen.add(key)) {
+          throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다: " + key);
+        }
+      }
+    }
+  }
+
+  private record ProblemKey(
+      com.orbone.server.problem.ProblemProvider provider, String externalProblemId) {}
 
   private void validateEndDateNotInPast(LocalDateTime endDate) {
     if (endDate.isBefore(LocalDateTime.now())) {

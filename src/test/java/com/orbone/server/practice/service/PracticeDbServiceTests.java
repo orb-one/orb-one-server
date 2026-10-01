@@ -438,6 +438,37 @@ class PracticeDbServiceTests {
   }
 
   @Test
+  void addProblemsKeepsLegacyResolveOrCreateBehavior() {
+    UUID groupId = UUID.randomUUID();
+    UUID practiceId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    ProblemRequest legacyProblem =
+        new ProblemRequest(
+            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
+    ProblemResponse problem =
+        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
+    when(practiceRepository.findById(practiceId))
+        .thenReturn(
+            Optional.of(practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1))));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(problemCatalogService.resolveOrCreate(legacyProblem)).thenReturn(problem);
+    when(practiceItemRepository.findAllByPracticeId(practiceId)).thenReturn(List.of());
+
+    service()
+        .addProblems(
+            groupId,
+            practiceId,
+            requesterId,
+            new PracticeAddProblemsRequest(List.of(legacyProblem), null));
+
+    verify(problemCatalogService).resolveOrCreate(legacyProblem);
+    verify(practiceItemRepository)
+        .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
+  }
+
+  @Test
   void updatePracticeAllowsCurrentMemberForAnotherMembersPractice() {
     UUID groupId = UUID.randomUUID();
     UUID practiceId = UUID.randomUUID();

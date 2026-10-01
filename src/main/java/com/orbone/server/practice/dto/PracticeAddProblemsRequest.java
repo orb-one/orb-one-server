@@ -1,9 +1,12 @@
 package com.orbone.server.practice.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.orbone.server.problem.dto.ProblemRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.UUID;
@@ -19,10 +22,26 @@ import java.util.UUID;
  */
 @Schema(description = "연습에 문제 등록 요청 (기존 목록 유지, 새 문제만 추가)")
 public record PracticeAddProblemsRequest(
-    @NotEmpty(message = "등록할 문제는 최소 1개 이상이어야 합니다.") @Schema(description = "등록할 전역 문제 ID 목록")
-        List<@NotNull UUID> problemIds) {
+    @Valid @Schema(description = "등록할 문제 목록 (레거시 호환; problemIds로 마이그레이션 예정)")
+        List<ProblemRequest> problems,
+    @Schema(description = "등록할 기존 전역 문제 ID 목록") List<@NotNull UUID> problemIds) {
   @JsonCreator
-  public PracticeAddProblemsRequest(@JsonProperty("problemIds") List<UUID> problemIds) {
+  public PracticeAddProblemsRequest(
+      @JsonProperty("problems") List<ProblemRequest> problems,
+      @JsonProperty("problemIds") List<UUID> problemIds) {
+    this.problems = problems;
     this.problemIds = problemIds;
+  }
+
+  public PracticeAddProblemsRequest(List<UUID> problemIds) {
+    this(null, problemIds);
+  }
+
+  @AssertTrue(message = "등록할 문제는 최소 1개 이상이어야 합니다.")
+  @JsonIgnore
+  @Schema(hidden = true)
+  public boolean hasProblemInput() {
+    return (problems != null && !problems.isEmpty())
+        || (problemIds != null && !problemIds.isEmpty());
   }
 }
