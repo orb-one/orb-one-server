@@ -96,7 +96,7 @@ public class PracticeDbService implements PracticeService {
         new Practice(groupId, request.title(), request.startDate(), request.endDate(), creatorId);
     practiceRepository.save(practice);
 
-    List<ProblemResponse> problems = resolveProblems(request.problems());
+    List<ProblemResponse> problems = problemCatalogService.findAll(request.problemIds());
     saveProblemItems(practice.getId(), problems);
 
     return new PracticeCreateResponse(

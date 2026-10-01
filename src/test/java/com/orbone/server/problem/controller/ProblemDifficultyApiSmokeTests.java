@@ -51,10 +51,7 @@ class ProblemDifficultyApiSmokeTests {
   @MockitoBean private PracticeService practiceService;
 
   @ParameterizedTest
-  @CsvSource({
-    "/groups/{groupId}/practices, PracticeCreateRequest",
-    "/groups/{groupId}/practices/{practiceId}/problems, PracticeAddProblemsRequest"
-  })
+  @CsvSource("/groups/{groupId}/practices/{practiceId}/problems, PracticeAddProblemsRequest")
   void swaggerExposesRequiredDifficultyForEachRequest(String path, String requestName)
       throws Exception {
     String body =
@@ -95,11 +92,8 @@ class ProblemDifficultyApiSmokeTests {
   @ValueSource(strings = {"null", "\"\"", "\"   \"", "\"123456789012345678901234567890123\""})
   void metadataBasedApisRejectInvalidDifficultyBeforeCallingService(String difficulty)
       throws Exception {
-    String[] paths = {
-      "/groups/" + GROUP_ID + "/practices",
-      "/groups/" + GROUP_ID + "/practices/" + PRACTICE_ID + "/problems"
-    };
-    String[] requests = {practiceCreationJson(true), problemsJson(true)};
+    String[] paths = {"/groups/" + GROUP_ID + "/practices/" + PRACTICE_ID + "/problems"};
+    String[] requests = {problemsJson(true)};
     for (int i = 0; i < paths.length; i++) {
       mockMvc
           .perform(
@@ -129,13 +123,18 @@ class ProblemDifficultyApiSmokeTests {
   }
 
   @Test
-  void practiceCreationPassesDifficultyToService() throws Exception {
+  void practiceCreationPassesProblemIdsToService() throws Exception {
+    UUID problemId = UUID.randomUUID();
     mockMvc
         .perform(
             post("/groups/{groupId}/practices", GROUP_ID)
                 .cookie(accessCookie())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(practiceCreationJson(true)))
+                .content(
+                    "{\"title\":\"연습\",\"startDate\":\"2030-01-01T09:00:00\","
+                        + "\"endDate\":\"2030-01-01T10:00:00\",\"problemIds\":[\""
+                        + problemId
+                        + "\"]}"))
         .andExpect(status().isCreated());
 
     verify(practiceService)
@@ -146,7 +145,7 @@ class ProblemDifficultyApiSmokeTests {
                 "연습",
                 LocalDateTime.parse("2030-01-01T09:00:00"),
                 LocalDateTime.parse("2030-01-01T10:00:00"),
-                List.of(problemRequest())));
+                List.of(problemId)));
   }
 
   @Test
@@ -190,25 +189,11 @@ class ProblemDifficultyApiSmokeTests {
   void metadataBasedApisRejectMissingDifficulty() throws Exception {
     mockMvc
         .perform(
-            post("/groups/{groupId}/practices", GROUP_ID)
-                .cookie(accessCookie())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(practiceCreationJson(false)))
-        .andExpect(status().isBadRequest());
-    mockMvc
-        .perform(
             post("/groups/{groupId}/practices/{practiceId}/problems", GROUP_ID, PRACTICE_ID)
                 .cookie(accessCookie())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(problemsJson(false)))
         .andExpect(status().isBadRequest());
-  }
-
-  private String practiceCreationJson(boolean includeDifficulty) {
-    return "{\"title\":\"연습\",\"startDate\":\"2030-01-01T09:00:00\","
-        + "\"endDate\":\"2030-01-01T10:00:00\",\"problems\":"
-        + problemArrayJson(includeDifficulty)
-        + "}";
   }
 
   private String problemsJson(boolean includeDifficulty) {

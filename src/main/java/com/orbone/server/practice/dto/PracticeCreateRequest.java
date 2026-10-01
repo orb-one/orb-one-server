@@ -2,15 +2,14 @@ package com.orbone.server.practice.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.orbone.server.problem.dto.ProblemRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * POST /groups/{groupId}/practices (연습 생성) 요청 DTO.
@@ -33,17 +32,17 @@ public record PracticeCreateRequest(
     @NotNull(message = "종료 시각은 필수입니다.")
         @Schema(description = "연습 종료 시각 (현재 시각보다 이후여야 함)", example = "2026-07-27T23:59:59")
         LocalDateTime endDate,
-    @NotEmpty(message = "문제는 최소 1개 이상이어야 합니다.") @Valid @Schema(description = "연습에 포함될 문제 목록")
-        List<ProblemRequest> problems) {
+    @NotEmpty(message = "문제는 최소 1개 이상이어야 합니다.") @Schema(description = "연습에 포함할 전역 문제 ID 목록")
+        List<@NotNull UUID> problemIds) {
   @JsonCreator
   public PracticeCreateRequest(
       @JsonProperty("title") String title,
       @JsonProperty("startDate") LocalDateTime startDate,
       @JsonProperty("endDate") LocalDateTime endDate,
-      @JsonProperty("problems") List<ProblemRequest> problems) {
+      @JsonProperty("problemIds") List<UUID> problemIds) {
     this.title = title;
     this.startDate = startDate;
     this.endDate = endDate;
-    this.problems = problems;
+    this.problemIds = problemIds;
   }
 }

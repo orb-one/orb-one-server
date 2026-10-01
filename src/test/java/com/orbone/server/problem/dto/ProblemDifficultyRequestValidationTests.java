@@ -3,25 +3,15 @@ package com.orbone.server.problem.dto;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
-import com.orbone.server.practice.dto.PracticeCreateRequest;
 import com.orbone.server.problem.ProblemProvider;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ProblemDifficultyRequestValidationTests {
 
   private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
-
-  @Test
-  void difficultyIsRequiredWhenCreatingPractice() {
-    LocalDateTime startDate = LocalDateTime.now().plusDays(1);
-    assertDifficultyViolation(
-        new PracticeCreateRequest(
-            "연습", startDate, startDate.plusHours(1), List.of(problemWithoutDifficulty())));
-  }
 
   @Test
   void difficultyIsRequiredWhenAddingProblemToPractice() {

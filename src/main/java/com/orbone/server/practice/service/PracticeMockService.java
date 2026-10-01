@@ -83,7 +83,7 @@ public class PracticeMockService implements PracticeService {
         request.title(),
         request.startDate(),
         request.endDate(),
-        toResponses(request.problems()),
+        toResponsesById(request.problemIds()),
         creatorId,
         LocalDateTime.now());
   }
@@ -141,6 +141,19 @@ public class PracticeMockService implements PracticeService {
 
   private List<ProblemResponse> toResponses(List<ProblemRequest> problems) {
     return problems.stream().map(ProblemResponse::from).toList();
+  }
+
+  private List<ProblemResponse> toResponsesById(List<UUID> problemIds) {
+    return problemIds.stream()
+        .map(
+            problemId ->
+                new ProblemResponse(
+                    problemId,
+                    com.orbone.server.problem.ProblemProvider.SWEA,
+                    "mock-problem",
+                    "예제 문제 (Mock)",
+                    null))
+        .toList();
   }
 
   private record ProblemKey(
