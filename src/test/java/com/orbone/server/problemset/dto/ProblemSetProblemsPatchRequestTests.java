@@ -18,8 +18,7 @@ class ProblemSetProblemsPatchRequestTests {
 
     assertThat(validator.validate(request))
         .anySatisfy(
-            violation ->
-                assertThat(violation.getPropertyPath().toString()).isEqualTo("operation"));
+            violation -> assertThat(violation.getPropertyPath().toString()).isEqualTo("operation"));
   }
 
   @Test

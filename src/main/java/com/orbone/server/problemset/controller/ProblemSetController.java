@@ -9,6 +9,7 @@ import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
 import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
 import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
+import com.orbone.server.problemset.dto.ProblemSetProblemsPatchRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
@@ -242,6 +243,42 @@ public class ProblemSetController {
     ProblemSetAddProblemsResponse response =
         problemSetService.addProblems(groupId, problemSetId, UUID.fromString(requesterId), request);
     return ResponseEntity.ok(response);
+  }
+
+  @Operation(
+      summary = "문제집 문제 일괄 수정",
+      description = "기존 전역 문제 ID를 사용해 문제 연결의 추가·삭제·교체를 모두 검증한 뒤 한 트랜잭션으로 반영한다. 마지막 문제도 삭제할 수 있다.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "문제 연결 일괄 수정 성공"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "작업 없음, 중복·충돌 ID 또는 요청 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "현재 그룹 멤버가 아님",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "문제집, 삭제·교체 원본 연결 또는 전역 대상 문제를 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "추가·교체 대상 문제가 이미 문제집에 포함됨",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @PatchMapping("/{problemSetId}/problems")
+  public ResponseEntity<Void> patchProblems(
+      @PathVariable UUID groupId,
+      @PathVariable UUID problemSetId,
+      @AuthenticationPrincipal String requesterId,
+      @Valid @RequestBody ProblemSetProblemsPatchRequest request) {
+    problemSetService.patchProblems(groupId, problemSetId, UUID.fromString(requesterId), request);
+    return ResponseEntity.noContent().build();
   }
 
   @Operation(

@@ -10,6 +10,7 @@ import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
 import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
 import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
+import com.orbone.server.problemset.dto.ProblemSetProblemsPatchRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
@@ -65,6 +66,12 @@ public class ProblemSetMockService implements ProblemSetService {
   public void updateProblemSetName(
       UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetNamePatchRequest request) {
     // mock profile은 저장 상태가 없으므로 성공 응답(204)을 위한 호출만 지원한다.
+  }
+
+  @Override
+  public void patchProblems(
+      UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetProblemsPatchRequest request) {
+    // mock profile은 저장 상태가 없으므로 요청 검증 후 204 응답만 지원한다.
   }
 
   @Override

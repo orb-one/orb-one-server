@@ -14,6 +14,7 @@ import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
 import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
 import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
+import com.orbone.server.problemset.dto.ProblemSetProblemsPatchRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
@@ -24,7 +25,9 @@ import com.orbone.server.problemset.entity.ProblemSetItem;
 import com.orbone.server.problemset.repository.ProblemSetItemRepository;
 import com.orbone.server.problemset.repository.ProblemSetRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
@@ -103,6 +106,58 @@ public class ProblemSetDbService implements ProblemSetService {
     ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
     validateGroupMember(problemSet.getGroupId(), requesterId);
     problemSet.updateName(request.name());
+  }
+
+  @Override
+  @Transactional
+  public void patchProblems(
+      UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetProblemsPatchRequest request) {
+    ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
+    validateGroupMember(problemSet.getGroupId(), requesterId);
+
+    List<UUID> addProblemIds = safe(request.addProblemIds());
+    List<UUID> removeProblemIds = safe(request.removeProblemIds());
+    List<ProblemSetProblemsPatchRequest.Replacement> replacements = safe(request.replacements());
+
+    Map<UUID, ProblemSetItem> currentItems =
+        problemSetItemRepository.findAllByProblemSetId(problemSetId).stream()
+            .collect(Collectors.toMap(ProblemSetItem::getProblemId, Function.identity()));
+
+    List<UUID> targetProblemIds =
+        java.util.stream.Stream.concat(
+                addProblemIds.stream(),
+                replacements.stream()
+                    .map(ProblemSetProblemsPatchRequest.Replacement::replacementProblemId))
+            .toList();
+    if (!targetProblemIds.isEmpty()) {
+      problemCatalogService.findAll(targetProblemIds);
+    }
+
+    List<ProblemSetItem> itemsToRemove =
+        removeProblemIds.stream().map(id -> requireProblemItem(currentItems, id)).toList();
+    Map<ProblemSetItem, UUID> replacementIdsByItem =
+        replacements.stream()
+            .collect(
+                Collectors.toMap(
+                    replacement -> requireProblemItem(currentItems, replacement.problemId()),
+                    ProblemSetProblemsPatchRequest.Replacement::replacementProblemId));
+
+    targetProblemIds.forEach(
+        targetProblemId -> {
+          if (currentItems.containsKey(targetProblemId)) {
+            throw new ProblemAlreadyInSetException(
+                "추가하거나 교체할 문제가 이미 문제집에 포함되어 있습니다. problemId=" + targetProblemId);
+          }
+        });
+
+    problemSetItemRepository.deleteAll(itemsToRemove);
+    replacementIdsByItem.forEach(
+        (item, replacementProblemId) -> {
+          item.replaceProblemId(replacementProblemId);
+          problemSetItemRepository.save(item);
+        });
+    addProblemIds.forEach(
+        problemId -> problemSetItemRepository.save(new ProblemSetItem(problemSetId, problemId)));
   }
 
   @Override
@@ -302,6 +357,19 @@ public class ProblemSetDbService implements ProblemSetService {
         .findByProblemSetIdAndProblemId(problemSetId, problemId)
         .orElseThrow(
             () -> new ProblemNotInSetException("문제집에 포함된 문제를 찾을 수 없습니다. problemId=" + problemId));
+  }
+
+  private ProblemSetItem requireProblemItem(
+      Map<UUID, ProblemSetItem> currentItems, UUID problemId) {
+    ProblemSetItem item = currentItems.get(problemId);
+    if (item == null) {
+      throw new ProblemNotInSetException("문제집에 포함된 문제를 찾을 수 없습니다. problemId=" + problemId);
+    }
+    return item;
+  }
+
+  private static <T> List<T> safe(List<T> values) {
+    return values == null ? List.of() : values;
   }
 
   /** problemSetId로 조회하고, 그 문제집이 groupId에 속하는지 확인한다. */

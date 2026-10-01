@@ -2,6 +2,7 @@ package com.orbone.server.integration;
 
 import static com.orbone.server.support.fixture.UserAccountFixture.user;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.group.GroupRole;
@@ -12,7 +13,9 @@ import com.orbone.server.group.repository.GroupRepository;
 import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.entity.Problem;
 import com.orbone.server.problem.repository.ProblemRepository;
+import com.orbone.server.problem.service.ProblemNotFoundException;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
+import com.orbone.server.problemset.dto.ProblemSetProblemsPatchRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.repository.ProblemSetItemRepository;
 import com.orbone.server.problemset.repository.ProblemSetRepository;
@@ -164,6 +167,80 @@ class ProblemSetMariaDbIntegrationTests extends MariaDbIntegrationTest {
               assertThat(problem.url()).isEqualTo("https://www.acmicpc.net/problem/1000");
               assertThat(problem.difficulty()).isEqualTo("BRONZE_5");
             });
+  }
+
+  @Test
+  void groupMemberAppliesProblemBatchAtomically() {
+    UUID groupId = registerGroupWithMember();
+    UUID removeProblemId =
+        registerProblem(
+            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
+    UUID currentProblemId =
+        registerProblem(
+            ProblemProvider.BOJ, "1001", "A-B", "https://www.acmicpc.net/problem/1001", "BRONZE_5");
+    UUID addProblemId =
+        registerProblem(
+            ProblemProvider.BOJ, "1002", "터렛", "https://www.acmicpc.net/problem/1002", "SILVER_3");
+    UUID replacementProblemId =
+        registerProblem(
+            ProblemProvider.BOJ,
+            "1003",
+            "피보나치",
+            "https://www.acmicpc.net/problem/1003",
+            "SILVER_3");
+    var problemSet =
+        problemSetService.createProblemSet(
+            groupId,
+            OWNER_ID,
+            new ProblemSetCreateRequest("일괄 수정", List.of(removeProblemId, currentProblemId)));
+
+    problemSetService.patchProblems(
+        groupId,
+        problemSet.problemSetId(),
+        MEMBER_ID,
+        new ProblemSetProblemsPatchRequest(
+            List.of(addProblemId),
+            List.of(removeProblemId),
+            List.of(
+                new ProblemSetProblemsPatchRequest.Replacement(
+                    currentProblemId, replacementProblemId))));
+
+    assertThat(
+            problemSetService
+                .getProblemSetDetail(groupId, problemSet.problemSetId(), MEMBER_ID)
+                .problems())
+        .extracting(problem -> problem.problemId())
+        .containsExactlyInAnyOrder(addProblemId, replacementProblemId);
+    assertThat(problemRepository.count()).isEqualTo(4);
+  }
+
+  @Test
+  void failedProblemBatchLeavesExistingConnectionsUntouched() {
+    UUID groupId = registerGroupWithMember();
+    UUID existingProblemId =
+        registerProblem(
+            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
+    UUID missingProblemId = UUID.randomUUID();
+    var problemSet =
+        problemSetService.createProblemSet(
+            groupId, OWNER_ID, new ProblemSetCreateRequest("원자성 확인", List.of(existingProblemId)));
+
+    assertThatThrownBy(
+            () ->
+                problemSetService.patchProblems(
+                    groupId,
+                    problemSet.problemSetId(),
+                    MEMBER_ID,
+                    new ProblemSetProblemsPatchRequest(
+                        List.of(missingProblemId), List.of(existingProblemId), null)))
+        .isInstanceOf(ProblemNotFoundException.class);
+
+    assertThat(
+            problemSetService
+                .getProblemSetDetail(groupId, problemSet.problemSetId(), MEMBER_ID)
+                .problems())
+        .extracting(problem -> problem.problemId())
+        .containsExactly(existingProblemId);
   }
 
   private UUID registerGroupWithMember() {

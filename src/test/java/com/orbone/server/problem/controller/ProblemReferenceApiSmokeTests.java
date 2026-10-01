@@ -1,6 +1,7 @@
 package com.orbone.server.problem.controller;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -14,6 +15,7 @@ import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
+import com.orbone.server.problemset.dto.ProblemSetProblemsPatchRequest;
 import com.orbone.server.problemset.service.ProblemSetService;
 import jakarta.servlet.http.Cookie;
 import java.time.LocalDateTime;
@@ -121,6 +123,85 @@ class ProblemReferenceApiSmokeTests {
             PROBLEM_SET_ID,
             USER_ID,
             new ProblemSetAddProblemsRequest(List.of(problem), null));
+  }
+
+  @Test
+  void problemSetProblemsPatchPassesBatchToService() throws Exception {
+    UUID addProblemId = UUID.randomUUID();
+    UUID removeProblemId = UUID.randomUUID();
+    UUID currentProblemId = UUID.randomUUID();
+    UUID replacementProblemId = UUID.randomUUID();
+
+    mockMvc
+        .perform(
+            patch(
+                    "/groups/{groupId}/problem-sets/{problemSetId}/problems",
+                    GROUP_ID,
+                    PROBLEM_SET_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"addProblemIds\":[\""
+                        + addProblemId
+                        + "\"],\"removeProblemIds\":[\""
+                        + removeProblemId
+                        + "\"],\"replacements\":[{\"problemId\":\""
+                        + currentProblemId
+                        + "\",\"replacementProblemId\":\""
+                        + replacementProblemId
+                        + "\"}]}"))
+        .andExpect(status().isNoContent());
+
+    verify(problemSetService)
+        .patchProblems(
+            GROUP_ID,
+            PROBLEM_SET_ID,
+            USER_ID,
+            new ProblemSetProblemsPatchRequest(
+                List.of(addProblemId),
+                List.of(removeProblemId),
+                List.of(
+                    new ProblemSetProblemsPatchRequest.Replacement(
+                        currentProblemId, replacementProblemId))));
+  }
+
+  @Test
+  void problemSetProblemsPatchRejectsMissingOperations() throws Exception {
+    mockMvc
+        .perform(
+            patch(
+                    "/groups/{groupId}/problem-sets/{problemSetId}/problems",
+                    GROUP_ID,
+                    PROBLEM_SET_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+        .andExpect(status().isBadRequest());
+
+    verifyNoInteractions(problemSetService);
+  }
+
+  @Test
+  void problemSetProblemsPatchRejectsConflictingIds() throws Exception {
+    UUID repeatedProblemId = UUID.randomUUID();
+
+    mockMvc
+        .perform(
+            patch(
+                    "/groups/{groupId}/problem-sets/{problemSetId}/problems",
+                    GROUP_ID,
+                    PROBLEM_SET_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"addProblemIds\":[\""
+                        + repeatedProblemId
+                        + "\"],\"removeProblemIds\":[\""
+                        + repeatedProblemId
+                        + "\"]}"))
+        .andExpect(status().isBadRequest());
+
+    verifyNoInteractions(problemSetService);
   }
 
   @Test
