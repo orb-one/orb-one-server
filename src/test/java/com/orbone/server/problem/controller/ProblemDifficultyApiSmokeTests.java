@@ -53,7 +53,6 @@ class ProblemDifficultyApiSmokeTests {
   @ParameterizedTest
   @CsvSource({
     "/groups/{groupId}/practices, PracticeCreateRequest",
-    "/groups/{groupId}/problem-sets/{problemSetId}/problems, ProblemSetAddProblemsRequest",
     "/groups/{groupId}/practices/{practiceId}/problems, PracticeAddProblemsRequest"
   })
   void swaggerExposesRequiredDifficultyForEachRequest(String path, String requestName)
@@ -98,10 +97,9 @@ class ProblemDifficultyApiSmokeTests {
       throws Exception {
     String[] paths = {
       "/groups/" + GROUP_ID + "/practices",
-      "/groups/" + GROUP_ID + "/problem-sets/" + PROBLEM_SET_ID + "/problems",
       "/groups/" + GROUP_ID + "/practices/" + PRACTICE_ID + "/problems"
     };
-    String[] requests = {practiceCreationJson(true), problemsJson(true), problemsJson(true)};
+    String[] requests = {practiceCreationJson(true), problemsJson(true)};
     for (int i = 0; i < paths.length; i++) {
       mockMvc
           .perform(
@@ -152,13 +150,14 @@ class ProblemDifficultyApiSmokeTests {
   }
 
   @Test
-  void addingProblemToProblemSetPassesDifficultyToService() throws Exception {
+  void addingProblemToProblemSetPassesProblemIdsToService() throws Exception {
+    UUID problemId = UUID.randomUUID();
     mockMvc
         .perform(
             post("/groups/{groupId}/problem-sets/{problemSetId}/problems", GROUP_ID, PROBLEM_SET_ID)
                 .cookie(accessCookie())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(problemsJson(true)))
+                .content("{\"problemIds\":[\"" + problemId + "\"]}"))
         .andExpect(status().isOk());
 
     verify(problemSetService)
@@ -166,7 +165,7 @@ class ProblemDifficultyApiSmokeTests {
             GROUP_ID,
             PROBLEM_SET_ID,
             USER_ID,
-            new ProblemSetAddProblemsRequest(List.of(problemRequest())));
+            new ProblemSetAddProblemsRequest(List.of(problemId)));
   }
 
   @Test
@@ -195,13 +194,6 @@ class ProblemDifficultyApiSmokeTests {
                 .cookie(accessCookie())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(practiceCreationJson(false)))
-        .andExpect(status().isBadRequest());
-    mockMvc
-        .perform(
-            post("/groups/{groupId}/problem-sets/{problemSetId}/problems", GROUP_ID, PROBLEM_SET_ID)
-                .cookie(accessCookie())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(problemsJson(false)))
         .andExpect(status().isBadRequest());
     mockMvc
         .perform(

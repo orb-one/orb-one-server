@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
 import com.orbone.server.problem.ProblemProvider;
-import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.time.LocalDateTime;
@@ -22,12 +21,6 @@ class ProblemDifficultyRequestValidationTests {
     assertDifficultyViolation(
         new PracticeCreateRequest(
             "연습", startDate, startDate.plusHours(1), List.of(problemWithoutDifficulty())));
-  }
-
-  @Test
-  void difficultyIsRequiredWhenAddingProblemToProblemSet() {
-    assertDifficultyViolation(
-        new ProblemSetAddProblemsRequest(List.of(problemWithoutDifficulty())));
   }
 
   @Test

@@ -6,7 +6,6 @@ import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
-import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
@@ -103,10 +102,7 @@ public class ProblemSetDbService implements ProblemSetService {
     validateGroupMember(problemSet.getGroupId(), requesterId);
 
     // 요청받은 문제 id 중, 이미 문제집에 들어있는 것이 하나라도 있으면 요청 전체를 거부한다.
-    List<ProblemResponse> requestedProblems = resolveProblems(request.problems());
-    if (hasDuplicateProblemIds(requestedProblems)) {
-      throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다.");
-    }
+    List<ProblemResponse> requestedProblems = problemCatalogService.findAll(request.problemIds());
     List<ProblemResponse> alreadyExisting =
         requestedProblems.stream()
             .filter(
@@ -268,10 +264,6 @@ public class ProblemSetDbService implements ProblemSetService {
     problems.forEach(
         problem ->
             problemSetItemRepository.save(new ProblemSetItem(problemSetId, problem.problemId())));
-  }
-
-  private boolean hasDuplicateProblemIds(List<ProblemResponse> problems) {
-    return problems.stream().map(ProblemResponse::problemId).distinct().count() != problems.size();
   }
 
   private ProblemSetItem findProblemItem(UUID problemSetId, UUID problemId) {

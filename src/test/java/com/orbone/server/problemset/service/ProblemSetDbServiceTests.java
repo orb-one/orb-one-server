@@ -251,15 +251,27 @@ class ProblemSetDbServiceTests {
     UUID groupId = UUID.randomUUID();
     UUID problemSetId = UUID.randomUUID();
     UUID requesterId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    ProblemResponse problem =
+        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
     when(problemSetRepository.findById(problemSetId))
         .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
     when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
         .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(problemCatalogService.findAll(List.of(problemId))).thenReturn(List.of(problem));
 
     service()
         .addProblems(
-            groupId, problemSetId, requesterId, new ProblemSetAddProblemsRequest(List.of()));
+            groupId,
+            problemSetId,
+            requesterId,
+            new ProblemSetAddProblemsRequest(List.of(problemId)));
 
+    ArgumentCaptor<ProblemSetItem> itemCaptor = ArgumentCaptor.forClass(ProblemSetItem.class);
+    verify(problemCatalogService).findAll(List.of(problemId));
+    verify(problemSetItemRepository).save(itemCaptor.capture());
+    assertThat(itemCaptor.getValue().getProblemSetId()).isEqualTo(problemSetId);
+    assertThat(itemCaptor.getValue().getProblemId()).isEqualTo(problemId);
     verify(problemSetItemRepository).findAllByProblemSetId(problemSetId);
   }
 
