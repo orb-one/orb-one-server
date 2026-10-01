@@ -1,4 +1,4 @@
-name: Deploy dev manually
+name: dev-deploy
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   deploy-dev:
-    name: Deploy dev to Jetson
+    name: Deploy dev to server
     if: github.ref == 'refs/heads/dev'
     runs-on: [self-hosted, linux, arm64, jetson]
     timeout-minutes: 20
