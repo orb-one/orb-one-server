@@ -6,7 +6,6 @@ import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
 import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
-import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.time.LocalDateTime;
@@ -16,12 +15,6 @@ import org.junit.jupiter.api.Test;
 class ProblemDifficultyRequestValidationTests {
 
   private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
-
-  @Test
-  void difficultyIsRequiredWhenCreatingProblemSet() {
-    assertDifficultyViolation(
-        new ProblemSetCreateRequest("문제집", List.of(problemWithoutDifficulty())));
-  }
 
   @Test
   void difficultyIsRequiredWhenCreatingPractice() {

@@ -32,14 +32,14 @@ public class ProblemSetMockService implements ProblemSetService {
       UUID groupId, UUID creatorId, ProblemSetCreateRequest request) {
     // 실제 DB 버전(ProblemSetDbService)에서는:
     //   1. ProblemSet 엔티티를 생성 (group_id, name, created_by=creatorId).
-    //   2. 요청받은 problems 각각에 대해 ProblemSetItem을 함께 저장한다.
+    //   2. 요청받은 problemIds 각각에 대해 ProblemSetItem을 함께 저장한다.
     // mock 단계에서는 이 과정 없이 새 UUID만 발급해서 응답한다.
     UUID problemSetId = UUID.randomUUID();
     return new ProblemSetCreateResponse(
         problemSetId,
         groupId,
         request.name(),
-        toResponses(request.problems()),
+        toResponsesById(request.problemIds()),
         creatorId,
         LocalDateTime.now());
   }
@@ -150,5 +150,14 @@ public class ProblemSetMockService implements ProblemSetService {
 
   private List<ProblemResponse> toResponses(List<ProblemRequest> problems) {
     return problems.stream().map(ProblemResponse::from).toList();
+  }
+
+  private List<ProblemResponse> toResponsesById(List<UUID> problemIds) {
+    return problemIds.stream()
+        .map(
+            problemId ->
+                new ProblemResponse(
+                    problemId, ProblemProvider.SWEA, "mock-problem", "예제 문제 (Mock)", null))
+        .toList();
   }
 }

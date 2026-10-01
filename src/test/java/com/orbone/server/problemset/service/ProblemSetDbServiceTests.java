@@ -26,6 +26,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -41,12 +42,25 @@ class ProblemSetDbServiceTests {
   void createProblemSetAllowsCurrentGroupMember() {
     UUID groupId = UUID.randomUUID();
     UUID creatorId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    ProblemResponse problem =
+        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
     when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
         .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
+    when(problemCatalogService.findAll(List.of(problemId))).thenReturn(List.of(problem));
 
-    service().createProblemSet(groupId, creatorId, new ProblemSetCreateRequest("문제집", List.of()));
+    service()
+        .createProblemSet(
+            groupId, creatorId, new ProblemSetCreateRequest("문제집", List.of(problemId)));
 
-    verify(problemSetRepository).save(org.mockito.ArgumentMatchers.any(ProblemSet.class));
+    ArgumentCaptor<ProblemSet> problemSetCaptor = ArgumentCaptor.forClass(ProblemSet.class);
+    ArgumentCaptor<ProblemSetItem> itemCaptor = ArgumentCaptor.forClass(ProblemSetItem.class);
+    verify(problemSetRepository).save(problemSetCaptor.capture());
+    verify(problemCatalogService).findAll(List.of(problemId));
+    verify(problemSetItemRepository).save(itemCaptor.capture());
+    assertThat(itemCaptor.getValue().getProblemSetId())
+        .isEqualTo(problemSetCaptor.getValue().getId());
+    assertThat(itemCaptor.getValue().getProblemId()).isEqualTo(problemId);
   }
 
   @Test

@@ -62,7 +62,7 @@ public class ProblemSetDbService implements ProblemSetService {
     ProblemSet problemSet = new ProblemSet(groupId, request.name(), creatorId);
     problemSetRepository.save(problemSet);
 
-    List<ProblemResponse> problems = resolveProblems(request.problems());
+    List<ProblemResponse> problems = problemCatalogService.findAll(request.problemIds());
     saveProblemItems(problemSet.getId(), problems);
 
     return new ProblemSetCreateResponse(

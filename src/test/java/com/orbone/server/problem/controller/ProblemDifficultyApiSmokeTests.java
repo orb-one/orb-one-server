@@ -52,7 +52,6 @@ class ProblemDifficultyApiSmokeTests {
 
   @ParameterizedTest
   @CsvSource({
-    "/groups/{groupId}/problem-sets, ProblemSetCreateRequest",
     "/groups/{groupId}/practices, PracticeCreateRequest",
     "/groups/{groupId}/problem-sets/{problemSetId}/problems, ProblemSetAddProblemsRequest",
     "/groups/{groupId}/practices/{practiceId}/problems, PracticeAddProblemsRequest"
@@ -95,19 +94,14 @@ class ProblemDifficultyApiSmokeTests {
 
   @ParameterizedTest
   @ValueSource(strings = {"null", "\"\"", "\"   \"", "\"123456789012345678901234567890123\""})
-  void allFourApisRejectInvalidDifficultyBeforeCallingService(String difficulty) throws Exception {
+  void metadataBasedApisRejectInvalidDifficultyBeforeCallingService(String difficulty)
+      throws Exception {
     String[] paths = {
-      "/groups/" + GROUP_ID + "/problem-sets",
       "/groups/" + GROUP_ID + "/practices",
       "/groups/" + GROUP_ID + "/problem-sets/" + PROBLEM_SET_ID + "/problems",
       "/groups/" + GROUP_ID + "/practices/" + PRACTICE_ID + "/problems"
     };
-    String[] requests = {
-      problemSetCreationJson(true),
-      practiceCreationJson(true),
-      problemsJson(true),
-      problemsJson(true)
-    };
+    String[] requests = {practiceCreationJson(true), problemsJson(true), problemsJson(true)};
     for (int i = 0; i < paths.length; i++) {
       mockMvc
           .perform(
@@ -121,18 +115,19 @@ class ProblemDifficultyApiSmokeTests {
   }
 
   @Test
-  void problemSetCreationPassesDifficultyToService() throws Exception {
+  void problemSetCreationPassesProblemIdsToService() throws Exception {
+    UUID problemId = UUID.randomUUID();
     mockMvc
         .perform(
             post("/groups/{groupId}/problem-sets", GROUP_ID)
                 .cookie(accessCookie())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(problemSetCreationJson(true)))
+                .content("{\"name\":\"문제집\",\"problemIds\":[\"" + problemId + "\"]}"))
         .andExpect(status().isCreated());
 
     verify(problemSetService)
         .createProblemSet(
-            GROUP_ID, USER_ID, new ProblemSetCreateRequest("문제집", List.of(problemRequest())));
+            GROUP_ID, USER_ID, new ProblemSetCreateRequest("문제집", List.of(problemId)));
   }
 
   @Test
@@ -193,14 +188,7 @@ class ProblemDifficultyApiSmokeTests {
   }
 
   @Test
-  void allFourApisRejectMissingDifficulty() throws Exception {
-    mockMvc
-        .perform(
-            post("/groups/{groupId}/problem-sets", GROUP_ID)
-                .cookie(accessCookie())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(problemSetCreationJson(false)))
-        .andExpect(status().isBadRequest());
+  void metadataBasedApisRejectMissingDifficulty() throws Exception {
     mockMvc
         .perform(
             post("/groups/{groupId}/practices", GROUP_ID)
@@ -222,10 +210,6 @@ class ProblemDifficultyApiSmokeTests {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(problemsJson(false)))
         .andExpect(status().isBadRequest());
-  }
-
-  private String problemSetCreationJson(boolean includeDifficulty) {
-    return "{\"name\":\"문제집\",\"problems\":" + problemArrayJson(includeDifficulty) + "}";
   }
 
   private String practiceCreationJson(boolean includeDifficulty) {
