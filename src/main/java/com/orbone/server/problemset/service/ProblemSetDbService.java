@@ -62,7 +62,7 @@ public class ProblemSetDbService implements ProblemSetService {
     ProblemSet problemSet = new ProblemSet(groupId, request.name(), creatorId);
     problemSetRepository.save(problemSet);
 
-    List<ProblemResponse> problems = problemCatalogService.findAll(request.problemIds());
+    List<ProblemResponse> problems = resolveProblems(request.problems(), request.problemIds());
     saveProblemItems(problemSet.getId(), problems);
 
     return new ProblemSetCreateResponse(
@@ -268,6 +268,18 @@ public class ProblemSetDbService implements ProblemSetService {
 
   private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
     return requests.stream().map(problemCatalogService::resolveOrCreate).toList();
+  }
+
+  private List<ProblemResponse> resolveProblems(
+      List<ProblemRequest> requests, List<UUID> problemIds) {
+    List<ProblemResponse> referencedProblems =
+        problemIds == null || problemIds.isEmpty()
+            ? List.of()
+            : problemCatalogService.findAll(problemIds);
+    List<ProblemResponse> legacyProblems =
+        requests == null || requests.isEmpty() ? List.of() : resolveProblems(requests);
+    return java.util.stream.Stream.concat(legacyProblems.stream(), referencedProblems.stream())
+        .toList();
   }
 
   private void saveProblemItems(UUID problemSetId, List<ProblemResponse> problems) {

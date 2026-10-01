@@ -11,6 +11,7 @@ import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
 import com.orbone.server.problem.ProblemProvider;
+import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
@@ -62,6 +63,29 @@ class ProblemSetDbServiceTests {
     assertThat(itemCaptor.getValue().getProblemSetId())
         .isEqualTo(problemSetCaptor.getValue().getId());
     assertThat(itemCaptor.getValue().getProblemId()).isEqualTo(problemId);
+  }
+
+  @Test
+  void createProblemSetKeepsLegacyProblemCreationBehavior() {
+    UUID groupId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    ProblemRequest legacyProblem =
+        new ProblemRequest(
+            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
+    ProblemResponse problem =
+        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
+    when(problemCatalogService.resolveOrCreate(legacyProblem)).thenReturn(problem);
+
+    service()
+        .createProblemSet(
+            groupId, creatorId, new ProblemSetCreateRequest("문제집", List.of(legacyProblem), null));
+
+    verify(problemCatalogService).resolveOrCreate(legacyProblem);
+    verify(problemSetItemRepository)
+        .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
   }
 
   @Test

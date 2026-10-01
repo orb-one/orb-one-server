@@ -9,6 +9,8 @@ import com.orbone.server.auth.jwt.JwtProvider;
 import com.orbone.server.practice.dto.PracticeAddProblemsRequest;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
 import com.orbone.server.practice.service.PracticeService;
+import com.orbone.server.problem.ProblemProvider;
+import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
@@ -56,6 +58,29 @@ class ProblemReferenceApiSmokeTests {
     verify(problemSetService)
         .createProblemSet(
             GROUP_ID, USER_ID, new ProblemSetCreateRequest("문제집", List.of(problemId)));
+  }
+
+  @Test
+  void problemSetCreationKeepsLegacyProblemsBody() throws Exception {
+    ProblemRequest problem =
+        new ProblemRequest(
+            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
+
+    mockMvc
+        .perform(
+            post("/groups/{groupId}/problem-sets", GROUP_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"name\":\"문제집\",\"problems\":[{\"provider\":\"BOJ\","
+                        + "\"externalProblemId\":\"1000\",\"name\":\"A+B\","
+                        + "\"url\":\"https://www.acmicpc.net/problem/1000\","
+                        + "\"difficulty\":\"BRONZE_5\"}]}"))
+        .andExpect(status().isCreated());
+
+    verify(problemSetService)
+        .createProblemSet(
+            GROUP_ID, USER_ID, new ProblemSetCreateRequest("문제집", List.of(problem), null));
   }
 
   @Test
