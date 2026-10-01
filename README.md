@@ -178,13 +178,31 @@ API 주소가 아니라 브라우저가 실제로 접속하는 운영 프론트�
 개발 환경을 필요할 때만 켜고 끄는 명령은 다음과 같습니다.
 
 ```bash
-docker compose -p orb-one-server --env-file .env.docker stop
-docker compose -p orb-one-server --env-file .env.docker start
+bash scripts/dev-stack-control.sh off
+bash scripts/dev-stack-control.sh on
 ```
 
 개발 환경 컨테이너를 생성하거나 새 이미지로 갱신할 때는 GitHub Actions의
-`Deploy dev manually` workflow를 `dev` branch에서 실행합니다. 단순 `start`는 기존
+`dev-deploy` workflow (`.github/workflows/deploy-dev.yml`)를 `dev` branch에서 실행합니다. 단순 `start`는 기존
 이미지와 컨테이너를 다시 시작하며 source code를 갱신하지 않습니다.
+
+GitHub Actions의 `dev-on`과 `dev-off`도 `dev` branch에서 수동 실행합니다.
+두 workflow는 개발 Compose project `orb-one-server`의 기존 `orbone-server` 앱과
+`orbone-mariadb` DB 컨테이너를 함께 제어합니다. `dev-off`는 앱을 먼저 정상 종료한
+뒤 DB를 중지하며 컨테이너와 DB volume은 보존합니다. `dev-on`은 DB를 먼저 시작하고
+health check가 통과한 뒤 앱을 시작해 Swagger readiness를 확인합니다.
+
+이미 전체 stack이 원하는 상태라면 재시작하지 않고 상태만 확인합니다. 기존
+컨테이너가 없거나 중복되어 대상을 특정할 수 없으면 제어를 거부하며, 컨테이너가
+없을 때는 먼저 `dev-deploy`를 실행해야 합니다. on/off는 build, pull, 컨테이너
+재생성 또는 별도 migration 명령을 실행하지 않습니다. 앱의 기존 시작 설정(Flyway
+등)은 그대로 적용됩니다. 세 workflow와 운영 배포는 같은 concurrency group을
+사용하므로 동시에 실행되지 않습니다. Actions runner와 Cloudflare Tunnel은 on/off
+대상에 포함되지 않습니다.
+
+새 수동 workflow는 GitHub 기본 branch인 `master`에도 반영된 뒤 Actions 메뉴에
+표시됩니다. 최초 도입 시에는 `dev` 검증 후 정식 release 절차로 `master`까지
+승격합니다.
 
 운영 환경은 다음 명령으로 별도 확인합니다.
 

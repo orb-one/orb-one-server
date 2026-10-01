@@ -1,0 +1,22 @@
+name: dev-on
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dev-on:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: [self-hosted, linux, arm64, jetson]
+    timeout-minutes: 5
+    concurrency:
+      group: jetson-orbone-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Checkout control script
+        uses: actions/checkout@v5
+
+      - name: Start existing dev stack
+        run: bash scripts/dev-stack-control.sh on
