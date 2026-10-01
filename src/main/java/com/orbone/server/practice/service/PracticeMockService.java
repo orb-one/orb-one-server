@@ -8,6 +8,7 @@ import com.orbone.server.practice.dto.PracticeDetailResponse;
 import com.orbone.server.practice.dto.PracticeSummaryResponse;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateResponse;
+import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import java.time.LocalDateTime;
@@ -80,7 +81,7 @@ public class PracticeMockService implements PracticeService {
         request.title(),
         request.startDate(),
         request.endDate(),
-        toResponsesById(request.problemIds()),
+        combineResponses(request.problems(), request.problemIds()),
         creatorId,
         LocalDateTime.now());
   }
@@ -142,6 +143,20 @@ public class PracticeMockService implements PracticeService {
                     "mock-problem",
                     "예제 문제 (Mock)",
                     null))
+        .toList();
+  }
+
+  private List<ProblemResponse> toResponses(List<ProblemRequest> problems) {
+    return problems.stream().map(ProblemResponse::from).toList();
+  }
+
+  private List<ProblemResponse> combineResponses(
+      List<ProblemRequest> problems, List<UUID> problemIds) {
+    List<ProblemResponse> legacyResponses =
+        problems == null || problems.isEmpty() ? List.of() : toResponses(problems);
+    List<ProblemResponse> referencedResponses =
+        problemIds == null || problemIds.isEmpty() ? List.of() : toResponsesById(problemIds);
+    return java.util.stream.Stream.concat(legacyResponses.stream(), referencedResponses.stream())
         .toList();
   }
 

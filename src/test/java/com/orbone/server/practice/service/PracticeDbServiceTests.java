@@ -20,6 +20,7 @@ import com.orbone.server.practice.entity.PracticeItem;
 import com.orbone.server.practice.repository.PracticeItemRepository;
 import com.orbone.server.practice.repository.PracticeRepository;
 import com.orbone.server.problem.ProblemProvider;
+import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import java.time.LocalDateTime;
@@ -87,6 +88,33 @@ class PracticeDbServiceTests {
 
     verify(practiceRepository, never()).save(org.mockito.ArgumentMatchers.any(Practice.class));
     verifyNoInteractions(problemCatalogService, practiceItemRepository);
+  }
+
+  @Test
+  void createPracticeKeepsLegacyProblemCreationBehavior() {
+    UUID groupId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    LocalDateTime endDate = LocalDateTime.now().plusDays(1);
+    ProblemRequest legacyProblem =
+        new ProblemRequest(
+            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
+    ProblemResponse problem =
+        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
+    when(problemCatalogService.resolveOrCreate(legacyProblem)).thenReturn(problem);
+
+    service()
+        .createPractice(
+            groupId,
+            creatorId,
+            new PracticeCreateRequest(
+                "연습", endDate.minusHours(1), endDate, List.of(legacyProblem), null));
+
+    verify(problemCatalogService).resolveOrCreate(legacyProblem);
+    verify(practiceItemRepository)
+        .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
   }
 
   @Test

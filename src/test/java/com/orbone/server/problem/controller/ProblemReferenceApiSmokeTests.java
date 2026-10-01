@@ -166,6 +166,34 @@ class ProblemReferenceApiSmokeTests {
   }
 
   @Test
+  void practiceCreationKeepsLegacyProblemsBody() throws Exception {
+    ProblemRequest problem = legacyProblem();
+
+    mockMvc
+        .perform(
+            post("/groups/{groupId}/practices", GROUP_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"title\":\"연습\",\"startDate\":\"2030-01-01T09:00:00\","
+                        + "\"endDate\":\"2030-01-01T10:00:00\",\"problems\":["
+                        + legacyProblemJson()
+                        + "]}"))
+        .andExpect(status().isCreated());
+
+    verify(practiceService)
+        .createPractice(
+            GROUP_ID,
+            USER_ID,
+            new PracticeCreateRequest(
+                "연습",
+                LocalDateTime.parse("2030-01-01T09:00:00"),
+                LocalDateTime.parse("2030-01-01T10:00:00"),
+                List.of(problem),
+                null));
+  }
+
+  @Test
   void addingProblemToPracticePassesProblemIdsToService() throws Exception {
     UUID problemId = UUID.randomUUID();
 

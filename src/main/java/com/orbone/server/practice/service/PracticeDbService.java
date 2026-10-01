@@ -15,6 +15,7 @@ import com.orbone.server.practice.entity.Practice;
 import com.orbone.server.practice.entity.PracticeItem;
 import com.orbone.server.practice.repository.PracticeItemRepository;
 import com.orbone.server.practice.repository.PracticeRepository;
+import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import java.time.LocalDateTime;
@@ -94,7 +95,7 @@ public class PracticeDbService implements PracticeService {
         new Practice(groupId, request.title(), request.startDate(), request.endDate(), creatorId);
     practiceRepository.save(practice);
 
-    List<ProblemResponse> problems = problemCatalogService.findAll(request.problemIds());
+    List<ProblemResponse> problems = resolveProblems(request.problems(), request.problemIds());
     saveProblemItems(practice.getId(), problems);
 
     return new PracticeCreateResponse(
@@ -221,6 +222,20 @@ public class PracticeDbService implements PracticeService {
   private void saveProblemItems(UUID practiceId, List<ProblemResponse> problems) {
     problems.forEach(
         problem -> practiceItemRepository.save(new PracticeItem(practiceId, problem.problemId())));
+  }
+
+  private List<ProblemResponse> resolveProblems(
+      List<ProblemRequest> requests, List<UUID> problemIds) {
+    List<ProblemResponse> referencedProblems =
+        problemIds == null || problemIds.isEmpty()
+            ? List.of()
+            : problemCatalogService.findAll(problemIds);
+    List<ProblemResponse> legacyProblems =
+        requests == null || requests.isEmpty()
+            ? List.of()
+            : requests.stream().map(problemCatalogService::resolveOrCreate).toList();
+    return java.util.stream.Stream.concat(legacyProblems.stream(), referencedProblems.stream())
+        .toList();
   }
 
   /** practiceId로 조회하고, 그 연습이 groupId에 속하는지 확인한다. */
