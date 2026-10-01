@@ -22,7 +22,7 @@ import java.util.UUID;
  */
 @Schema(description = "연습에 문제 등록 요청 (기존 목록 유지, 새 문제만 추가)")
 public record PracticeAddProblemsRequest(
-    @Valid @Schema(description = "등록할 문제 목록 (레거시 호환; problemIds로 마이그레이션 예정)")
+    @Valid @Schema(description = "등록할 문제 목록 (레거시 호환; problemIds로 마이그레이션 예정)", deprecated = true)
         List<ProblemRequest> problems,
     @Schema(description = "등록할 기존 전역 문제 ID 목록") List<@NotNull UUID> problemIds) {
   @JsonCreator

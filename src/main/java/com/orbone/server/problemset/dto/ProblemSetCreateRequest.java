@@ -27,7 +27,8 @@ public record ProblemSetCreateRequest(
         @Size(max = 100, message = "문제집 이름은 100자를 넘을 수 없습니다.")
         @Schema(description = "문제집 이름", example = "그리디 알고리즘 모음")
         String name,
-    @Valid @Schema(description = "문제집에 포함될 문제 목록 (레거시 호환; problemIds로 마이그레이션 예정)")
+    @Valid
+        @Schema(description = "문제집에 포함될 문제 목록 (레거시 호환; problemIds로 마이그레이션 예정)", deprecated = true)
         List<ProblemRequest> problems,
     @Schema(description = "문제집에 포함할 기존 전역 문제 ID 목록") List<@NotNull UUID> problemIds) {
   @JsonCreator

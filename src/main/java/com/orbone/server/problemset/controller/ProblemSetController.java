@@ -50,8 +50,11 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>POST /groups/{groupId}/problem-sets: 문제집 생성
  *   <li>PUT /groups/{groupId}/problem-sets/{problemSetId}: 문제집 수정
  *       (이름/문제 목록 전체 교체)
+ *   <li>PATCH /groups/{groupId}/problem-sets/{problemSetId}: 문제집 이름만 수정
  *   <li>POST /groups/{groupId}/problem-sets/{problemSetId}/problems:
  *       기존 문제집에 문제 추가
+ *   <li>PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems:
+ *       문제 연결 추가·삭제·교체 일괄 반영
  *   <li>PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}:
  *       문제집의 문제 연결 교체
  *   <li>DELETE /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}:

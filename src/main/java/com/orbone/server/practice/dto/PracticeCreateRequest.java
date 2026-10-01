@@ -35,7 +35,7 @@ public record PracticeCreateRequest(
     @NotNull(message = "종료 시각은 필수입니다.")
         @Schema(description = "연습 종료 시각 (현재 시각보다 이후여야 함)", example = "2026-07-27T23:59:59")
         LocalDateTime endDate,
-    @Valid @Schema(description = "연습에 포함될 문제 목록 (레거시 호환; problemIds로 마이그레이션 예정)")
+    @Valid @Schema(description = "연습에 포함될 문제 목록 (레거시 호환; problemIds로 마이그레이션 예정)", deprecated = true)
         List<ProblemRequest> problems,
     @Schema(description = "연습에 포함할 기존 전역 문제 ID 목록") List<@NotNull UUID> problemIds) {
   @JsonCreator

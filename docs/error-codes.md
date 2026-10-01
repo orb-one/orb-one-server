@@ -186,15 +186,25 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | POST /groups/{groupId}/problem-sets | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
 | POST /groups/{groupId}/problem-sets | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/problem-sets | 403 | PROBLEM_SET_FORBIDDEN |
+| POST /groups/{groupId}/problem-sets | 404 | PROBLEM_NOT_FOUND (`problemIds` 입력) |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 401 | UNAUTHENTICATED |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 403 | PROBLEM_SET_FORBIDDEN |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId} | 401 | UNAUTHENTICATED |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId} | 403 | PROBLEM_SET_FORBIDDEN |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 401 | UNAUTHENTICATED |
-| POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 404 | PROBLEM_SET_NOT_FOUND |
+| POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 404 | PROBLEM_SET_NOT_FOUND, PROBLEM_NOT_FOUND (`problemIds` 입력) |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 403 | PROBLEM_SET_FORBIDDEN |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 409 | PROBLEM_ALREADY_IN_SET |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems | 401 | UNAUTHENTICATED |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems | 403 | PROBLEM_SET_FORBIDDEN |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems | 404 | PROBLEM_SET_NOT_FOUND, PROBLEM_NOT_IN_SET, PROBLEM_NOT_FOUND |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems | 409 | PROBLEM_ALREADY_IN_SET |
 | PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
 | PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 401 | UNAUTHENTICATED |
 | PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 403 | PROBLEM_SET_FORBIDDEN |
@@ -228,6 +238,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | POST /groups/{groupId}/practices | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, PRACTICE_INVALID_END_DATE |
 | POST /groups/{groupId}/practices | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/practices | 403 | PRACTICE_FORBIDDEN |
+| POST /groups/{groupId}/practices | 404 | PROBLEM_NOT_FOUND (`problemIds` 입력) |
 | PUT /groups/{groupId}/practices/{practiceId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, PRACTICE_INVALID_END_DATE |
 | PUT /groups/{groupId}/practices/{practiceId} | 401 | UNAUTHENTICATED |
 | PUT /groups/{groupId}/practices/{practiceId} | 404 | PRACTICE_NOT_FOUND |
@@ -235,7 +246,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | PUT /groups/{groupId}/practices/{practiceId} | 409 | PRACTICE_ALREADY_ENDED |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 401 | UNAUTHENTICATED |
-| POST /groups/{groupId}/practices/{practiceId}/problems | 404 | PRACTICE_NOT_FOUND |
+| POST /groups/{groupId}/practices/{practiceId}/problems | 404 | PRACTICE_NOT_FOUND, PROBLEM_NOT_FOUND (`problemIds` 입력) |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 403 | PRACTICE_FORBIDDEN |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PRACTICE_ALREADY_ENDED |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PROBLEM_ALREADY_IN_PRACTICE |
