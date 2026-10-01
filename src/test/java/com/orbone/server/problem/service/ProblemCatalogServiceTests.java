@@ -4,6 +4,7 @@ import static com.orbone.server.support.fixture.ProblemFixture.problem;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -124,6 +125,52 @@ class ProblemCatalogServiceTests {
     org.assertj.core.api.Assertions.assertThatThrownBy(
             () -> problemCatalogService.getProblem(problemId))
         .isInstanceOf(ProblemNotFoundException.class);
+  }
+
+  @Test
+  void findAllReturnsProblemsInRequestedOrder() {
+    UUID firstProblemId = UUID.randomUUID();
+    UUID secondProblemId = UUID.randomUUID();
+    var firstProblem =
+        problem(firstProblemId, ProblemProvider.BOJ, "1000", "A+B", "https://example.com/1000");
+    var secondProblem =
+        problem(
+            secondProblemId, ProblemProvider.SWEA, "1204", "최빈수 구하기", "https://example.com/1204");
+    when(problemRepository.findAllById(List.of(firstProblemId, secondProblemId)))
+        .thenReturn(List.of(secondProblem, firstProblem));
+
+    List<ProblemResponse> response =
+        problemCatalogService.findAll(List.of(firstProblemId, secondProblemId));
+
+    assertThat(response)
+        .extracting(ProblemResponse::problemId)
+        .containsExactly(firstProblemId, secondProblemId);
+  }
+
+  @Test
+  void findAllThrowsWhenAnyProblemDoesNotExist() {
+    UUID existingProblemId = UUID.randomUUID();
+    UUID missingProblemId = UUID.randomUUID();
+    var existingProblem =
+        problem(existingProblemId, ProblemProvider.BOJ, "1000", "A+B", "https://example.com/1000");
+    when(problemRepository.findAllById(List.of(existingProblemId, missingProblemId)))
+        .thenReturn(List.of(existingProblem));
+
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> problemCatalogService.findAll(List.of(existingProblemId, missingProblemId)))
+        .isInstanceOf(ProblemNotFoundException.class)
+        .hasMessageContaining(missingProblemId.toString());
+  }
+
+  @Test
+  void findAllRejectsDuplicateProblemIdsBeforeQueryingRepository() {
+    UUID problemId = UUID.randomUUID();
+
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> problemCatalogService.findAll(List.of(problemId, problemId)))
+        .isInstanceOf(DuplicateProblemInRequestException.class);
+
+    verifyNoInteractions(problemRepository);
   }
 
   @Test
