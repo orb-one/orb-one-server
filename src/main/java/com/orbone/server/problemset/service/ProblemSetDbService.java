@@ -12,6 +12,7 @@ import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
 import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
@@ -92,6 +93,15 @@ public class ProblemSetDbService implements ProblemSetService {
         problemSet.getName(),
         problems,
         problemSet.getUpdatedAt());
+  }
+
+  @Override
+  @Transactional
+  public void updateProblemSetName(
+      UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetNamePatchRequest request) {
+    ProblemSet problemSet = findAndValidateGroup(problemSetId, groupId);
+    validateGroupMember(problemSet.getGroupId(), requesterId);
+    problemSet.updateName(request.name());
   }
 
   @Override

@@ -6,6 +6,7 @@ import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
 import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
@@ -46,6 +47,10 @@ public interface ProblemSetService {
    */
   ProblemSetUpdateResponse updateProblemSet(
       UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetUpdateRequest request);
+
+  /** 문제 목록은 변경하지 않고 문제집 이름만 수정한다. */
+  void updateProblemSetName(
+      UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetNamePatchRequest request);
 
   /**
    * 이미 만들어진 문제집에 문제를 추가한다 (기존 목록은 유지, 새 문제만 추가).

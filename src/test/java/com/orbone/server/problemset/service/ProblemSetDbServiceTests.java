@@ -15,6 +15,7 @@ import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
+import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetUpdateRequest;
 import com.orbone.server.problemset.entity.ProblemSet;
@@ -211,6 +212,24 @@ class ProblemSetDbServiceTests {
 
     assertThat(problemSet.getName()).isEqualTo("수정된 문제집");
     verify(problemSetItemRepository).deleteAllByProblemSetId(problemSetId);
+  }
+
+  @Test
+  void updateProblemSetNameChangesOnlyNameForCurrentMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID problemSetId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    ProblemSet problemSet = problemSet(groupId, UUID.randomUUID());
+    when(problemSetRepository.findById(problemSetId)).thenReturn(Optional.of(problemSet));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+
+    service()
+        .updateProblemSetName(
+            groupId, problemSetId, requesterId, new ProblemSetNamePatchRequest("수정된 이름"));
+
+    assertThat(problemSet.getName()).isEqualTo("수정된 이름");
+    verifyNoInteractions(problemSetItemRepository, problemCatalogService);
   }
 
   @Test

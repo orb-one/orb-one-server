@@ -1,6 +1,7 @@
 package com.orbone.server.problem.controller;
 
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -10,6 +11,7 @@ import com.orbone.server.practice.dto.PracticeCreateRequest;
 import com.orbone.server.practice.service.PracticeService;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
+import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
 import com.orbone.server.problemset.service.ProblemSetService;
 import jakarta.servlet.http.Cookie;
 import java.time.LocalDateTime;
@@ -74,6 +76,21 @@ class ProblemReferenceApiSmokeTests {
             PROBLEM_SET_ID,
             USER_ID,
             new ProblemSetAddProblemsRequest(List.of(problemId)));
+  }
+
+  @Test
+  void problemSetNamePatchPassesOnlyNameToService() throws Exception {
+    mockMvc
+        .perform(
+            patch("/groups/{groupId}/problem-sets/{problemSetId}", GROUP_ID, PROBLEM_SET_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"수정된 문제집\"}"))
+        .andExpect(status().isNoContent());
+
+    verify(problemSetService)
+        .updateProblemSetName(
+            GROUP_ID, PROBLEM_SET_ID, USER_ID, new ProblemSetNamePatchRequest("수정된 문제집"));
   }
 
   @Test

@@ -8,6 +8,7 @@ import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
 import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
@@ -160,6 +161,37 @@ public class ProblemSetController {
         problemSetService.updateProblemSet(
             groupId, problemSetId, UUID.fromString(requesterId), request);
     return ResponseEntity.ok(response);
+  }
+
+  @Operation(summary = "문제집 이름 수정", description = "문제 목록은 유지하고 문제집 이름만 수정한다. 현재 그룹 멤버라면 수행할 수 있다.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "문제집 이름 수정 성공"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 또는 경로 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "현재 그룹 멤버가 아님",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "문제집을 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @PatchMapping("/{problemSetId}")
+  public ResponseEntity<Void> updateProblemSetName(
+      @PathVariable UUID groupId,
+      @PathVariable UUID problemSetId,
+      @AuthenticationPrincipal String requesterId,
+      @Valid @RequestBody ProblemSetNamePatchRequest request) {
+    problemSetService.updateProblemSetName(
+        groupId, problemSetId, UUID.fromString(requesterId), request);
+    return ResponseEntity.noContent().build();
   }
 
   /**
