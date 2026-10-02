@@ -23,6 +23,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+@SuppressWarnings("removal")
 class ProblemCatalogServiceTests {
 
   private final ProblemRepository problemRepository = mock(ProblemRepository.class);
@@ -67,6 +68,45 @@ class ProblemCatalogServiceTests {
             new ProblemResponse(
                 problemId, ProblemProvider.BOJ, "1000", "기존 제목", "https://old.example.com"));
     verify(problemRepository).findByProviderAndExternalProblemId(ProblemProvider.BOJ, "1000");
+    verifyNoMoreInteractions(problemRepository);
+  }
+
+  @Test
+  void findExistingReturnsCatalogProblemWithoutWritingMetadata() {
+    UUID problemId = UUID.randomUUID();
+    ProblemRequest request =
+        new ProblemRequest(
+            ProblemProvider.BOJ, "1000", "변경 시도", "https://new.example.com", "GOLD_1");
+    var existing =
+        problem(problemId, ProblemProvider.BOJ, "1000", "기존 제목", "https://old.example.com");
+    when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.BOJ, "1000"))
+        .thenReturn(Optional.of(existing));
+
+    ProblemResponse response = problemCatalogService.findExisting(request);
+
+    assertThat(response)
+        .isEqualTo(
+            new ProblemResponse(
+                problemId, ProblemProvider.BOJ, "1000", "기존 제목", "https://old.example.com"));
+    verify(problemRepository).findByProviderAndExternalProblemId(ProblemProvider.BOJ, "1000");
+    verifyNoMoreInteractions(problemRepository);
+  }
+
+  @Test
+  void findExistingRejectsUnknownCatalogIdentityWithoutCreatingProblem() {
+    ProblemRequest request =
+        new ProblemRequest(
+            ProblemProvider.SWEA, "9999", "미등록 문제", "https://example.com/9999", "D3");
+    when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.SWEA, "9999"))
+        .thenReturn(Optional.empty());
+
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> problemCatalogService.findExisting(request))
+        .isInstanceOf(ProblemNotFoundException.class)
+        .hasMessageContaining("SWEA")
+        .hasMessageContaining("9999");
+
+    verify(problemRepository).findByProviderAndExternalProblemId(ProblemProvider.SWEA, "9999");
     verifyNoMoreInteractions(problemRepository);
   }
 

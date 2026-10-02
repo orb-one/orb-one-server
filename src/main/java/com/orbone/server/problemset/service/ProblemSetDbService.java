@@ -4,10 +4,10 @@ import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
-import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemCatalogService;
+import com.orbone.server.problem.service.ProblemReferenceResolver;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
@@ -44,16 +44,19 @@ public class ProblemSetDbService implements ProblemSetService {
   private final ProblemSetRepository problemSetRepository;
   private final ProblemSetItemRepository problemSetItemRepository;
   private final ProblemCatalogService problemCatalogService;
+  private final ProblemReferenceResolver problemReferenceResolver;
   private final GroupMemberRepository groupMemberRepository;
 
   public ProblemSetDbService(
       ProblemSetRepository problemSetRepository,
       ProblemSetItemRepository problemSetItemRepository,
       ProblemCatalogService problemCatalogService,
+      ProblemReferenceResolver problemReferenceResolver,
       GroupMemberRepository groupMemberRepository) {
     this.problemSetRepository = problemSetRepository;
     this.problemSetItemRepository = problemSetItemRepository;
     this.problemCatalogService = problemCatalogService;
+    this.problemReferenceResolver = problemReferenceResolver;
     this.groupMemberRepository = groupMemberRepository;
   }
 
@@ -66,7 +69,8 @@ public class ProblemSetDbService implements ProblemSetService {
     ProblemSet problemSet = new ProblemSet(groupId, request.name(), creatorId);
     problemSetRepository.save(problemSet);
 
-    List<ProblemResponse> problems = resolveProblems(request.problems(), request.problemIds());
+    List<ProblemResponse> problems =
+        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds());
     saveProblemItems(problemSet.getId(), problems);
 
     return new ProblemSetCreateResponse(
@@ -88,7 +92,8 @@ public class ProblemSetDbService implements ProblemSetService {
     problemSet.updateName(request.name());
 
     problemSetItemRepository.deleteAllByProblemSetId(problemSetId);
-    List<ProblemResponse> problems = resolveProblems(request.problems());
+    List<ProblemResponse> problems =
+        problemReferenceResolver.resolveExisting(request.problems(), null);
     saveProblemItems(problemSetId, problems);
 
     return new ProblemSetUpdateResponse(
@@ -169,7 +174,7 @@ public class ProblemSetDbService implements ProblemSetService {
 
     // 요청받은 문제 id 중, 이미 문제집에 들어있는 것이 하나라도 있으면 요청 전체를 거부한다.
     List<ProblemResponse> requestedProblems =
-        resolveProblems(request.problems(), request.problemIds());
+        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds());
     if (hasDuplicateProblemIds(requestedProblems)) {
       throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다.");
     }
@@ -324,22 +329,6 @@ public class ProblemSetDbService implements ProblemSetService {
         problemSet.getCreatedBy(),
         problemSet.getCreatedAt(),
         problemSet.getUpdatedAt());
-  }
-
-  private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
-    return requests.stream().map(problemCatalogService::resolveOrCreate).toList();
-  }
-
-  private List<ProblemResponse> resolveProblems(
-      List<ProblemRequest> requests, List<UUID> problemIds) {
-    List<ProblemResponse> referencedProblems =
-        problemIds == null || problemIds.isEmpty()
-            ? List.of()
-            : problemCatalogService.findAll(problemIds);
-    List<ProblemResponse> legacyProblems =
-        requests == null || requests.isEmpty() ? List.of() : resolveProblems(requests);
-    return java.util.stream.Stream.concat(legacyProblems.stream(), referencedProblems.stream())
-        .toList();
   }
 
   private void saveProblemItems(UUID problemSetId, List<ProblemResponse> problems) {

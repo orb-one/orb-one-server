@@ -23,6 +23,7 @@ import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemCatalogService;
+import com.orbone.server.problem.service.ProblemReferenceResolver;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -91,7 +92,7 @@ class PracticeDbServiceTests {
   }
 
   @Test
-  void createPracticeKeepsLegacyProblemCreationBehavior() {
+  void createPracticeResolvesLegacyProblemWithoutCreatingCatalogData() {
     UUID groupId = UUID.randomUUID();
     UUID creatorId = UUID.randomUUID();
     UUID problemId = UUID.randomUUID();
@@ -103,7 +104,7 @@ class PracticeDbServiceTests {
         new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
     when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
         .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
-    when(problemCatalogService.resolveOrCreate(legacyProblem)).thenReturn(problem);
+    when(problemCatalogService.findExisting(legacyProblem)).thenReturn(problem);
 
     service()
         .createPractice(
@@ -112,7 +113,7 @@ class PracticeDbServiceTests {
             new PracticeCreateRequest(
                 "연습", endDate.minusHours(1), endDate, List.of(legacyProblem), null));
 
-    verify(problemCatalogService).resolveOrCreate(legacyProblem);
+    verify(problemCatalogService).findExisting(legacyProblem);
     verify(practiceItemRepository)
         .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
   }
@@ -438,7 +439,7 @@ class PracticeDbServiceTests {
   }
 
   @Test
-  void addProblemsKeepsLegacyResolveOrCreateBehavior() {
+  void addProblemsResolvesLegacyProblemWithoutCreatingCatalogData() {
     UUID groupId = UUID.randomUUID();
     UUID practiceId = UUID.randomUUID();
     UUID requesterId = UUID.randomUUID();
@@ -453,7 +454,7 @@ class PracticeDbServiceTests {
             Optional.of(practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1))));
     when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
         .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
-    when(problemCatalogService.resolveOrCreate(legacyProblem)).thenReturn(problem);
+    when(problemCatalogService.findExisting(legacyProblem)).thenReturn(problem);
     when(practiceItemRepository.findAllByPracticeId(practiceId)).thenReturn(List.of());
 
     service()
@@ -463,7 +464,7 @@ class PracticeDbServiceTests {
             requesterId,
             new PracticeAddProblemsRequest(List.of(legacyProblem), null));
 
-    verify(problemCatalogService).resolveOrCreate(legacyProblem);
+    verify(problemCatalogService).findExisting(legacyProblem);
     verify(practiceItemRepository)
         .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
   }
@@ -574,7 +575,11 @@ class PracticeDbServiceTests {
 
   private PracticeDbService service() {
     return new PracticeDbService(
-        practiceRepository, practiceItemRepository, problemCatalogService, groupMemberRepository);
+        practiceRepository,
+        practiceItemRepository,
+        problemCatalogService,
+        new ProblemReferenceResolver(problemCatalogService),
+        groupMemberRepository);
   }
 
   private Practice practice(UUID groupId, UUID creatorId, LocalDateTime endDate) {

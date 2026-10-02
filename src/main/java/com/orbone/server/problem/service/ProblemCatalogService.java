@@ -30,8 +30,10 @@ public class ProblemCatalogService implements ProblemQueryService, ProblemAdminS
   /**
    * Resolves a problem for group-scoped features, creating it only when the catalog identity is
    * new. Existing global catalog metadata is intentionally left unchanged; only admin APIs may
-   * update it.
+   * update it. Kept temporarily for migration rollback only; group-scoped services no longer call
+   * this method.
    */
+  @Deprecated(forRemoval = true)
   public ProblemResponse resolveOrCreate(ProblemRequest request) {
     Problem problem =
         problemRepository
@@ -47,6 +49,23 @@ public class ProblemCatalogService implements ProblemQueryService, ProblemAdminS
                             request.url(),
                             request.difficulty())));
     return toResponse(problem);
+  }
+
+  /**
+   * Finds an existing global problem by its legacy catalog identity without creating or updating
+   * catalog data.
+   */
+  public ProblemResponse findExisting(ProblemRequest request) {
+    return problemRepository
+        .findByProviderAndExternalProblemId(request.provider(), request.externalProblemId())
+        .map(ProblemCatalogService::toResponse)
+        .orElseThrow(
+            () ->
+                new ProblemNotFoundException(
+                    "문제를 찾을 수 없습니다. provider="
+                        + request.provider()
+                        + ", externalProblemId="
+                        + request.externalProblemId()));
   }
 
   @Override

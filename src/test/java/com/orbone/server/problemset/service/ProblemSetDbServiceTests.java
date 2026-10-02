@@ -16,6 +16,7 @@ import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import com.orbone.server.problem.service.ProblemNotFoundException;
+import com.orbone.server.problem.service.ProblemReferenceResolver;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
@@ -70,7 +71,7 @@ class ProblemSetDbServiceTests {
   }
 
   @Test
-  void createProblemSetKeepsLegacyProblemCreationBehavior() {
+  void createProblemSetResolvesLegacyProblemWithoutCreatingCatalogData() {
     UUID groupId = UUID.randomUUID();
     UUID creatorId = UUID.randomUUID();
     UUID problemId = UUID.randomUUID();
@@ -81,13 +82,13 @@ class ProblemSetDbServiceTests {
         new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
     when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
         .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
-    when(problemCatalogService.resolveOrCreate(legacyProblem)).thenReturn(problem);
+    when(problemCatalogService.findExisting(legacyProblem)).thenReturn(problem);
 
     service()
         .createProblemSet(
             groupId, creatorId, new ProblemSetCreateRequest("문제집", List.of(legacyProblem), null));
 
-    verify(problemCatalogService).resolveOrCreate(legacyProblem);
+    verify(problemCatalogService).findExisting(legacyProblem);
     verify(problemSetItemRepository)
         .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
   }
@@ -124,7 +125,7 @@ class ProblemSetDbServiceTests {
 
     verify(problemSetItemRepository).deleteAllByProblemSetId(problemSetId);
     verify(problemSetRepository).delete(problemSet);
-    verify(problemCatalogService, never()).resolveOrCreate(org.mockito.ArgumentMatchers.any());
+    verify(problemCatalogService, never()).findExisting(org.mockito.ArgumentMatchers.any());
   }
 
   @Test
@@ -498,7 +499,7 @@ class ProblemSetDbServiceTests {
   }
 
   @Test
-  void addProblemsKeepsLegacyResolveOrCreateBehavior() {
+  void addProblemsResolvesLegacyProblemWithoutCreatingCatalogData() {
     UUID groupId = UUID.randomUUID();
     UUID problemSetId = UUID.randomUUID();
     UUID requesterId = UUID.randomUUID();
@@ -512,7 +513,7 @@ class ProblemSetDbServiceTests {
         .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
     when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
         .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
-    when(problemCatalogService.resolveOrCreate(legacyProblem)).thenReturn(problem);
+    when(problemCatalogService.findExisting(legacyProblem)).thenReturn(problem);
     when(problemSetItemRepository.findAllByProblemSetId(problemSetId)).thenReturn(List.of());
 
     service()
@@ -522,7 +523,7 @@ class ProblemSetDbServiceTests {
             requesterId,
             new ProblemSetAddProblemsRequest(List.of(legacyProblem), null));
 
-    verify(problemCatalogService).resolveOrCreate(legacyProblem);
+    verify(problemCatalogService).findExisting(legacyProblem);
     verify(problemSetItemRepository)
         .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
   }
@@ -627,7 +628,7 @@ class ProblemSetDbServiceTests {
     assertThat(response.previousProblemId()).isEqualTo(currentProblemId);
     assertThat(response.problem()).isEqualTo(replacement);
     verify(problemSetItemRepository).saveAndFlush(item);
-    verify(problemCatalogService, never()).resolveOrCreate(org.mockito.ArgumentMatchers.any());
+    verify(problemCatalogService, never()).findExisting(org.mockito.ArgumentMatchers.any());
   }
 
   @Test
@@ -764,6 +765,7 @@ class ProblemSetDbServiceTests {
         problemSetRepository,
         problemSetItemRepository,
         problemCatalogService,
+        new ProblemReferenceResolver(problemCatalogService),
         groupMemberRepository);
   }
 
