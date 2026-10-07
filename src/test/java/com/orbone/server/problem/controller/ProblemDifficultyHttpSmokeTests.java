@@ -28,14 +28,20 @@ class ProblemDifficultyHttpSmokeTests {
   @Autowired private JwtProvider jwtProvider;
 
   @ParameterizedTest
-  @CsvSource({"BOJ, BRONZE_5", "SWEA, D3", "LEETCODE, EASY"})
-  void createsAndAddsProblemsWithDifficultyOverHttp(String provider, String difficulty) {
+  @CsvSource(
+      value = {"BOJ, 1000, BRONZE_5, BRONZE_5", "SWEA, 1204, D3, NULL"},
+      nullValues = "NULL")
+  void returnsRegisteredDifficultyOverHttp(
+      String provider,
+      String externalProblemId,
+      String requestedDifficulty,
+      String registeredDifficulty) {
     String groupPath = "/groups/" + UUID.randomUUID();
     ObjectNode problem = objectMapper.createObjectNode();
     problem.put("provider", provider);
-    problem.put("externalProblemId", "1000");
+    problem.put("externalProblemId", externalProblemId);
     problem.put("name", "난이도 스모크 테스트");
-    problem.put("difficulty", difficulty);
+    problem.put("difficulty", requestedDifficulty);
 
     ObjectNode request = objectMapper.createObjectNode();
     request.putArray("problems").add(problem);
@@ -62,23 +68,20 @@ class ProblemDifficultyHttpSmokeTests {
               groupPath + "/" + resource, new HttpEntity<>(creation, headers), JsonNode.class);
       assertThat(created.getStatusCode().value()).isEqualTo(201);
       assertThat(created.getBody()).isNotNull();
-      assertThat(created.getBody().path("problems").path(0).path("difficulty").asText())
-          .isEqualTo(difficulty);
+      assertRegisteredDifficulty(created.getBody(), registeredDifficulty);
       String idField = resource.equals("problem-sets") ? "problemSetId" : "practiceId";
       String id = created.getBody().path(idField).asText();
       assertThat(id).isNotBlank();
 
       ObjectNode addition = objectMapper.createObjectNode();
       ObjectNode anotherProblem = problem.deepCopy();
-      anotherProblem.put("externalProblemId", "1001");
       addition.putArray("problems").add(anotherProblem);
       String addPath = groupPath + "/" + resource + "/" + id + "/problems";
       var added =
           client.postForEntity(addPath, new HttpEntity<>(addition, headers), JsonNode.class);
       assertThat(added.getStatusCode().value()).isEqualTo(200);
       assertThat(added.getBody()).isNotNull();
-      assertThat(added.getBody().path("problems").path(0).path("difficulty").asText())
-          .isEqualTo(difficulty);
+      assertRegisteredDifficulty(added.getBody(), registeredDifficulty);
 
       anotherProblem.remove("difficulty");
       creation.withArray("problems").removeAll().add(anotherProblem);
@@ -98,5 +101,14 @@ class ProblemDifficultyHttpSmokeTests {
                   .value())
           .isEqualTo(400);
     }
+  }
+
+  private void assertRegisteredDifficulty(JsonNode response, String registeredDifficulty) {
+    JsonNode difficulty = response.path("problems").path(0).path("difficulty");
+    if (registeredDifficulty == null) {
+      assertThat(difficulty.isNull()).isTrue();
+      return;
+    }
+    assertThat(difficulty.asText()).isEqualTo(registeredDifficulty);
   }
 }

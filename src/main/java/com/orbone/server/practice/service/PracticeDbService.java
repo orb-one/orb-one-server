@@ -15,10 +15,10 @@ import com.orbone.server.practice.entity.Practice;
 import com.orbone.server.practice.entity.PracticeItem;
 import com.orbone.server.practice.repository.PracticeItemRepository;
 import com.orbone.server.practice.repository.PracticeRepository;
-import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemCatalogService;
+import com.orbone.server.problem.service.ProblemReferenceResolver;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -38,16 +38,19 @@ public class PracticeDbService implements PracticeService {
   private final PracticeRepository practiceRepository;
   private final PracticeItemRepository practiceItemRepository;
   private final ProblemCatalogService problemCatalogService;
+  private final ProblemReferenceResolver problemReferenceResolver;
   private final GroupMemberRepository groupMemberRepository;
 
   public PracticeDbService(
       PracticeRepository practiceRepository,
       PracticeItemRepository practiceItemRepository,
       ProblemCatalogService problemCatalogService,
+      ProblemReferenceResolver problemReferenceResolver,
       GroupMemberRepository groupMemberRepository) {
     this.practiceRepository = practiceRepository;
     this.practiceItemRepository = practiceItemRepository;
     this.problemCatalogService = problemCatalogService;
+    this.problemReferenceResolver = problemReferenceResolver;
     this.groupMemberRepository = groupMemberRepository;
   }
 
@@ -96,7 +99,8 @@ public class PracticeDbService implements PracticeService {
         new Practice(groupId, request.title(), request.startDate(), request.endDate(), creatorId);
     practiceRepository.save(practice);
 
-    List<ProblemResponse> problems = resolveProblems(request.problems());
+    List<ProblemResponse> problems =
+        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds());
     saveProblemItems(practice.getId(), problems);
 
     return new PracticeCreateResponse(
@@ -148,7 +152,8 @@ public class PracticeDbService implements PracticeService {
     }
 
     // 요청받은 문제 id 중 하나라도 이미 등록되어 있으면 요청 전체를 거부한다.
-    List<ProblemResponse> requestedProblems = resolveProblems(request.problems());
+    List<ProblemResponse> requestedProblems =
+        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds());
     if (hasDuplicateProblemIds(requestedProblems)) {
       throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다.");
     }
@@ -209,10 +214,6 @@ public class PracticeDbService implements PracticeService {
 
     practiceItemRepository.deleteAllByPracticeId(practiceId);
     practiceRepository.delete(practice);
-  }
-
-  private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
-    return requests.stream().map(problemCatalogService::resolveOrCreate).toList();
   }
 
   private PracticeSummaryResponse toSummaryResponse(Practice practice) {

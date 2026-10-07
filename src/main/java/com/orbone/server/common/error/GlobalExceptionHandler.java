@@ -5,6 +5,7 @@ import com.orbone.server.common.audit.AbuseAuditType;
 import com.orbone.server.common.ratelimit.RateLimitExceededException;
 import com.orbone.server.problem.service.DuplicateProblemException;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
+import com.orbone.server.problem.service.InvalidProblemReferenceRequestException;
 import com.orbone.server.problem.service.ProblemNotFoundException;
 import com.orbone.server.solution.service.SolutionInvalidDraftTransitionException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -106,6 +107,11 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(DuplicateProblemInRequestException.class)
   public ResponseEntity<ErrorResponse> handleDuplicateProblemInRequest() {
     return errorResponse(ErrorCode.DUPLICATE_PROBLEM_IN_REQUEST);
+  }
+
+  @ExceptionHandler(InvalidProblemReferenceRequestException.class)
+  public ResponseEntity<ErrorResponse> handleInvalidProblemReferenceRequest() {
+    return errorResponse(ErrorCode.INVALID_FIELD);
   }
 
   @ExceptionHandler(ProblemNotFoundException.class)

@@ -137,6 +137,10 @@ public class PracticeController {
     @ApiResponse(
         responseCode = "403",
         description = "현재 그룹 멤버가 아님",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "참조한 전역 문제를 찾을 수 없음",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping
@@ -181,7 +185,7 @@ public class PracticeController {
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "404",
-        description = "연습을 찾을 수 없음",
+        description = "연습 또는 참조한 전역 문제를 찾을 수 없음",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "409",

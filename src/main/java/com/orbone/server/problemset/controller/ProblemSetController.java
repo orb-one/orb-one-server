@@ -8,6 +8,8 @@ import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
 import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
+import com.orbone.server.problemset.dto.ProblemSetProblemsPatchRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
@@ -48,8 +50,11 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>POST /groups/{groupId}/problem-sets: 문제집 생성
  *   <li>PUT /groups/{groupId}/problem-sets/{problemSetId}: 문제집 수정
  *       (이름/문제 목록 전체 교체)
+ *   <li>PATCH /groups/{groupId}/problem-sets/{problemSetId}: 문제집 이름만 수정
  *   <li>POST /groups/{groupId}/problem-sets/{problemSetId}/problems:
  *       기존 문제집에 문제 추가
+ *   <li>PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems:
+ *       문제 연결 추가·삭제·교체 일괄 반영
  *   <li>PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}:
  *       문제집의 문제 연결 교체
  *   <li>DELETE /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}:
@@ -104,6 +109,10 @@ public class ProblemSetController {
     @ApiResponse(
         responseCode = "403",
         description = "현재 그룹 멤버가 아님",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "참조한 전역 문제를 찾을 수 없음",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PostMapping
@@ -147,7 +156,7 @@ public class ProblemSetController {
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "404",
-        description = "문제집을 찾을 수 없음",
+        description = "문제집 또는 참조한 전역 문제를 찾을 수 없음",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   @PutMapping("/{problemSetId}")
@@ -160,6 +169,37 @@ public class ProblemSetController {
         problemSetService.updateProblemSet(
             groupId, problemSetId, UUID.fromString(requesterId), request);
     return ResponseEntity.ok(response);
+  }
+
+  @Operation(summary = "문제집 이름 수정", description = "문제 목록은 유지하고 문제집 이름만 수정한다. 현재 그룹 멤버라면 수행할 수 있다.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "문제집 이름 수정 성공"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "요청 값 또는 경로 ID 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "현재 그룹 멤버가 아님",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "문제집 또는 참조한 전역 문제를 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @PatchMapping("/{problemSetId}")
+  public ResponseEntity<Void> updateProblemSetName(
+      @PathVariable UUID groupId,
+      @PathVariable UUID problemSetId,
+      @AuthenticationPrincipal String requesterId,
+      @Valid @RequestBody ProblemSetNamePatchRequest request) {
+    problemSetService.updateProblemSetName(
+        groupId, problemSetId, UUID.fromString(requesterId), request);
+    return ResponseEntity.noContent().build();
   }
 
   /**
@@ -210,6 +250,42 @@ public class ProblemSetController {
     ProblemSetAddProblemsResponse response =
         problemSetService.addProblems(groupId, problemSetId, UUID.fromString(requesterId), request);
     return ResponseEntity.ok(response);
+  }
+
+  @Operation(
+      summary = "문제집 문제 일괄 수정",
+      description = "기존 전역 문제 ID를 사용해 문제 연결의 추가·삭제·교체를 모두 검증한 뒤 한 트랜잭션으로 반영한다. 마지막 문제도 삭제할 수 있다.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "문제 연결 일괄 수정 성공"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "작업 없음, 중복·충돌 ID 또는 요청 형식 오류",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "인증 실패",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "현재 그룹 멤버가 아님",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "문제집, 삭제·교체 원본 연결 또는 전역 대상 문제를 찾을 수 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "추가·교체 대상 문제가 이미 문제집에 포함됨",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @PatchMapping("/{problemSetId}/problems")
+  public ResponseEntity<Void> patchProblems(
+      @PathVariable UUID groupId,
+      @PathVariable UUID problemSetId,
+      @AuthenticationPrincipal String requesterId,
+      @Valid @RequestBody ProblemSetProblemsPatchRequest request) {
+    problemSetService.patchProblems(groupId, problemSetId, UUID.fromString(requesterId), request);
+    return ResponseEntity.noContent().build();
   }
 
   @Operation(

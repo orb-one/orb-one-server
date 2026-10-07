@@ -7,7 +7,10 @@ import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.entity.Problem;
 import com.orbone.server.problem.repository.ProblemRepository;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.PageRequest;
@@ -16,7 +19,8 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Profile("db")
-public class ProblemCatalogService implements ProblemQueryService, ProblemAdminService {
+public class ProblemCatalogService
+    implements ProblemQueryService, ProblemAdminService, ProblemReferenceLookupService {
 
   private final ProblemRepository problemRepository;
 
@@ -27,8 +31,10 @@ public class ProblemCatalogService implements ProblemQueryService, ProblemAdminS
   /**
    * Resolves a problem for group-scoped features, creating it only when the catalog identity is
    * new. Existing global catalog metadata is intentionally left unchanged; only admin APIs may
-   * update it.
+   * update it. Kept temporarily for migration rollback only; group-scoped services no longer call
+   * this method.
    */
+  @Deprecated(forRemoval = true)
   public ProblemResponse resolveOrCreate(ProblemRequest request) {
     Problem problem =
         problemRepository
@@ -44,6 +50,24 @@ public class ProblemCatalogService implements ProblemQueryService, ProblemAdminS
                             request.url(),
                             request.difficulty())));
     return toResponse(problem);
+  }
+
+  /**
+   * Finds an existing global problem by its legacy catalog identity without creating or updating
+   * catalog data.
+   */
+  @Override
+  public ProblemResponse findExisting(ProblemRequest request) {
+    return problemRepository
+        .findByProviderAndExternalProblemId(request.provider(), request.externalProblemId())
+        .map(ProblemCatalogService::toResponse)
+        .orElseThrow(
+            () ->
+                new ProblemNotFoundException(
+                    "문제를 찾을 수 없습니다. provider="
+                        + request.provider()
+                        + ", externalProblemId="
+                        + request.externalProblemId()));
   }
 
   @Override
@@ -117,15 +141,26 @@ public class ProblemCatalogService implements ProblemQueryService, ProblemAdminS
     return toResponse(findProblem(problemId));
   }
 
+  @Override
   public List<ProblemResponse> findAll(List<UUID> ids) {
-    return ids.stream()
-        .map(
-            id ->
-                problemRepository
-                    .findById(id)
-                    .map(ProblemCatalogService::toResponse)
-                    .orElseThrow(() -> new IllegalStateException("등록된 문제를 찾을 수 없습니다: " + id)))
-        .toList();
+    if (new HashSet<>(ids).size() != ids.size()) {
+      throw new DuplicateProblemInRequestException("요청에 중복된 problemId가 포함되어 있습니다.");
+    }
+
+    Map<UUID, Problem> problemsById = new HashMap<>();
+    problemRepository
+        .findAllById(ids)
+        .forEach(problem -> problemsById.put(problem.getId(), problem));
+
+    return ids.stream().map(id -> requireProblem(problemsById, id)).toList();
+  }
+
+  private ProblemResponse requireProblem(Map<UUID, Problem> problemsById, UUID problemId) {
+    Problem problem = problemsById.get(problemId);
+    if (problem == null) {
+      throw new ProblemNotFoundException("문제를 찾을 수 없습니다. problemId=" + problemId);
+    }
+    return toResponse(problem);
   }
 
   private Problem findProblem(UUID problemId) {
