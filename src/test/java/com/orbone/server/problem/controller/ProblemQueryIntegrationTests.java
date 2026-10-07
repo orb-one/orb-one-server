@@ -11,8 +11,8 @@ import com.orbone.server.auth.jwt.JwtProvider;
 import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.ProblemListResponse;
 import com.orbone.server.problem.dto.ProblemResponse;
+import com.orbone.server.problem.service.ProblemMockCatalogService;
 import com.orbone.server.problem.service.ProblemNotFoundException;
-import com.orbone.server.problem.service.ProblemQueryService;
 import jakarta.servlet.http.Cookie;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +33,7 @@ class ProblemQueryIntegrationTests {
   @Autowired private MockMvc mockMvc;
   @Autowired private JwtProvider jwtProvider;
 
-  @MockitoBean private ProblemQueryService problemQueryService;
+  @MockitoBean private ProblemMockCatalogService problemQueryService;
 
   @Test
   void getProblemsReturnsRequestedPage() throws Exception {
