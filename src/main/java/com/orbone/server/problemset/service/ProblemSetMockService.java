@@ -2,8 +2,8 @@ package com.orbone.server.problemset.service;
 
 import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.problem.ProblemProvider;
-import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
+import com.orbone.server.problem.service.ProblemReferenceResolver;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
@@ -29,6 +29,12 @@ import org.springframework.stereotype.Service;
 @Profile("mock")
 public class ProblemSetMockService implements ProblemSetService {
 
+  private final ProblemReferenceResolver problemReferenceResolver;
+
+  public ProblemSetMockService(ProblemReferenceResolver problemReferenceResolver) {
+    this.problemReferenceResolver = problemReferenceResolver;
+  }
+
   @Override
   public ProblemSetCreateResponse createProblemSet(
       UUID groupId, UUID creatorId, ProblemSetCreateRequest request) {
@@ -41,7 +47,7 @@ public class ProblemSetMockService implements ProblemSetService {
         problemSetId,
         groupId,
         request.name(),
-        combineResponses(request.problems(), request.problemIds()),
+        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds()),
         creatorId,
         LocalDateTime.now());
   }
@@ -58,7 +64,7 @@ public class ProblemSetMockService implements ProblemSetService {
         problemSetId,
         groupId,
         request.name(),
-        toResponses(request.problems()),
+        problemReferenceResolver.resolveExisting(request.problems(), null),
         LocalDateTime.now());
   }
 
@@ -87,7 +93,7 @@ public class ProblemSetMockService implements ProblemSetService {
     return new ProblemSetAddProblemsResponse(
         problemSetId,
         groupId,
-        combineResponses(request.problems(), request.problemIds()),
+        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds()),
         LocalDateTime.now());
   }
 
@@ -163,28 +169,5 @@ public class ProblemSetMockService implements ProblemSetService {
         viewerId,
         LocalDateTime.now().minusDays(1),
         LocalDateTime.now());
-  }
-
-  private List<ProblemResponse> toResponses(List<ProblemRequest> problems) {
-    return problems.stream().map(ProblemResponse::from).toList();
-  }
-
-  private List<ProblemResponse> toResponsesById(List<UUID> problemIds) {
-    return problemIds.stream()
-        .map(
-            problemId ->
-                new ProblemResponse(
-                    problemId, ProblemProvider.SWEA, "mock-problem", "예제 문제 (Mock)", null))
-        .toList();
-  }
-
-  private List<ProblemResponse> combineResponses(
-      List<ProblemRequest> problems, List<UUID> problemIds) {
-    List<ProblemResponse> legacyResponses =
-        problems == null || problems.isEmpty() ? List.of() : toResponses(problems);
-    List<ProblemResponse> referencedResponses =
-        problemIds == null || problemIds.isEmpty() ? List.of() : toResponsesById(problemIds);
-    return java.util.stream.Stream.concat(legacyResponses.stream(), referencedResponses.stream())
-        .toList();
   }
 }

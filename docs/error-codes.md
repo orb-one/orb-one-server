@@ -186,10 +186,10 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | POST /groups/{groupId}/problem-sets | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST |
 | POST /groups/{groupId}/problem-sets | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/problem-sets | 403 | PROBLEM_SET_FORBIDDEN |
-| POST /groups/{groupId}/problem-sets | 404 | PROBLEM_NOT_FOUND (`problemIds` 입력) |
+| POST /groups/{groupId}/problem-sets | 404 | PROBLEM_NOT_FOUND |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 401 | UNAUTHENTICATED |
-| PUT /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
+| PUT /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND, PROBLEM_NOT_FOUND |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 403 | PROBLEM_SET_FORBIDDEN |
 | PATCH /groups/{groupId}/problem-sets/{problemSetId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
 | PATCH /groups/{groupId}/problem-sets/{problemSetId} | 401 | UNAUTHENTICATED |
@@ -197,7 +197,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | PATCH /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 401 | UNAUTHENTICATED |
-| POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 404 | PROBLEM_SET_NOT_FOUND, PROBLEM_NOT_FOUND (`problemIds` 입력) |
+| POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 404 | PROBLEM_SET_NOT_FOUND, PROBLEM_NOT_FOUND |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 403 | PROBLEM_SET_FORBIDDEN |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 409 | PROBLEM_ALREADY_IN_SET |
 | PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
@@ -221,9 +221,9 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 
 ### ORBONE-182 problem input compatibility
 
-- Problem-set create/add requests accept both the deprecated `problems` metadata list and the preferred `problemIds` UUID list. At least one list must be non-empty; both may be supplied together.
+- Problem-set create/add requests accept either the deprecated `problems` metadata list or the preferred `problemIds` UUID list. At least one list must be non-empty; two non-empty lists in one request return `INVALID_FIELD` (400). A null, omitted, or empty companion list is treated as absent for backward compatibility.
 - `problemIds` only references existing global catalog entries. A missing referenced UUID returns `PROBLEM_NOT_FOUND` (404), and a duplicated UUID returns `DUPLICATE_PROBLEM_IN_REQUEST` (400).
-- Deprecated `problems` input retains the existing `resolveOrCreate` behavior: an unknown provider/externalProblemId identity is created instead of returning `PROBLEM_NOT_FOUND`. The legacy whole-set PUT retains the same behavior.
+- Deprecated `problems` input looks up an existing global problem by `provider` and `externalProblemId`. Unknown identities return `PROBLEM_NOT_FOUND` (404); request metadata never creates a catalog row or changes existing metadata. The legacy whole-set PUT follows the same existing-only rule.
 - For the batch problem PATCH, an empty operation or any ID reused across add, remove, replacement-source, or replacement-target roles returns `INVALID_FIELD` (400). Missing remove/replacement-source links return `PROBLEM_NOT_IN_SET` (404); missing add/replacement targets return `PROBLEM_NOT_FOUND` (404); and targets already in the set return `PROBLEM_ALREADY_IN_SET` (409).
 
 ## Practice
@@ -245,7 +245,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | POST /groups/{groupId}/practices | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST, PRACTICE_INVALID_END_DATE |
 | POST /groups/{groupId}/practices | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/practices | 403 | PRACTICE_FORBIDDEN |
-| POST /groups/{groupId}/practices | 404 | PROBLEM_NOT_FOUND (`problemIds` 입력) |
+| POST /groups/{groupId}/practices | 404 | PROBLEM_NOT_FOUND |
 | PUT /groups/{groupId}/practices/{practiceId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, PRACTICE_INVALID_END_DATE |
 | PUT /groups/{groupId}/practices/{practiceId} | 401 | UNAUTHENTICATED |
 | PUT /groups/{groupId}/practices/{practiceId} | 404 | PRACTICE_NOT_FOUND |
@@ -253,7 +253,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | PUT /groups/{groupId}/practices/{practiceId} | 409 | PRACTICE_ALREADY_ENDED |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 401 | UNAUTHENTICATED |
-| POST /groups/{groupId}/practices/{practiceId}/problems | 404 | PRACTICE_NOT_FOUND, PROBLEM_NOT_FOUND (`problemIds` 입력) |
+| POST /groups/{groupId}/practices/{practiceId}/problems | 404 | PRACTICE_NOT_FOUND, PROBLEM_NOT_FOUND |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 403 | PRACTICE_FORBIDDEN |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PRACTICE_ALREADY_ENDED |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PROBLEM_ALREADY_IN_PRACTICE |
@@ -267,7 +267,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | DELETE /groups/{groupId}/practices/{practiceId} | 403 | PRACTICE_FORBIDDEN |
 | DELETE /groups/{groupId}/practices/{practiceId} | 404 | PRACTICE_NOT_FOUND |
 
-Practice create/add requests use the same dual-input compatibility rule: preferred `problemIds` references must already exist, while deprecated `problems` entries retain `resolveOrCreate` behavior and therefore do not return `PROBLEM_NOT_FOUND` merely because the catalog identity is new.
+Practice create/add requests use the same compatibility rule: choose one non-empty input list, and every `problemIds` UUID or deprecated `problems` identity must already exist. Missing references return `PROBLEM_NOT_FOUND` without creating or updating global problem metadata.
 
 ## Solution
 

@@ -2,8 +2,10 @@ package com.orbone.server.problem.controller;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.orbone.server.auth.jwt.JwtProvider;
@@ -306,6 +308,118 @@ class ProblemReferenceApiSmokeTests {
     verify(practiceService)
         .addProblems(
             GROUP_ID, PRACTICE_ID, USER_ID, new PracticeAddProblemsRequest(List.of(problem), null));
+  }
+
+  @Test
+  void problemSetCreationRejectsTwoNonEmptyProblemInputs() throws Exception {
+    assertMixedInputRejected(post("/groups/{groupId}/problem-sets", GROUP_ID), "\"name\":\"문제집\",");
+  }
+
+  @Test
+  void addingProblemsToProblemSetRejectsTwoNonEmptyProblemInputs() throws Exception {
+    assertMixedInputRejected(
+        post("/groups/{groupId}/problem-sets/{problemSetId}/problems", GROUP_ID, PROBLEM_SET_ID),
+        "");
+  }
+
+  @Test
+  void practiceCreationRejectsTwoNonEmptyProblemInputs() throws Exception {
+    assertMixedInputRejected(
+        post("/groups/{groupId}/practices", GROUP_ID),
+        "\"title\":\"연습\",\"startDate\":\"2030-01-01T09:00:00\","
+            + "\"endDate\":\"2030-01-01T10:00:00\",");
+  }
+
+  @Test
+  void addingProblemsToPracticeRejectsTwoNonEmptyProblemInputs() throws Exception {
+    assertMixedInputRejected(
+        post("/groups/{groupId}/practices/{practiceId}/problems", GROUP_ID, PRACTICE_ID), "");
+  }
+
+  @Test
+  void emptyLegacyCompanionKeepsExistingUuidCompatibility() throws Exception {
+    UUID problemId = UUID.randomUUID();
+
+    mockMvc
+        .perform(
+            post("/groups/{groupId}/problem-sets", GROUP_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"name\":\"문제집\",\"problems\":[],\"problemIds\":[\"" + problemId + "\"]}"))
+        .andExpect(status().isCreated());
+
+    verify(problemSetService)
+        .createProblemSet(
+            GROUP_ID, USER_ID, new ProblemSetCreateRequest("문제집", List.of(), List.of(problemId)));
+  }
+
+  @Test
+  void openApiDocumentsCompatibilityInputsAndMissingProblemResponses() throws Exception {
+    mockMvc
+        .perform(get("/v3/api-docs"))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$.components.schemas.ProblemSetCreateRequest.properties.problems.deprecated")
+                .value(true))
+        .andExpect(
+            jsonPath("$.components.schemas.ProblemSetCreateRequest.properties.problemIds").exists())
+        .andExpect(
+            jsonPath("$.paths['/groups/{groupId}/problem-sets'].post.responses['404']").exists())
+        .andExpect(
+            jsonPath("$.paths['/groups/{groupId}/practices'].post.responses['404']").exists());
+  }
+
+  @Test
+  void omittedProblemInputsRemainInvalid() throws Exception {
+    mockMvc
+        .perform(
+            post("/groups/{groupId}/problem-sets", GROUP_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"문제집\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_FIELD"));
+
+    verifyNoInteractions(problemSetService);
+  }
+
+  @Test
+  void malformedProblemIdRemainsMalformedRequest() throws Exception {
+    mockMvc
+        .perform(
+            post("/groups/{groupId}/problem-sets", GROUP_ID)
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"문제집\",\"problemIds\":[\"not-a-uuid\"]}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+
+    verifyNoInteractions(problemSetService);
+  }
+
+  private void assertMixedInputRejected(
+      org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
+      String prefix)
+      throws Exception {
+    UUID problemId = UUID.randomUUID();
+    mockMvc
+        .perform(
+            request
+                .cookie(accessCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{"
+                        + prefix
+                        + "\"problems\":["
+                        + legacyProblemJson()
+                        + "],\"problemIds\":[\""
+                        + problemId
+                        + "\"]}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_FIELD"));
+
+    verifyNoInteractions(problemSetService, practiceService);
   }
 
   private Cookie accessCookie() {

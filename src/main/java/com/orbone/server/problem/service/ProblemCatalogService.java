@@ -19,7 +19,8 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Profile("db")
-public class ProblemCatalogService implements ProblemQueryService, ProblemAdminService {
+public class ProblemCatalogService
+    implements ProblemQueryService, ProblemAdminService, ProblemReferenceLookupService {
 
   private final ProblemRepository problemRepository;
 
@@ -55,6 +56,7 @@ public class ProblemCatalogService implements ProblemQueryService, ProblemAdminS
    * Finds an existing global problem by its legacy catalog identity without creating or updating
    * catalog data.
    */
+  @Override
   public ProblemResponse findExisting(ProblemRequest request) {
     return problemRepository
         .findByProviderAndExternalProblemId(request.provider(), request.externalProblemId())
@@ -139,6 +141,7 @@ public class ProblemCatalogService implements ProblemQueryService, ProblemAdminS
     return toResponse(findProblem(problemId));
   }
 
+  @Override
   public List<ProblemResponse> findAll(List<UUID> ids) {
     if (new HashSet<>(ids).size() != ids.size()) {
       throw new DuplicateProblemInRequestException("요청에 중복된 problemId가 포함되어 있습니다.");
