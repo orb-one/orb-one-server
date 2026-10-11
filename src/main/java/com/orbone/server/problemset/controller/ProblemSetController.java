@@ -28,6 +28,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -70,7 +71,9 @@ import org.springframework.web.bind.annotation.RestController;
  * 클라이언트가 다른 사용자의 ID를 body로 지정할 수 없다.
  */
 @RestController
-@RequestMapping("/groups/{groupId}/problem-sets")
+@RequestMapping(
+    value = "/groups/{groupId}/problem-sets",
+    produces = MediaType.APPLICATION_JSON_VALUE)
 @RequireActiveUser
 @Tag(name = "ProblemSet", description = "문제집 관련 API")
 @SecurityRequirement(name = "accessCookie")

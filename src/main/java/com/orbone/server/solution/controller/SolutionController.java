@@ -21,6 +21,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -48,7 +49,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 식별은 인증 principal(@AuthenticationPrincipal)로 결정한다.
  */
 @RestController
-@RequestMapping("/solutions")
+@RequestMapping(value = "/solutions", produces = MediaType.APPLICATION_JSON_VALUE)
 @RequireActiveUser
 @Tag(name = "Solution", description = "풀이 관련 API")
 @SecurityRequirement(name = "accessCookie")

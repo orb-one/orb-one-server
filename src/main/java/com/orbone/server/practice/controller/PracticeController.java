@@ -22,6 +22,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -50,7 +51,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 클라이언트가 다른 사용자의 ID를 body로 지정할 수 없다.
  */
 @RestController
-@RequestMapping("/groups/{groupId}/practices")
+@RequestMapping(value = "/groups/{groupId}/practices", produces = MediaType.APPLICATION_JSON_VALUE)
 @RequireActiveUser
 @Tag(name = "Practice", description = "연습(가상 대회/세션) 관련 API")
 @SecurityRequirement(name = "accessCookie")

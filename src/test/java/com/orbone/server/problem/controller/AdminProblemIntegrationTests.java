@@ -120,6 +120,26 @@ class AdminProblemIntegrationTests {
   }
 
   @Test
+  void unsupportedResponseTypeIsRejectedBeforeProblemCreation() throws Exception {
+    when(userAccountRepository.findById(ADMIN_ID)).thenReturn(Optional.of(admin(ADMIN_ID)));
+
+    mockMvc
+        .perform(
+            post("/admin/problems")
+                .cookie(accessCookie(ADMIN_ID))
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_XML)
+                .content(
+                    """
+                    {"provider":"BOJ","externalProblemId":"1000","name":"A+B",
+                     "url":"https://www.acmicpc.net/problem/1000","difficulty":"BRONZE_5"}
+                    """))
+        .andExpect(status().isNotAcceptable());
+
+    verify(problemAdminService, never()).createProblem(any());
+  }
+
+  @Test
   void normalUserCannotUpdateProblem() throws Exception {
     when(userAccountRepository.findById(USER_ID)).thenReturn(Optional.of(user(USER_ID)));
 

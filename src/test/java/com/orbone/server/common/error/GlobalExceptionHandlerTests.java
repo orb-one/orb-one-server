@@ -52,4 +52,12 @@ class GlobalExceptionHandlerTests {
     assertThat(response.getBody()).isNotNull();
     assertThat(response.getBody().code()).isEqualTo(ErrorCode.RATE_LIMITED);
   }
+
+  @Test
+  void unacceptableResponseTypeReturnsEmptyNotAcceptableResponse() {
+    ResponseEntity<Void> response = globalExceptionHandler.handleMediaTypeNotAcceptable();
+
+    assertThat(response.getStatusCode().value()).isEqualTo(406);
+    assertThat(response.getBody()).isNull();
+  }
 }

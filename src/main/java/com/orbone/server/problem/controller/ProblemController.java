@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,7 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/problems")
+@RequestMapping(value = "/problems", produces = MediaType.APPLICATION_JSON_VALUE)
 @RequireActiveUser
 @Tag(name = "Problem", description = "문제 카탈로그 조회 API")
 @SecurityRequirement(name = "accessCookie")
