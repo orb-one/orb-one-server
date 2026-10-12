@@ -4,7 +4,9 @@ This document lists application error codes exposed by the server API.
 
 ## Common response format
 
-All API errors use the following JSON structure. `fieldErrors` is included only for field validation errors.
+API responses use `application/json`. Clients should send `Accept: application/json` or a compatible wildcard such as `*/*`. An unsupported response type is rejected with `406 Not Acceptable` before the controller runs, so a write request does not mutate server state. The 406 response intentionally has no body because the client did not accept JSON.
+
+All other API errors use the following JSON structure. `fieldErrors` is included only for field validation errors.
 
 ```json
 {
@@ -31,6 +33,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | INVALID_PATH_VARIABLE | 400 | 요청 경로 값이 올바르지 않습니다. | UUID 등 경로 또는 조회 조건 값의 형식이 잘못된 경우 |
 | METHOD_NOT_ALLOWED | 405 | 지원하지 않는 HTTP 메서드입니다. | 해당 경로가 요청 메서드를 지원하지 않는 경우 |
 | UNSUPPORTED_MEDIA_TYPE | 415 | 지원하지 않는 콘텐츠 형식입니다. | API가 받지 않는 `Content-Type`인 경우 |
+| _(no application code)_ | 406 | _(empty body)_ | JSON과 호환되지 않는 `Accept` 헤더를 보낸 경우. 컨트롤러 실행 전에 거부됨 |
 | INTERNAL_SERVER_ERROR | 500 | 서버 내부 오류가 발생했습니다. | 처리하지 못한 서버 예외. `requestId`로 로그 추적 |
 | DUPLICATE_PROBLEM_IN_REQUEST | 400 | 요청에 중복된 문제가 포함되어 있습니다. | 한 요청 본문에 같은 provider와 externalProblemId가 반복되거나 같은 `problemId`가 중복된 경우 |
 

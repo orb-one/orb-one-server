@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/admin/problems")
+@RequestMapping(value = "/admin/problems", produces = MediaType.APPLICATION_JSON_VALUE)
 @RequireAdmin
 @Tag(name = "Admin Problem", description = "전역 관리자용 문제 카탈로그 관리 API")
 @SecurityRequirement(name = "accessCookie")

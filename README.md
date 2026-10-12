@@ -288,6 +288,8 @@ OpenAPI JSON은 다음 주소에서 확인할 수 있습니다.
 http://localhost:8080/v3/api-docs
 ```
 
+모든 API 응답 형식은 `application/json`입니다. 클라이언트는 `Accept: application/json` 또는 `*/*`를 사용해야 합니다. JSON과 호환되지 않는 응답 형식을 요청하면 컨트롤러 실행 전에 본문 없는 `406 Not Acceptable` 응답을 반환합니다.
+
 ## API Status
 
 ### Auth
