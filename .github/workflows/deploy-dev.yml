@@ -29,9 +29,13 @@ jobs:
       - name: Build and deploy
         env:
           COMPOSE_PROJECT: orb-one-server
-          DEPLOY_DIR: /home/zener/Projects/orb-one-server-development
+          DEPLOY_DIR: ${{ vars.DEV_DEPLOY_DIR }}
           DEPLOY_ENV_FILE: ${{ vars.DEV_DEPLOY_ENV_FILE }}
         run: |
+          if [ -z "$DEPLOY_DIR" ]; then
+            echo "::error::DEV_DEPLOY_DIR repository variable is not configured."
+            exit 1
+          fi
           if [ -z "$DEPLOY_ENV_FILE" ]; then
             echo "::error::DEV_DEPLOY_ENV_FILE repository variable is not configured."
             exit 1
@@ -55,7 +59,11 @@ jobs:
             --exclude='.secrets/' \
             ./ "$DEPLOY_DIR/"
           cd "$DEPLOY_DIR"
-          docker compose -p "$COMPOSE_PROJECT" --env-file "$DEPLOY_ENV_FILE" up -d --build --remove-orphans
+          docker compose \
+            -f "$DEPLOY_DIR/docker-compose.yml" \
+            -p "$COMPOSE_PROJECT" \
+            --env-file "$DEPLOY_ENV_FILE" \
+            up -d --build --remove-orphans
           for attempt in $(seq 1 20); do
             if curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:${APP_HOST_PORT}/swagger-ui/index.html"; then
               printf '%s\n' "$GITHUB_SHA" > .deployment-revision.tmp

@@ -125,12 +125,18 @@ Jetson에서는 동일한 Compose 파일을 서로 다른 project name과 환경
 
 | 환경 | Branch | Compose project | 환경 파일 | 배포 방식 |
 | --- | --- | --- | --- | --- |
-| Development | `dev` | `orb-one-server` | `.env.docker` | GitHub Actions 수동 실행 |
-| Production | `master` | `orb-one-production` | `.env.production.docker` | `master` push 후 자동 배포 |
+| Development | `dev` | `orb-one-server` | `DEV_DEPLOY_ENV_FILE`이 가리키는 호스트 파일 | GitHub Actions 수동 실행 |
+| Production | `master` | `orb-one-production` | `PRODUCTION_DEPLOY_ENV_FILE`이 가리키는 호스트 파일 | `master` push 후 자동 배포 |
 
-배포 runner의 환경 파일 위치는 저장소에 직접 기록하지 않습니다. GitHub Actions
-repository variable `DEV_DEPLOY_ENV_FILE`과 `PRODUCTION_DEPLOY_ENV_FILE`에 각각의
-절대 경로를 설정합니다.
+배포 runner의 호스트 경로는 저장소에 직접 기록하지 않습니다. GitHub Actions
+repository variable `DEV_DEPLOY_DIR`, `DEV_DEPLOY_ENV_FILE`,
+`PRODUCTION_DEPLOY_DIR`, `PRODUCTION_DEPLOY_ENV_FILE`,
+`PRODUCTION_DEPLOY_OVERRIDE_FILE`에 각각의 절대 경로를 설정합니다.
+
+Jetson의 개발 및 운영 배포 소스는 서로 다른 디렉터리에 두고, 호스트 전용 환경파일과
+secret도 환경별 설정 디렉터리에 분리합니다. CD workflow는 Compose 기본 파일과
+운영 override 파일을 명시적으로 지정하므로 이전 실행 디렉터리나 `COMPOSE_FILE`
+환경변수에 의존하지 않습니다.
 
 두 환경 파일에는 서로 다른 `APP_HOST_PORT`, `DB_HOST_PORT`, DB credentials,
 `AUTH_JWT_SECRET`, CAPTCHA secret file을 설정해야 합니다. 운영 secret을 개발 환경과
@@ -207,8 +213,16 @@ health check가 통과한 뒤 앱을 시작해 Swagger readiness를 확인합니
 운영 환경은 다음 명령으로 별도 확인합니다.
 
 ```bash
-docker compose -p orb-one-production --env-file .env.production.docker ps
-docker compose -p orb-one-production --env-file .env.production.docker logs -f orbone-server
+docker compose \
+  -f "$PRODUCTION_DEPLOY_DIR/docker-compose.yml" \
+  -f "$PRODUCTION_DEPLOY_OVERRIDE_FILE" \
+  -p orb-one-production \
+  --env-file "$PRODUCTION_DEPLOY_ENV_FILE" ps
+docker compose \
+  -f "$PRODUCTION_DEPLOY_DIR/docker-compose.yml" \
+  -f "$PRODUCTION_DEPLOY_OVERRIDE_FILE" \
+  -p orb-one-production \
+  --env-file "$PRODUCTION_DEPLOY_ENV_FILE" logs -f orbone-server
 ```
 
 ## Project Structure
