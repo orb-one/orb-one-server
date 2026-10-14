@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
+import com.orbone.server.practice.entity.Practice;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class PracticeTimeContractTests {
@@ -62,5 +64,15 @@ class PracticeTimeContractTests {
 
     assertThat(request.startDate()).isEqualTo(LocalDateTime.parse("2026-10-12T00:30:00"));
     assertThat(request.endDate()).isEqualTo(LocalDateTime.parse("2026-10-12T01:30:00"));
+  }
+
+  @Test
+  void practiceEndsOnlyAfterTheExclusiveUtcBoundary() {
+    LocalDateTime endDate = LocalDateTime.parse("2026-10-12T15:00:00");
+    Practice practice =
+        new Practice(UUID.randomUUID(), "경계 테스트", endDate.minusDays(1), endDate, UUID.randomUUID());
+
+    assertThat(practice.isEndedAt(endDate)).isFalse();
+    assertThat(practice.isEndedAt(endDate.plusSeconds(1))).isTrue();
   }
 }
