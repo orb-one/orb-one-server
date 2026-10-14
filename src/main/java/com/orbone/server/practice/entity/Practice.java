@@ -77,7 +77,7 @@ public class Practice {
     this.endDate = endDate;
   }
 
-  /** 전달된 UTC 현재 시각이 UTC로 저장된 배타적 end_date에 도달했는지 확인한다. */
+  /** 전달된 UTC 현재 시각이 UTC로 저장된 end_date에 도달했는지 확인한다. */
   public boolean isEndedAt(LocalDateTime currentUtc) {
     return !currentUtc.isBefore(this.endDate);
   }
