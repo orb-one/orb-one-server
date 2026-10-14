@@ -28,7 +28,7 @@ public interface PracticeService {
 
   /**
    * 그룹 안에 연습을 생성한다. 그룹 멤버라면 누구나 생성할 수 있다.
-   * endDate가 현재 시각보다 과거면 거부된다.
+   * startDate가 endDate보다 앞서지 않거나 endDate가 현재 시각 이후가 아니면 거부된다.
    *
    * @param groupId   연습이 속할 그룹의 ID
    * @param creatorId 인증된 연습 생성자 ID
@@ -40,7 +40,7 @@ public interface PracticeService {
 
   /**
    * 연습의 이름과 기간(시작/종료 시각)을 수정한다. 문제 목록은 건드리지 않는다.
-   * 현재 그룹 멤버라면 수정 가능하며, 이미 종료된 연습이거나 새 endDate가 과거면 거부된다.
+   * 현재 그룹 멤버라면 수정 가능하며, 이미 종료된 연습이거나 새 기간이 유효하지 않으면 거부된다.
    *
    * @param groupId     연습이 속한 그룹의 ID
    * @param practiceId  수정할 연습의 ID

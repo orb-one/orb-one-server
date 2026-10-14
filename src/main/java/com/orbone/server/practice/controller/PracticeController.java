@@ -113,7 +113,7 @@ public class PracticeController {
   }
 
   /**
-   * 그룹 안에 새 연습을 생성한다. endDate가 현재 시각보다 과거면 거부된다.
+   * 그룹 안에 새 연습을 생성한다. startDate가 endDate보다 앞서지 않거나 endDate가 현재 시각 이후가 아니면 거부된다.
    * 인증된 사용자가 생성자(created_by)로 저장된다.
    *
    * @param groupId   연습이 속할 그룹의 ID
@@ -121,7 +121,7 @@ public class PracticeController {
    * @param request   생성 요청 (이름, 시작/종료 시각, 문제 목록)
    * @return 생성된 연습 정보 (201 Created)
    */
-  @Operation(summary = "연습 생성", description = "그룹 안에 새 연습을 생성한다. 종료 시각은 현재 시각보다 이후여야 한다.")
+  @Operation(summary = "연습 생성", description = "그룹 안에 새 연습을 생성한다. 종료 시각은 시작 시각과 현재 시각보다 이후여야 한다.")
   @ApiResponses({
     @ApiResponse(
         responseCode = "201",
@@ -129,7 +129,7 @@ public class PracticeController {
         content = @Content(schema = @Schema(implementation = PracticeCreateResponse.class))),
     @ApiResponse(
         responseCode = "400",
-        description = "요청 값, 그룹 ID 형식 또는 종료 시각 오류",
+        description = "요청 값, 그룹 ID 형식 또는 연습 기간 오류",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",
@@ -156,7 +156,7 @@ public class PracticeController {
 
   /**
    * 연습의 이름과 기간(시작/종료 시각)을 수정한다. 문제 목록은 건드리지 않는다.
-   * 현재 그룹 멤버라면 가능하며, 이미 종료된 연습이거나 새 endDate가 과거면 거부된다.
+   * 현재 그룹 멤버라면 가능하며, 이미 종료된 연습이거나 새 기간이 유효하지 않으면 거부된다.
    *
    * @param groupId     연습이 속한 그룹의 ID
    * @param practiceId  수정할 연습의 ID
@@ -174,7 +174,7 @@ public class PracticeController {
         content = @Content(schema = @Schema(implementation = PracticeUpdateResponse.class))),
     @ApiResponse(
         responseCode = "400",
-        description = "요청 값, 경로 ID 형식 또는 종료 시각 오류",
+        description = "요청 값, 경로 ID 형식 또는 연습 기간 오류",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "401",

@@ -17,8 +17,9 @@ import java.util.UUID;
 /**
  * POST /groups/{groupId}/practices (연습 생성) 요청 DTO.
  *
- * endDate는 필수이며, 서비스 계층에서 "현재 시각보다 이후인지" 검증한다
- * (과거 시각이면 ErrorCode.PRACTICE_INVALID_END_DATE로 거부).
+ * startDate와 endDate는 필수이며, 서비스 계층에서 "startDate < endDate"이고
+ * endDate가 현재 시각보다 이후인지 검증한다
+ * (유효하지 않은 기간이면 ErrorCode.PRACTICE_INVALID_END_DATE로 거부).
  *
  * 연습 생성자는 access_token Cookie의 인증 principal로 결정하며, 클라이언트가 임의로
  * 지정할 수 없다 (ID 위조 방지를 위해 body에서 제거함).
@@ -34,7 +35,9 @@ public record PracticeCreateRequest(
         @JsonDeserialize(using = PracticeUtcDateTimeDeserializer.class)
         LocalDateTime startDate,
     @NotNull(message = "종료 시각은 필수입니다.")
-        @Schema(description = "연습 종료 시각 (현재 시각보다 이후여야 함)", example = "2026-07-28T00:00:00+09:00")
+        @Schema(
+            description = "연습 종료 시각 (시작 시각과 현재 시각보다 이후여야 함)",
+            example = "2026-07-28T00:00:00+09:00")
         @JsonDeserialize(using = PracticeUtcDateTimeDeserializer.class)
         LocalDateTime endDate,
     @Valid

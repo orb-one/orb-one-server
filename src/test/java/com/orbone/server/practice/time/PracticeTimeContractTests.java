@@ -67,12 +67,13 @@ class PracticeTimeContractTests {
   }
 
   @Test
-  void practiceEndsOnlyAfterTheExclusiveUtcBoundary() {
+  void practiceEndsAtTheExclusiveUtcBoundary() {
     LocalDateTime endDate = LocalDateTime.parse("2026-10-12T15:00:00");
     Practice practice =
         new Practice(UUID.randomUUID(), "경계 테스트", endDate.minusDays(1), endDate, UUID.randomUUID());
 
-    assertThat(practice.isEndedAt(endDate)).isFalse();
+    assertThat(practice.isEndedAt(endDate.minusNanos(1))).isFalse();
+    assertThat(practice.isEndedAt(endDate)).isTrue();
     assertThat(practice.isEndedAt(endDate.plusSeconds(1))).isTrue();
   }
 }

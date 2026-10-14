@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.orbone.server.practice.dto.PracticeCreateRequest;
+import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.problem.service.ProblemMockCatalogService;
 import com.orbone.server.problem.service.ProblemNotFoundException;
 import com.orbone.server.problem.service.ProblemReferenceResolver;
@@ -62,6 +63,53 @@ class PracticeMockServiceTests {
                         new PracticeCreateRequest(
                             "연습", start, start.plusHours(1), List.of(UUID.randomUUID()))))
         .isInstanceOf(ProblemNotFoundException.class);
+  }
+
+  @Test
+  void createPracticeRejectsEqualOrReversedTimeRange() {
+    LocalDateTime future = LocalDateTime.now().plusDays(1);
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .createPractice(
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        new PracticeCreateRequest("같은 시각", future, future, List.of())))
+        .isInstanceOf(PracticeInvalidEndDateException.class);
+    assertThatThrownBy(
+            () ->
+                service()
+                    .createPractice(
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        new PracticeCreateRequest(
+                            "역전 시각", future.plusMinutes(1), future, List.of())))
+        .isInstanceOf(PracticeInvalidEndDateException.class);
+  }
+
+  @Test
+  void updatePracticeRejectsEqualOrReversedTimeRange() {
+    LocalDateTime future = LocalDateTime.now().plusDays(1);
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .updatePractice(
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        new PracticeUpdateRequest("같은 시각", future, future)))
+        .isInstanceOf(PracticeInvalidEndDateException.class);
+    assertThatThrownBy(
+            () ->
+                service()
+                    .updatePractice(
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        new PracticeUpdateRequest("역전 시각", future.plusMinutes(1), future)))
+        .isInstanceOf(PracticeInvalidEndDateException.class);
   }
 
   private PracticeMockService service() {

@@ -78,7 +78,7 @@ public class PracticeMockService implements PracticeService {
   @Override
   public PracticeCreateResponse createPractice(
       UUID groupId, UUID creatorId, PracticeCreateRequest request) {
-    validateEndDateNotInPast(request.endDate());
+    PracticeScheduleValidator.validate(request.startDate(), request.endDate());
 
     UUID practiceId = UUID.randomUUID();
     return new PracticeCreateResponse(
@@ -100,7 +100,7 @@ public class PracticeMockService implements PracticeService {
     //   2. requesterId가 현재 그룹 멤버가 아니면 PracticeForbiddenException
     //   3. 기존 연습이 이미 종료됐으면(Practice.isEnded()) PracticeAlreadyEndedException
     // mock 단계에서는 저장된 상태가 없어 이 검증들은 하지 않고, 입력값 검증만 한다.
-    validateEndDateNotInPast(request.endDate());
+    PracticeScheduleValidator.validate(request.startDate(), request.endDate());
 
     return new PracticeUpdateResponse(
         practiceId,
@@ -136,11 +136,5 @@ public class PracticeMockService implements PracticeService {
     // 실제 DB 버전에서는 연습의 그룹 소속과 요청자의 현재 멤버십을 확인한 뒤,
     // 생성자 또는 그룹 OWNER만 practice_item과 practice를 순서대로 삭제한다.
     // 종료된 연습도 삭제 가능하며, mock은 저장 상태가 없으므로 성공 응답(204)을 위한 호출만 지원한다.
-  }
-
-  private void validateEndDateNotInPast(LocalDateTime endDate) {
-    if (endDate.isBefore(PracticeTime.nowUtc())) {
-      throw new PracticeInvalidEndDateException("종료 시각은 현재 시각보다 이후여야 합니다. endDate=" + endDate);
-    }
   }
 }
