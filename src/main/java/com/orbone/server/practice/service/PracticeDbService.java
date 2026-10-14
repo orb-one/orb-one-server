@@ -15,6 +15,7 @@ import com.orbone.server.practice.entity.Practice;
 import com.orbone.server.practice.entity.PracticeItem;
 import com.orbone.server.practice.repository.PracticeItemRepository;
 import com.orbone.server.practice.repository.PracticeRepository;
+import com.orbone.server.practice.time.PracticeTime;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemCatalogService;
@@ -80,12 +81,12 @@ public class PracticeDbService implements PracticeService {
         practice.getId(),
         practice.getGroupId(),
         practice.getName(),
-        practice.getStartDate(),
-        practice.getEndDate(),
+        PracticeTime.utcToInstant(practice.getStartDate()),
+        PracticeTime.utcToInstant(practice.getEndDate()),
         problems,
         practice.getCreatedBy(),
-        practice.getCreatedAt(),
-        practice.getUpdatedAt());
+        PracticeTime.utcToInstant(practice.getCreatedAt()),
+        PracticeTime.utcToInstant(practice.getUpdatedAt()));
   }
 
   @Override
@@ -107,11 +108,11 @@ public class PracticeDbService implements PracticeService {
         practice.getId(),
         practice.getGroupId(),
         practice.getName(),
-        practice.getStartDate(),
-        practice.getEndDate(),
+        PracticeTime.utcToInstant(practice.getStartDate()),
+        PracticeTime.utcToInstant(practice.getEndDate()),
         problems,
         practice.getCreatedBy(),
-        practice.getCreatedAt());
+        PracticeTime.utcToInstant(practice.getCreatedAt()));
   }
 
   @Override
@@ -122,7 +123,7 @@ public class PracticeDbService implements PracticeService {
     validateGroupMember(practice.getGroupId(), requesterId);
 
     // 이미 종료된 연습은 이름/기간 수정 자체를 막는다.
-    if (practice.isEnded()) {
+    if (practice.isEndedAt(PracticeTime.nowUtc())) {
       throw new PracticeAlreadyEndedException("종료된 연습은 수정할 수 없습니다. practiceId=" + practiceId);
     }
 
@@ -134,9 +135,9 @@ public class PracticeDbService implements PracticeService {
         practice.getId(),
         practice.getGroupId(),
         practice.getName(),
-        practice.getStartDate(),
-        practice.getEndDate(),
-        practice.getUpdatedAt());
+        PracticeTime.utcToInstant(practice.getStartDate()),
+        PracticeTime.utcToInstant(practice.getEndDate()),
+        PracticeTime.utcToInstant(practice.getUpdatedAt()));
   }
 
   @Override
@@ -147,7 +148,7 @@ public class PracticeDbService implements PracticeService {
     validateGroupMember(practice.getGroupId(), requesterId);
 
     // 종료된 연습에는 문제 등록(및 조회)이 불가능하다.
-    if (practice.isEnded()) {
+    if (practice.isEndedAt(PracticeTime.nowUtc())) {
       throw new PracticeAlreadyEndedException("종료된 연습에는 문제를 등록할 수 없습니다. practiceId=" + practiceId);
     }
 
@@ -178,7 +179,10 @@ public class PracticeDbService implements PracticeService {
     List<ProblemResponse> allProblems = problemCatalogService.findAll(allProblemIds);
 
     return new PracticeAddProblemsResponse(
-        practice.getId(), practice.getGroupId(), allProblems, practice.getUpdatedAt());
+        practice.getId(),
+        practice.getGroupId(),
+        allProblems,
+        PracticeTime.utcToInstant(practice.getUpdatedAt()));
   }
 
   @Override
@@ -187,7 +191,7 @@ public class PracticeDbService implements PracticeService {
     Practice practice = findAndValidateGroup(practiceId, groupId);
     validateGroupMember(practice.getGroupId(), requesterId);
 
-    if (practice.isEnded()) {
+    if (practice.isEndedAt(PracticeTime.nowUtc())) {
       throw new PracticeAlreadyEndedException("종료된 연습에서는 문제를 제거할 수 없습니다. practiceId=" + practiceId);
     }
 
@@ -221,11 +225,11 @@ public class PracticeDbService implements PracticeService {
         practice.getId(),
         practice.getGroupId(),
         practice.getName(),
-        practice.getStartDate(),
-        practice.getEndDate(),
+        PracticeTime.utcToInstant(practice.getStartDate()),
+        PracticeTime.utcToInstant(practice.getEndDate()),
         practice.getCreatedBy(),
-        practice.getCreatedAt(),
-        practice.getUpdatedAt());
+        PracticeTime.utcToInstant(practice.getCreatedAt()),
+        PracticeTime.utcToInstant(practice.getUpdatedAt()));
   }
 
   private void saveProblemItems(UUID practiceId, List<ProblemResponse> problems) {
@@ -277,7 +281,7 @@ public class PracticeDbService implements PracticeService {
 
   /** 종료 시각이 현재 시각보다 과거인지 확인한다. */
   private void validateEndDateNotInPast(LocalDateTime endDate) {
-    if (endDate.isBefore(LocalDateTime.now())) {
+    if (endDate.isBefore(PracticeTime.nowUtc())) {
       throw new PracticeInvalidEndDateException("종료 시각은 현재 시각보다 이후여야 합니다. endDate=" + endDate);
     }
   }

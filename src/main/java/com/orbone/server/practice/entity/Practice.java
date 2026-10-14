@@ -77,9 +77,9 @@ public class Practice {
     this.endDate = endDate;
   }
 
-  /** 현재 시각이 end_date를 지났는지(연습이 종료됐는지) 확인한다. */
-  public boolean isEnded() {
-    return LocalDateTime.now().isAfter(this.endDate);
+  /** 전달된 UTC 현재 시각이 UTC로 저장된 end_date를 지났는지 확인한다. */
+  public boolean isEndedAt(LocalDateTime currentUtc) {
+    return currentUtc.isAfter(this.endDate);
   }
 
   public UUID getId() {

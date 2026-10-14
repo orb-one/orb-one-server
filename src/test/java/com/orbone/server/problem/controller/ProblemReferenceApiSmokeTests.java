@@ -243,8 +243,8 @@ class ProblemReferenceApiSmokeTests {
             USER_ID,
             new PracticeCreateRequest(
                 "연습",
-                LocalDateTime.parse("2030-01-01T09:00:00"),
-                LocalDateTime.parse("2030-01-01T10:00:00"),
+                LocalDateTime.parse("2030-01-01T00:00:00"),
+                LocalDateTime.parse("2030-01-01T01:00:00"),
                 List.of(problemId)));
   }
 
@@ -270,8 +270,8 @@ class ProblemReferenceApiSmokeTests {
             USER_ID,
             new PracticeCreateRequest(
                 "연습",
-                LocalDateTime.parse("2030-01-01T09:00:00"),
-                LocalDateTime.parse("2030-01-01T10:00:00"),
+                LocalDateTime.parse("2030-01-01T00:00:00"),
+                LocalDateTime.parse("2030-01-01T01:00:00"),
                 List.of(problem),
                 null));
   }
