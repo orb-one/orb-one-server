@@ -8,6 +8,7 @@ import com.orbone.server.practice.dto.PracticeDetailResponse;
 import com.orbone.server.practice.dto.PracticeSummaryResponse;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateResponse;
+import com.orbone.server.practice.time.PracticeTime;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemReferenceResolver;
 import java.time.LocalDateTime;
@@ -40,28 +41,28 @@ public class PracticeMockService implements PracticeService {
 
   @Override
   public List<PracticeSummaryResponse> getPractices(UUID groupId, UUID requesterId) {
-    LocalDateTime now = LocalDateTime.now();
+    LocalDateTime now = PracticeTime.nowUtc();
     return List.of(
         new PracticeSummaryResponse(
             MOCK_PRACTICE_ID,
             groupId,
             "연습 예시 (Mock)",
-            now.minusDays(1),
-            now.plusDays(6),
+            PracticeTime.utcToInstant(now.minusDays(1)),
+            PracticeTime.utcToInstant(now.plusDays(6)),
             requesterId,
-            now.minusDays(2),
-            now));
+            PracticeTime.utcToInstant(now.minusDays(2)),
+            PracticeTime.utcToInstant(now)));
   }
 
   @Override
   public PracticeDetailResponse getPractice(UUID groupId, UUID practiceId, UUID requesterId) {
-    LocalDateTime now = LocalDateTime.now();
+    LocalDateTime now = PracticeTime.nowUtc();
     return new PracticeDetailResponse(
         practiceId,
         groupId,
         "연습 예시 (Mock)",
-        now.minusDays(1),
-        now.plusDays(6),
+        PracticeTime.utcToInstant(now.minusDays(1)),
+        PracticeTime.utcToInstant(now.plusDays(6)),
         List.of(
             new ProblemResponse(
                 MOCK_PROBLEM_ID,
@@ -70,8 +71,8 @@ public class PracticeMockService implements PracticeService {
                 "A+B",
                 "https://www.acmicpc.net/problem/1000")),
         requesterId,
-        now.minusDays(2),
-        now);
+        PracticeTime.utcToInstant(now.minusDays(2)),
+        PracticeTime.utcToInstant(now));
   }
 
   @Override
@@ -84,11 +85,11 @@ public class PracticeMockService implements PracticeService {
         practiceId,
         groupId,
         request.title(),
-        request.startDate(),
-        request.endDate(),
+        PracticeTime.utcToInstant(request.startDate()),
+        PracticeTime.utcToInstant(request.endDate()),
         problemReferenceResolver.resolveExisting(request.problems(), request.problemIds()),
         creatorId,
-        LocalDateTime.now());
+        PracticeTime.utcToInstant(PracticeTime.nowUtc()));
   }
 
   @Override
@@ -105,9 +106,9 @@ public class PracticeMockService implements PracticeService {
         practiceId,
         groupId,
         request.title(),
-        request.startDate(),
-        request.endDate(),
-        LocalDateTime.now());
+        PracticeTime.utcToInstant(request.startDate()),
+        PracticeTime.utcToInstant(request.endDate()),
+        PracticeTime.utcToInstant(PracticeTime.nowUtc()));
   }
 
   @Override
@@ -121,7 +122,7 @@ public class PracticeMockService implements PracticeService {
         practiceId,
         groupId,
         problemReferenceResolver.resolveExisting(request.problems(), request.problemIds()),
-        LocalDateTime.now());
+        PracticeTime.utcToInstant(PracticeTime.nowUtc()));
   }
 
   @Override
@@ -138,7 +139,7 @@ public class PracticeMockService implements PracticeService {
   }
 
   private void validateEndDateNotInPast(LocalDateTime endDate) {
-    if (endDate.isBefore(LocalDateTime.now())) {
+    if (endDate.isBefore(PracticeTime.nowUtc())) {
       throw new PracticeInvalidEndDateException("종료 시각은 현재 시각보다 이후여야 합니다. endDate=" + endDate);
     }
   }
