@@ -119,6 +119,36 @@ class PracticeDbServiceTests {
   }
 
   @Test
+  void createPracticeRejectsEqualOrReversedTimeRangeBeforeSaving() {
+    UUID groupId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    LocalDateTime future = LocalDateTime.now().plusDays(1);
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .createPractice(
+                        groupId,
+                        creatorId,
+                        new PracticeCreateRequest("같은 시각", future, future, List.of())))
+        .isInstanceOf(PracticeInvalidEndDateException.class);
+    assertThatThrownBy(
+            () ->
+                service()
+                    .createPractice(
+                        groupId,
+                        creatorId,
+                        new PracticeCreateRequest(
+                            "역전 시각", future.plusMinutes(1), future, List.of())))
+        .isInstanceOf(PracticeInvalidEndDateException.class);
+
+    verify(practiceRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    verifyNoInteractions(problemCatalogService, practiceItemRepository);
+  }
+
+  @Test
   void removeProblemDeletesExistingItemForCurrentMember() {
     UUID groupId = UUID.randomUUID();
     UUID practiceId = UUID.randomUUID();
@@ -487,6 +517,39 @@ class PracticeDbServiceTests {
             practiceId,
             requesterId,
             new PracticeUpdateRequest("수정", endDate.minusDays(1), endDate));
+  }
+
+  @Test
+  void updatePracticeRejectsEqualOrReversedTimeRange() {
+    UUID groupId = UUID.randomUUID();
+    UUID practiceId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    LocalDateTime future = LocalDateTime.now().plusDays(2);
+    Practice practice = practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1));
+    when(practiceRepository.findById(practiceId)).thenReturn(Optional.of(practice));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .updatePractice(
+                        groupId,
+                        practiceId,
+                        requesterId,
+                        new PracticeUpdateRequest("같은 시각", future, future)))
+        .isInstanceOf(PracticeInvalidEndDateException.class);
+    assertThatThrownBy(
+            () ->
+                service()
+                    .updatePractice(
+                        groupId,
+                        practiceId,
+                        requesterId,
+                        new PracticeUpdateRequest("역전 시각", future.plusMinutes(1), future)))
+        .isInstanceOf(PracticeInvalidEndDateException.class);
+
+    assertThat(practice.getName()).isEqualTo("연습");
   }
 
   @Test

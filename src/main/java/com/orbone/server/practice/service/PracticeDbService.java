@@ -20,7 +20,6 @@ import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import com.orbone.server.problem.service.ProblemReferenceResolver;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -94,7 +93,7 @@ public class PracticeDbService implements PracticeService {
   public PracticeCreateResponse createPractice(
       UUID groupId, UUID creatorId, PracticeCreateRequest request) {
     validateGroupMember(groupId, creatorId);
-    validateEndDateNotInPast(request.endDate());
+    PracticeScheduleValidator.validate(request.startDate(), request.endDate());
 
     Practice practice =
         new Practice(groupId, request.title(), request.startDate(), request.endDate(), creatorId);
@@ -127,7 +126,7 @@ public class PracticeDbService implements PracticeService {
       throw new PracticeAlreadyEndedException("종료된 연습은 수정할 수 없습니다. practiceId=" + practiceId);
     }
 
-    validateEndDateNotInPast(request.endDate());
+    PracticeScheduleValidator.validate(request.startDate(), request.endDate());
 
     practice.updateInfo(request.title(), request.startDate(), request.endDate());
 
@@ -277,12 +276,5 @@ public class PracticeDbService implements PracticeService {
             .findByGroupIdAndUserId(groupId, requesterId)
             .orElseThrow(() -> new PracticeForbiddenException("현재 그룹 멤버만 연습을 관리할 수 있습니다."));
     return requesterMembership;
-  }
-
-  /** 종료 시각이 현재 시각보다 과거인지 확인한다. */
-  private void validateEndDateNotInPast(LocalDateTime endDate) {
-    if (endDate.isBefore(PracticeTime.nowUtc())) {
-      throw new PracticeInvalidEndDateException("종료 시각은 현재 시각보다 이후여야 합니다. endDate=" + endDate);
-    }
   }
 }
