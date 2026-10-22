@@ -29,6 +29,30 @@ public class ProblemCatalogService
   }
 
   /**
+   * Resolves a problem for group-scoped features, creating it only when the catalog identity is
+   * new. Existing global catalog metadata is intentionally left unchanged; only admin APIs may
+   * update it. Kept temporarily for migration rollback only; group-scoped services no longer call
+   * this method.
+   */
+  @Deprecated(forRemoval = true)
+  public ProblemResponse resolveOrCreate(ProblemRequest request) {
+    Problem problem =
+        problemRepository
+            .findByProviderAndExternalProblemId(request.provider(), request.externalProblemId())
+            .orElseGet(
+                () ->
+                    problemRepository.saveAndFlush(
+                        new Problem(
+                            UUID.randomUUID(),
+                            request.provider(),
+                            request.externalProblemId(),
+                            request.name(),
+                            request.url(),
+                            request.difficulty())));
+    return toResponse(problem);
+  }
+
+  /**
    * Finds an existing global problem by its legacy catalog identity without creating or updating
    * catalog data.
    */
