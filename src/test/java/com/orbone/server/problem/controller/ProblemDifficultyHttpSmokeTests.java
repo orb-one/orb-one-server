@@ -19,7 +19,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 
 /** Runs real HTTP requests against the local mock-profile server; no shared data is changed. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = "management.server.port=0")
 @ActiveProfiles("mock")
 class ProblemDifficultyHttpSmokeTests {
 

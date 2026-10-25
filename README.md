@@ -70,7 +70,8 @@ AI agent가 작업할 때는 [AGENTS.md](./AGENTS.md)의 팀 공통 규칙을 �
 
 Docker Compose로 Spring Boot 서버와 MariaDB 10.11을 함께 실행할 수 있습니다.
 Docker 실행은 `db` profile을 사용합니다. 기본 서버 포트는 `8083`이며
-`APP_HOST_PORT`로 호스트 포트를 변경할 수 있습니다.
+`APP_HOST_PORT`로 호스트 포트를 변경할 수 있습니다. Actuator 관리 포트는 호스트의
+loopback 주소에만 게시하며 `MANAGEMENT_HOST_PORT`로 개발·운영 포트를 분리합니다.
 
 ```bash
 ./mvnw clean package
@@ -138,9 +139,10 @@ secret도 환경별 설정 디렉터리에 분리합니다. CD workflow는 Compo
 운영 override 파일을 명시적으로 지정하므로 이전 실행 디렉터리나 `COMPOSE_FILE`
 환경변수에 의존하지 않습니다.
 
-두 환경 파일에는 서로 다른 `APP_HOST_PORT`, `DB_HOST_PORT`, DB credentials,
-`AUTH_JWT_SECRET`, CAPTCHA secret file을 설정해야 합니다. 운영 secret을 개발 환경과
-공유하지 않습니다.
+두 환경 파일에는 서로 다른 `APP_HOST_PORT`, `MANAGEMENT_HOST_PORT`, `DB_HOST_PORT`,
+DB credentials, `AUTH_JWT_SECRET`, CAPTCHA secret file을 설정해야 합니다. 운영 secret을
+개발 환경과 공유하지 않습니다. 관리 포트는 loopback 바인딩을 유지하고 Cloudflare
+Tunnel ingress에는 연결하지 않습니다.
 
 운영 DB 계정은 역할별로 분리합니다. `orbone_prod`는 애플리케이션의 DML 전용 계정,
 `orb_migrate`는 명시적으로 실행하는 Flyway 전용 계정, `orb_admin`은 `orbone` schema
@@ -196,7 +198,8 @@ GitHub Actions의 `dev-on`과 `dev-off`도 `dev` branch에서 수동 실행합�
 두 workflow는 개발 Compose project `orb-one-server`의 기존 `orbone-server` 앱과
 `orbone-mariadb` DB 컨테이너를 함께 제어합니다. `dev-off`는 앱을 먼저 정상 종료한
 뒤 DB를 중지하며 컨테이너와 DB volume은 보존합니다. `dev-on`은 DB를 먼저 시작하고
-health check가 통과한 뒤 앱을 시작해 Swagger readiness를 확인합니다.
+health check가 통과한 뒤 앱을 시작해 비공개 관리 포트의 DB readiness와 주 API 포트의
+응답을 함께 확인합니다.
 
 이미 전체 stack이 원하는 상태라면 재시작하지 않고 상태만 확인합니다. 기존
 컨테이너가 없거나 중복되어 대상을 특정할 수 없으면 제어를 거부하며, 컨테이너가

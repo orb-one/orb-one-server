@@ -44,6 +44,9 @@ jobs:
           APP_HOST_PORT="$(sed -n 's/^APP_HOST_PORT=//p' "$DEPLOY_ENV_FILE" | tail -n 1)"
           test -n "$APP_HOST_PORT"
           case "$APP_HOST_PORT" in (*[!0-9]*) exit 1;; esac
+          MANAGEMENT_HOST_PORT="$(sed -n 's/^MANAGEMENT_HOST_PORT=//p' "$DEPLOY_ENV_FILE" | tail -n 1)"
+          test -n "$MANAGEMENT_HOST_PORT"
+          case "$MANAGEMENT_HOST_PORT" in (*[!0-9]*) exit 1;; esac
           bash ./mvnw clean package -DskipTests
           mkdir -p "$DEPLOY_DIR"
           if [ -L "$DEPLOY_DIR" ]; then
@@ -70,7 +73,10 @@ jobs:
             --env-file "$DEPLOY_ENV_FILE" \
             up -d --remove-orphans
           for attempt in $(seq 1 20); do
-            if curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:${APP_HOST_PORT}/swagger-ui/index.html"; then
+            if curl --fail --silent --show-error --output /dev/null \
+                "http://127.0.0.1:${MANAGEMENT_HOST_PORT}/actuator/health/readiness" \
+              && curl --fail --silent --show-error --output /dev/null \
+                "http://127.0.0.1:${APP_HOST_PORT}/auth/csrf"; then
               printf '%s\n' "$GITHUB_SHA" > .deployment-revision.tmp
               mv .deployment-revision.tmp .deployment-revision
               exit 0
