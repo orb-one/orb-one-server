@@ -91,26 +91,26 @@ start_database() {
   fail "Dev DB did not become healthy within 30 bounded checks (health=$health)."
 }
 
-published_app_port() {
-  local container=$1 binding port
+published_port() {
+  local container=$1 container_port=$2 binding port
   binding=$(timeout 15s docker inspect \
-    --format '{{range (index .HostConfig.PortBindings "8083/tcp")}}{{println .HostPort}}{{end}}' \
+    --format "{{range (index .HostConfig.PortBindings \"$container_port/tcp\")}}{{println .HostPort}}{{end}}" \
     "$container") || return 1
   binding=${binding%%$'\n'*}
   port=$binding
   if [[ ! "$port" =~ ^[0-9]{1,5}$ ]]; then
-    fail 'Existing app has no valid published port; run dev-deploy first.'
+    fail "Existing app has no valid published port for $container_port/tcp; run dev-deploy first."
     return 1
   fi
   if ((10#$port < 1 || 10#$port > 65535)); then
-    fail 'Existing app has no valid published port; run dev-deploy first.'
+    fail "Existing app has no valid published port for $container_port/tcp; run dev-deploy first."
     return 1
   fi
   printf '%s\n' "$port"
 }
 
 start_application() {
-  local container=$1 state=$2 port=$3 attempt
+  local container=$1 state=$2 app_port=$3 management_port=$4 attempt
   case "$state" in
     running) printf 'Dev app is running; checking readiness.\n' ;;
     exited|created) timeout 45s docker start "$container" >/dev/null || return 1 ;;
@@ -123,8 +123,12 @@ start_application() {
       return 1
     }
     if curl --fail --silent --show-error --output /dev/null \
-      --connect-timeout 2 --max-time 5 "http://127.0.0.1:$port/swagger-ui/index.html"; then
-      printf 'Dev app ready on localhost:%s.\n' "$port"
+        --connect-timeout 2 --max-time 5 \
+        "http://127.0.0.1:$management_port/actuator/health/readiness" \
+      && curl --fail --silent --show-error --output /dev/null \
+        --connect-timeout 2 --max-time 5 "http://127.0.0.1:$app_port/auth/csrf"; then
+      printf 'Dev app ready on localhost:%s; management readiness is healthy on localhost:%s.\n' \
+        "$app_port" "$management_port"
       return 0
     fi
     if ((attempt < 20)); then sleep 3; fi
@@ -133,7 +137,7 @@ start_application() {
 }
 
 dev_stack_control() {
-  local action=${1:-} app db app_state db_state port
+  local action=${1:-} app db app_state db_state app_port management_port
   case "$action" in
     on|off) ;;
     *) fail 'Usage: dev-stack-control.sh on|off'; return 1 ;;
@@ -153,9 +157,10 @@ dev_stack_control() {
     return 0
   fi
 
-  port=$(published_app_port "$app") || return 1
+  app_port=$(published_port "$app" 8083) || return 1
+  management_port=$(published_port "$app" 8084) || return 1
   start_database "$db" "$db_state" || return 1
-  start_application "$app" "$app_state" "$port"
+  start_application "$app" "$app_state" "$app_port" "$management_port"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

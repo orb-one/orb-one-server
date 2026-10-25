@@ -29,6 +29,6 @@ WORKDIR /app
 ARG JAR_FILE=target/*.jar
 COPY ${JAR_FILE} app.jar
 
-EXPOSE 8083
+EXPOSE 8083 8084
 
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
