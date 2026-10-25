@@ -1,5 +1,6 @@
 package com.orbone.server.user.controller;
 
+import static com.orbone.server.support.fixture.UserAccountFixture.admin;
 import static com.orbone.server.support.fixture.UserAccountFixture.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.orbone.server.auth.cookie.AuthCookieService;
 import com.orbone.server.auth.entity.UserAccount;
+import com.orbone.server.auth.entity.UserRole;
 import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.auth.service.PasswordChangeService;
 import com.orbone.server.common.security.ActiveUserNotFoundException;
@@ -55,7 +57,10 @@ class UserControllerTests {
     assertThat(response)
         .isEqualTo(
             new UserMeResponse(
-                java.util.UUID.fromString(USER_ID), "user@example.com", "orbone-user"));
+                java.util.UUID.fromString(USER_ID),
+                "user@example.com",
+                "orbone-user",
+                UserRole.USER));
   }
 
   @Test
@@ -68,8 +73,20 @@ class UserControllerTests {
 
     assertThat(response)
         .isEqualTo(
-            new UserMeResponse(java.util.UUID.fromString(USER_ID), "member@example.com", "member"));
+            new UserMeResponse(
+                java.util.UUID.fromString(USER_ID), "member@example.com", "member", UserRole.USER));
     verify(userAccountRepository).findById(USER_ID);
+  }
+
+  @Test
+  void getMeReturnsAuthenticatedAdminRole() {
+    UserAccount userAccount = admin(USER_ID);
+    when(userAccountRepositoryProvider.getIfAvailable()).thenReturn(userAccountRepository);
+    when(userAccountRepository.findById(USER_ID)).thenReturn(Optional.of(userAccount));
+
+    UserMeResponse response = userController.getMe(USER_ID).getBody();
+
+    assertThat(response.role()).isEqualTo(UserRole.ADMIN);
   }
 
   @Test
@@ -105,7 +122,10 @@ class UserControllerTests {
     assertThat(response)
         .isEqualTo(
             new UserMeResponse(
-                java.util.UUID.fromString(USER_ID), "user@example.com", "new-nickname"));
+                java.util.UUID.fromString(USER_ID),
+                "user@example.com",
+                "new-nickname",
+                UserRole.USER));
   }
 
   @Test
@@ -120,6 +140,7 @@ class UserControllerTests {
             .getBody();
 
     assertThat(response.nickname()).isEqualTo("updated-member");
+    assertThat(response.role()).isEqualTo(UserRole.USER);
     assertThat(userAccount.getNickname()).isEqualTo("updated-member");
     verify(userAccountRepository).save(userAccount);
   }
