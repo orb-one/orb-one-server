@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("db")
@@ -65,6 +66,7 @@ public class ProblemCatalogService
   }
 
   @Override
+  @Transactional
   public ProblemResponse updateProblem(UUID problemId, AdminProblemRequest request) {
     Problem problem = findProblem(problemId);
     problemRepository
