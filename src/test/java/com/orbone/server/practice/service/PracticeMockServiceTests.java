@@ -113,6 +113,7 @@ class PracticeMockServiceTests {
   }
 
   private PracticeMockService service() {
-    return new PracticeMockService(new ProblemReferenceResolver(new ProblemMockCatalogService()));
+    return new PracticeMockService(
+        new ProblemReferenceResolver(new ProblemMockCatalogService(), false));
   }
 }

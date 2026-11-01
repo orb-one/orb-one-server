@@ -4,6 +4,7 @@ import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.ProblemListResponse;
 import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -86,6 +87,22 @@ public class ProblemMockCatalogService
                         + request.provider()
                         + ", externalProblemId="
                         + request.externalProblemId()));
+  }
+
+  @Override
+  public ProblemResponse resolveOrCreateLegacy(ProblemRequest request) {
+    try {
+      return findExisting(request);
+    } catch (ProblemNotFoundException ignored) {
+      String identity = request.provider().name() + ":" + request.externalProblemId();
+      return new ProblemResponse(
+          UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8)),
+          request.provider(),
+          request.externalProblemId(),
+          request.name(),
+          request.url(),
+          request.difficulty());
+    }
   }
 
   @Override

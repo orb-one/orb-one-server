@@ -386,7 +386,7 @@ http://localhost:8080/v3/api-docs
 문제집 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다.
 생성자·수정/문제 추가·삭제 요청자의 식별자는 요청 body나 path가 아닌 인증 principal에서 가져옵니다.
 문제집 생성·추가의 권장 입력은 기존 전역 문제를 가리키는 `problemIds`입니다. 존재하지 않는 UUID는 404로 거부합니다.
-기존 프론트엔드 호환을 위해 `problems` 배열도 아직 허용하지만 deprecated 계약입니다. 이 레거시 입력은 종전처럼 `provider`와 `externalProblemId`로 문제를 조회하고 없으면 전역 카탈로그에 생성합니다. admin-only 카탈로그 정책으로의 전환은 프론트엔드 마이그레이션 뒤 별도 변경으로 남아 있습니다.
+기존 프론트엔드 호환을 위해 `problems` 배열도 아직 허용하지만 deprecated 계약입니다. 기본값에서는 `provider`와 `externalProblemId`로 기존 문제만 조회하며, 찾지 못하면 404를 반환합니다. 운영 전환 기간에 `APP_PROBLEM_REFERENCE_LEGACY_AUTO_CREATE_ENABLED=true`를 명시한 경우에만 미등록 레거시 문제를 전역 카탈로그에 생성합니다. 프론트엔드 전환 후에는 즉시 `false`로 되돌려 관리자 전용 카탈로그 정책을 유지합니다.
 기존 전체 교체 PUT도 그대로 유지되며, 이 PR에서 API 제거 또는 더 엄격한 레거시 입력 검증은 하지 않습니다.
 기존 전역 문제의 메타데이터는 그룹 API 요청으로 변경되지 않으며 관리자 API에서만 수정할 수 있습니다.
 mock profile은 상태를 저장하지 않으므로 각 요청에 독립적인 응답을 반환합니다.
@@ -404,7 +404,7 @@ mock profile은 상태를 저장하지 않으므로 각 요청에 독립적인 �
 | DELETE | `/groups/{groupId}/practices/{practiceId}` | 생성자 또는 OWNER가 연습과 연결 항목을 삭제 | `access_token` Cookie | Mock / DB implemented |
 
 연습 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다. 생성자·수정/문제 추가·삭제 요청자의 식별자는 요청 body나 path가 아닌 인증 principal에서 가져옵니다.
-연습 생성·문제 추가도 `problemIds`를 권장하며, 기존 `problems` 입력은 프론트엔드 호환을 위해 deprecated 상태로 유지합니다. 레거시 입력의 기존 전역 문제 조회·신규 생성 동작도 이번 변경에서는 유지됩니다.
+연습 생성·문제 추가도 `problemIds`를 권장하며, 기존 `problems` 입력은 프론트엔드 호환을 위해 deprecated 상태로 유지합니다. 레거시 미등록 문제 생성은 동일한 운영 전환 스위치가 활성화된 동안에만 허용합니다.
 
 ### Solution
 
