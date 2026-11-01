@@ -34,6 +34,7 @@ class ProblemSetMockServiceTests {
   }
 
   private ProblemSetMockService service() {
-    return new ProblemSetMockService(new ProblemReferenceResolver(new ProblemMockCatalogService()));
+    return new ProblemSetMockService(
+        new ProblemReferenceResolver(new ProblemMockCatalogService(), false));
   }
 }

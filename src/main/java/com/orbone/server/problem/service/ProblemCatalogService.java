@@ -47,6 +47,29 @@ public class ProblemCatalogService
                         + request.externalProblemId()));
   }
 
+  /**
+   * Resolves a legacy problem reference, creating a catalog row only while the temporary rollout
+   * switch is enabled by {@link ProblemReferenceResolver}.
+   */
+  @Override
+  @Transactional
+  public ProblemResponse resolveOrCreateLegacy(ProblemRequest request) {
+    Problem problem =
+        problemRepository
+            .findByProviderAndExternalProblemId(request.provider(), request.externalProblemId())
+            .orElseGet(
+                () ->
+                    problemRepository.saveAndFlush(
+                        new Problem(
+                            UUID.randomUUID(),
+                            request.provider(),
+                            request.externalProblemId(),
+                            request.name(),
+                            request.url(),
+                            request.difficulty())));
+    return toResponse(problem);
+  }
+
   @Override
   public ProblemResponse createProblem(AdminProblemRequest request) {
     if (problemRepository.existsByProviderAndExternalProblemId(

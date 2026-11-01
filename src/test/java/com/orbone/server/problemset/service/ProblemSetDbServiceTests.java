@@ -765,7 +765,7 @@ class ProblemSetDbServiceTests {
         problemSetRepository,
         problemSetItemRepository,
         problemCatalogService,
-        new ProblemReferenceResolver(problemCatalogService),
+        new ProblemReferenceResolver(problemCatalogService, false),
         groupMemberRepository);
   }
 

@@ -58,4 +58,17 @@ class ProblemMockCatalogServiceTests {
                         "UNKNOWN")))
         .isInstanceOf(ProblemNotFoundException.class);
   }
+
+  @Test
+  void resolveOrCreateLegacySynthesizesUnknownProblemForCompatibility() {
+    ProblemResponse response =
+        service.resolveOrCreateLegacy(
+            new ProblemRequest(
+                ProblemProvider.BOJ, "9999", "레거시 문제", "https://example.com/9999", "GOLD_1"));
+
+    assertThat(response.provider()).isEqualTo(ProblemProvider.BOJ);
+    assertThat(response.externalProblemId()).isEqualTo("9999");
+    assertThat(response.name()).isEqualTo("레거시 문제");
+    assertThat(response.difficulty()).isEqualTo("GOLD_1");
+  }
 }
