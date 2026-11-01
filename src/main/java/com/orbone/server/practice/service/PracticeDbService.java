@@ -15,11 +15,11 @@ import com.orbone.server.practice.entity.Practice;
 import com.orbone.server.practice.entity.PracticeItem;
 import com.orbone.server.practice.repository.PracticeItemRepository;
 import com.orbone.server.practice.repository.PracticeRepository;
-import com.orbone.server.problem.dto.ProblemRequest;
+import com.orbone.server.practice.time.PracticeTime;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemCatalogService;
-import java.time.LocalDateTime;
+import com.orbone.server.problem.service.ProblemReferenceResolver;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -38,16 +38,19 @@ public class PracticeDbService implements PracticeService {
   private final PracticeRepository practiceRepository;
   private final PracticeItemRepository practiceItemRepository;
   private final ProblemCatalogService problemCatalogService;
+  private final ProblemReferenceResolver problemReferenceResolver;
   private final GroupMemberRepository groupMemberRepository;
 
   public PracticeDbService(
       PracticeRepository practiceRepository,
       PracticeItemRepository practiceItemRepository,
       ProblemCatalogService problemCatalogService,
+      ProblemReferenceResolver problemReferenceResolver,
       GroupMemberRepository groupMemberRepository) {
     this.practiceRepository = practiceRepository;
     this.practiceItemRepository = practiceItemRepository;
     this.problemCatalogService = problemCatalogService;
+    this.problemReferenceResolver = problemReferenceResolver;
     this.groupMemberRepository = groupMemberRepository;
   }
 
@@ -77,12 +80,12 @@ public class PracticeDbService implements PracticeService {
         practice.getId(),
         practice.getGroupId(),
         practice.getName(),
-        practice.getStartDate(),
-        practice.getEndDate(),
+        PracticeTime.utcToInstant(practice.getStartDate()),
+        PracticeTime.utcToInstant(practice.getEndDate()),
         problems,
         practice.getCreatedBy(),
-        practice.getCreatedAt(),
-        practice.getUpdatedAt());
+        PracticeTime.utcToInstant(practice.getCreatedAt()),
+        PracticeTime.utcToInstant(practice.getUpdatedAt()));
   }
 
   @Override
@@ -90,24 +93,25 @@ public class PracticeDbService implements PracticeService {
   public PracticeCreateResponse createPractice(
       UUID groupId, UUID creatorId, PracticeCreateRequest request) {
     validateGroupMember(groupId, creatorId);
-    validateEndDateNotInPast(request.endDate());
+    PracticeScheduleValidator.validate(request.startDate(), request.endDate());
 
     Practice practice =
         new Practice(groupId, request.title(), request.startDate(), request.endDate(), creatorId);
     practiceRepository.save(practice);
 
-    List<ProblemResponse> problems = resolveProblems(request.problems());
+    List<ProblemResponse> problems =
+        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds());
     saveProblemItems(practice.getId(), problems);
 
     return new PracticeCreateResponse(
         practice.getId(),
         practice.getGroupId(),
         practice.getName(),
-        practice.getStartDate(),
-        practice.getEndDate(),
+        PracticeTime.utcToInstant(practice.getStartDate()),
+        PracticeTime.utcToInstant(practice.getEndDate()),
         problems,
         practice.getCreatedBy(),
-        practice.getCreatedAt());
+        PracticeTime.utcToInstant(practice.getCreatedAt()));
   }
 
   @Override
@@ -118,11 +122,11 @@ public class PracticeDbService implements PracticeService {
     validateGroupMember(practice.getGroupId(), requesterId);
 
     // 이미 종료된 연습은 이름/기간 수정 자체를 막는다.
-    if (practice.isEnded()) {
+    if (practice.isEndedAt(PracticeTime.nowUtc())) {
       throw new PracticeAlreadyEndedException("종료된 연습은 수정할 수 없습니다. practiceId=" + practiceId);
     }
 
-    validateEndDateNotInPast(request.endDate());
+    PracticeScheduleValidator.validate(request.startDate(), request.endDate());
 
     practice.updateInfo(request.title(), request.startDate(), request.endDate());
 
@@ -130,9 +134,9 @@ public class PracticeDbService implements PracticeService {
         practice.getId(),
         practice.getGroupId(),
         practice.getName(),
-        practice.getStartDate(),
-        practice.getEndDate(),
-        practice.getUpdatedAt());
+        PracticeTime.utcToInstant(practice.getStartDate()),
+        PracticeTime.utcToInstant(practice.getEndDate()),
+        PracticeTime.utcToInstant(practice.getUpdatedAt()));
   }
 
   @Override
@@ -143,12 +147,13 @@ public class PracticeDbService implements PracticeService {
     validateGroupMember(practice.getGroupId(), requesterId);
 
     // 종료된 연습에는 문제 등록(및 조회)이 불가능하다.
-    if (practice.isEnded()) {
+    if (practice.isEndedAt(PracticeTime.nowUtc())) {
       throw new PracticeAlreadyEndedException("종료된 연습에는 문제를 등록할 수 없습니다. practiceId=" + practiceId);
     }
 
     // 요청받은 문제 id 중 하나라도 이미 등록되어 있으면 요청 전체를 거부한다.
-    List<ProblemResponse> requestedProblems = resolveProblems(request.problems());
+    List<ProblemResponse> requestedProblems =
+        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds());
     if (hasDuplicateProblemIds(requestedProblems)) {
       throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다.");
     }
@@ -173,7 +178,10 @@ public class PracticeDbService implements PracticeService {
     List<ProblemResponse> allProblems = problemCatalogService.findAll(allProblemIds);
 
     return new PracticeAddProblemsResponse(
-        practice.getId(), practice.getGroupId(), allProblems, practice.getUpdatedAt());
+        practice.getId(),
+        practice.getGroupId(),
+        allProblems,
+        PracticeTime.utcToInstant(practice.getUpdatedAt()));
   }
 
   @Override
@@ -182,7 +190,7 @@ public class PracticeDbService implements PracticeService {
     Practice practice = findAndValidateGroup(practiceId, groupId);
     validateGroupMember(practice.getGroupId(), requesterId);
 
-    if (practice.isEnded()) {
+    if (practice.isEndedAt(PracticeTime.nowUtc())) {
       throw new PracticeAlreadyEndedException("종료된 연습에서는 문제를 제거할 수 없습니다. practiceId=" + practiceId);
     }
 
@@ -211,20 +219,16 @@ public class PracticeDbService implements PracticeService {
     practiceRepository.delete(practice);
   }
 
-  private List<ProblemResponse> resolveProblems(List<ProblemRequest> requests) {
-    return requests.stream().map(problemCatalogService::resolveOrCreate).toList();
-  }
-
   private PracticeSummaryResponse toSummaryResponse(Practice practice) {
     return new PracticeSummaryResponse(
         practice.getId(),
         practice.getGroupId(),
         practice.getName(),
-        practice.getStartDate(),
-        practice.getEndDate(),
+        PracticeTime.utcToInstant(practice.getStartDate()),
+        PracticeTime.utcToInstant(practice.getEndDate()),
         practice.getCreatedBy(),
-        practice.getCreatedAt(),
-        practice.getUpdatedAt());
+        PracticeTime.utcToInstant(practice.getCreatedAt()),
+        PracticeTime.utcToInstant(practice.getUpdatedAt()));
   }
 
   private void saveProblemItems(UUID practiceId, List<ProblemResponse> problems) {
@@ -272,12 +276,5 @@ public class PracticeDbService implements PracticeService {
             .findByGroupIdAndUserId(groupId, requesterId)
             .orElseThrow(() -> new PracticeForbiddenException("현재 그룹 멤버만 연습을 관리할 수 있습니다."));
     return requesterMembership;
-  }
-
-  /** 종료 시각이 현재 시각보다 과거인지 확인한다. */
-  private void validateEndDateNotInPast(LocalDateTime endDate) {
-    if (endDate.isBefore(LocalDateTime.now())) {
-      throw new PracticeInvalidEndDateException("종료 시각은 현재 시각보다 이후여야 합니다. endDate=" + endDate);
-    }
   }
 }

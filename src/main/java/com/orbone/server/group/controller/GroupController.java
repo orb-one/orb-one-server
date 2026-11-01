@@ -26,6 +26,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -45,7 +46,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 필요하다. 사용자 식별 정보는 인증 principal에서만 가져오며, 요청 body 또는 path의 사용자 ID를 신뢰하지 않는다.
  */
 @RestController
-@RequestMapping("/groups")
+@RequestMapping(value = "/groups", produces = MediaType.APPLICATION_JSON_VALUE)
 @RequireActiveUser
 @Tag(name = "Group", description = "그룹 관련 API")
 @SecurityRequirement(name = "accessCookie")

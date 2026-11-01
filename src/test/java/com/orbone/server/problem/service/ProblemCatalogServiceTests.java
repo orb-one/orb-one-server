@@ -4,6 +4,7 @@ import static com.orbone.server.support.fixture.ProblemFixture.problem;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -29,40 +30,41 @@ class ProblemCatalogServiceTests {
       new ProblemCatalogService(problemRepository);
 
   @Test
-  void resolveOrCreateCreatesProblemWhenProviderAndExternalProblemIdAreNew() {
-    ProblemRequest request =
-        new ProblemRequest(ProblemProvider.SWEA, "1204", "최빈수 구하기", "https://example.com/1204");
-    when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.SWEA, "1204"))
-        .thenReturn(Optional.empty());
-    when(problemRepository.saveAndFlush(org.mockito.ArgumentMatchers.any(Problem.class)))
-        .thenAnswer(invocation -> invocation.getArgument(0));
-
-    ProblemResponse response = problemCatalogService.resolveOrCreate(request);
-
-    assertThat(response.provider()).isEqualTo(ProblemProvider.SWEA);
-    assertThat(response.externalProblemId()).isEqualTo("1204");
-    assertThat(response.name()).isEqualTo("최빈수 구하기");
-    assertThat(response.url()).isEqualTo("https://example.com/1204");
-    verify(problemRepository).saveAndFlush(org.mockito.ArgumentMatchers.any(Problem.class));
-  }
-
-  @Test
-  void resolveOrCreateKeepsGlobalMetadataWhenProblemAlreadyExists() {
+  void findExistingReturnsCatalogProblemWithoutWritingMetadata() {
     UUID problemId = UUID.randomUUID();
+    ProblemRequest request =
+        new ProblemRequest(
+            ProblemProvider.BOJ, "1000", "변경 시도", "https://new.example.com", "GOLD_1");
     var existing =
         problem(problemId, ProblemProvider.BOJ, "1000", "기존 제목", "https://old.example.com");
     when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.BOJ, "1000"))
         .thenReturn(Optional.of(existing));
 
-    ProblemResponse response =
-        problemCatalogService.resolveOrCreate(
-            new ProblemRequest(ProblemProvider.BOJ, "1000", "A+B", "https://new.example.com"));
+    ProblemResponse response = problemCatalogService.findExisting(request);
 
     assertThat(response)
         .isEqualTo(
             new ProblemResponse(
                 problemId, ProblemProvider.BOJ, "1000", "기존 제목", "https://old.example.com"));
     verify(problemRepository).findByProviderAndExternalProblemId(ProblemProvider.BOJ, "1000");
+    verifyNoMoreInteractions(problemRepository);
+  }
+
+  @Test
+  void findExistingRejectsUnknownCatalogIdentityWithoutCreatingProblem() {
+    ProblemRequest request =
+        new ProblemRequest(
+            ProblemProvider.SWEA, "9999", "미등록 문제", "https://example.com/9999", "D3");
+    when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.SWEA, "9999"))
+        .thenReturn(Optional.empty());
+
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> problemCatalogService.findExisting(request))
+        .isInstanceOf(ProblemNotFoundException.class)
+        .hasMessageContaining("SWEA")
+        .hasMessageContaining("9999");
+
+    verify(problemRepository).findByProviderAndExternalProblemId(ProblemProvider.SWEA, "9999");
     verifyNoMoreInteractions(problemRepository);
   }
 
@@ -121,6 +123,52 @@ class ProblemCatalogServiceTests {
     org.assertj.core.api.Assertions.assertThatThrownBy(
             () -> problemCatalogService.getProblem(problemId))
         .isInstanceOf(ProblemNotFoundException.class);
+  }
+
+  @Test
+  void findAllReturnsProblemsInRequestedOrder() {
+    UUID firstProblemId = UUID.randomUUID();
+    UUID secondProblemId = UUID.randomUUID();
+    var firstProblem =
+        problem(firstProblemId, ProblemProvider.BOJ, "1000", "A+B", "https://example.com/1000");
+    var secondProblem =
+        problem(
+            secondProblemId, ProblemProvider.SWEA, "1204", "최빈수 구하기", "https://example.com/1204");
+    when(problemRepository.findAllById(List.of(firstProblemId, secondProblemId)))
+        .thenReturn(List.of(secondProblem, firstProblem));
+
+    List<ProblemResponse> response =
+        problemCatalogService.findAll(List.of(firstProblemId, secondProblemId));
+
+    assertThat(response)
+        .extracting(ProblemResponse::problemId)
+        .containsExactly(firstProblemId, secondProblemId);
+  }
+
+  @Test
+  void findAllThrowsWhenAnyProblemDoesNotExist() {
+    UUID existingProblemId = UUID.randomUUID();
+    UUID missingProblemId = UUID.randomUUID();
+    var existingProblem =
+        problem(existingProblemId, ProblemProvider.BOJ, "1000", "A+B", "https://example.com/1000");
+    when(problemRepository.findAllById(List.of(existingProblemId, missingProblemId)))
+        .thenReturn(List.of(existingProblem));
+
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> problemCatalogService.findAll(List.of(existingProblemId, missingProblemId)))
+        .isInstanceOf(ProblemNotFoundException.class)
+        .hasMessageContaining(missingProblemId.toString());
+  }
+
+  @Test
+  void findAllRejectsDuplicateProblemIdsBeforeQueryingRepository() {
+    UUID problemId = UUID.randomUUID();
+
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> problemCatalogService.findAll(List.of(problemId, problemId)))
+        .isInstanceOf(DuplicateProblemInRequestException.class);
+
+    verifyNoInteractions(problemRepository);
   }
 
   @Test

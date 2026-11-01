@@ -68,7 +68,7 @@ public class ProblemSet {
     }
   }
 
-  /** 문제집 이름을 수정한다. (PUT /groups/{groupId}/problem-sets/{problemSetId}에서 사용) */
+  /** 문제집 이름을 수정한다. */
   public void updateName(String name) {
     this.name = name;
   }

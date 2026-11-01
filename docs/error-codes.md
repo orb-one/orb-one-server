@@ -4,7 +4,9 @@ This document lists application error codes exposed by the server API.
 
 ## Common response format
 
-All API errors use the following JSON structure. `fieldErrors` is included only for field validation errors.
+API responses use `application/json`. Clients should send `Accept: application/json` or a compatible wildcard such as `*/*`. An unsupported response type is rejected with `406 Not Acceptable` before the controller runs, so a write request does not mutate server state. The 406 response intentionally has no body because the client did not accept JSON.
+
+All other API errors use the following JSON structure. `fieldErrors` is included only for field validation errors.
 
 ```json
 {
@@ -31,8 +33,9 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | INVALID_PATH_VARIABLE | 400 | 요청 경로 값이 올바르지 않습니다. | UUID 등 경로 또는 조회 조건 값의 형식이 잘못된 경우 |
 | METHOD_NOT_ALLOWED | 405 | 지원하지 않는 HTTP 메서드입니다. | 해당 경로가 요청 메서드를 지원하지 않는 경우 |
 | UNSUPPORTED_MEDIA_TYPE | 415 | 지원하지 않는 콘텐츠 형식입니다. | API가 받지 않는 `Content-Type`인 경우 |
+| _(no application code)_ | 406 | _(empty body)_ | JSON과 호환되지 않는 `Accept` 헤더를 보낸 경우. 컨트롤러 실행 전에 거부됨 |
 | INTERNAL_SERVER_ERROR | 500 | 서버 내부 오류가 발생했습니다. | 처리하지 못한 서버 예외. `requestId`로 로그 추적 |
-| DUPLICATE_PROBLEM_IN_REQUEST | 400 | 요청에 중복된 문제가 포함되어 있습니다. | 한 요청 본문에 같은 provider와 externalProblemId가 반복된 경우 |
+| DUPLICATE_PROBLEM_IN_REQUEST | 400 | 요청에 중복된 문제가 포함되어 있습니다. | 한 요청 본문에 같은 provider와 externalProblemId가 반복되거나 같은 `problemId`가 중복된 경우 |
 
 ## Auth
 
@@ -183,18 +186,28 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 
 | API | HTTP Status | Code |
 | --- | --- | --- |
-| POST /groups/{groupId}/problem-sets | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| POST /groups/{groupId}/problem-sets | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST |
 | POST /groups/{groupId}/problem-sets | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/problem-sets | 403 | PROBLEM_SET_FORBIDDEN |
+| POST /groups/{groupId}/problem-sets | 404 | PROBLEM_NOT_FOUND |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 401 | UNAUTHENTICATED |
-| PUT /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
+| PUT /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND, PROBLEM_NOT_FOUND |
 | PUT /groups/{groupId}/problem-sets/{problemSetId} | 403 | PROBLEM_SET_FORBIDDEN |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId} | 401 | UNAUTHENTICATED |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId} | 403 | PROBLEM_SET_FORBIDDEN |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 401 | UNAUTHENTICATED |
-| POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 404 | PROBLEM_SET_NOT_FOUND |
+| POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 404 | PROBLEM_SET_NOT_FOUND, PROBLEM_NOT_FOUND |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 403 | PROBLEM_SET_FORBIDDEN |
 | POST /groups/{groupId}/problem-sets/{problemSetId}/problems | 409 | PROBLEM_ALREADY_IN_SET |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems | 401 | UNAUTHENTICATED |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems | 403 | PROBLEM_SET_FORBIDDEN |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems | 404 | PROBLEM_SET_NOT_FOUND, PROBLEM_NOT_IN_SET, PROBLEM_NOT_FOUND |
+| PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems | 409 | PROBLEM_ALREADY_IN_SET |
 | PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE |
 | PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 401 | UNAUTHENTICATED |
 | PATCH /groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId} | 403 | PROBLEM_SET_FORBIDDEN |
@@ -209,14 +222,21 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 403 | PROBLEM_SET_FORBIDDEN |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
 
+### ORBONE-182 problem input compatibility
+
+- Problem-set create/add requests accept either the deprecated `problems` metadata list or the preferred `problemIds` UUID list. At least one list must be non-empty; two non-empty lists in one request return `INVALID_FIELD` (400). A null, omitted, or empty companion list is treated as absent for backward compatibility.
+- `problemIds` only references existing global catalog entries. A missing referenced UUID returns `PROBLEM_NOT_FOUND` (404), and a duplicated UUID returns `DUPLICATE_PROBLEM_IN_REQUEST` (400).
+- Deprecated `problems` input looks up an existing global problem by `provider` and `externalProblemId`. Unknown identities return `PROBLEM_NOT_FOUND` (404); request metadata never creates a catalog row or changes existing metadata. The legacy whole-set PUT follows the same existing-only rule.
+- For the batch problem PATCH, an empty operation or any ID reused across add, remove, replacement-source, or replacement-target roles returns `INVALID_FIELD` (400). Missing remove/replacement-source links return `PROBLEM_NOT_IN_SET` (404); missing add/replacement targets return `PROBLEM_NOT_FOUND` (404); and targets already in the set return `PROBLEM_ALREADY_IN_SET` (409).
+
 ## Practice
 
 | Code | HTTP Status | Message | Description |
 | --- | --- | --- | --- |
 | PRACTICE_NOT_FOUND | 404 | 연습을 찾을 수 없습니다. | 요청한 연습이 존재하지 않거나, 요청 경로의 groupId와 다른 그룹에 속한 경우 |
 | PRACTICE_FORBIDDEN | 403 | 연습에 대한 권한이 없습니다. | 생성·수정·문제 추가 요청자가 현재 그룹 멤버가 아니거나, 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
-| PRACTICE_ALREADY_ENDED | 409 | 종료된 연습은 조회하거나 수정할 수 없습니다. | 현재 시각이 연습의 end_date를 지난 상태에서 수정 또는 문제 등록을 시도한 경우 |
-| PRACTICE_INVALID_END_DATE | 400 | 종료 시각은 현재 시각보다 이후여야 합니다. | 연습 생성/수정 시 endDate가 현재 시각보다 과거인 경우 |
+| PRACTICE_ALREADY_ENDED | 409 | 종료된 연습은 조회하거나 수정할 수 없습니다. | 현재 시각이 연습의 종료시간 이후일 때 수정 또는 문제 등록을 시도한 경우 |
+| PRACTICE_INVALID_END_DATE | 400 | 종료 시각은 시작 시각과 현재 시각보다 이후여야 합니다. | 연습 생성/수정 시 startDate >= endDate이거나 endDate <= 현재 시각인 경우 |
 | PROBLEM_NOT_IN_PRACTICE | 404 | 연습에 포함된 문제를 찾을 수 없습니다. | 제거하려는 문제가 해당 연습에 포함되어 있지 않은 경우 |
 | PRACTICE_MINIMUM_PROBLEM_REQUIRED | 409 | 연습에는 최소 1개의 문제가 필요합니다. | 연습의 마지막 문제를 제거하려는 경우 |
 | PROBLEM_ALREADY_IN_PRACTICE | 409 | 이미 연습에 포함된 문제가 있습니다. | 문제 등록 요청에 이미 연습에 등록된 문제 id가 하나라도 포함된 경우 |
@@ -225,9 +245,10 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 
 | API | HTTP Status | Code |
 | --- | --- | --- |
-| POST /groups/{groupId}/practices | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, PRACTICE_INVALID_END_DATE |
+| POST /groups/{groupId}/practices | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST, PRACTICE_INVALID_END_DATE |
 | POST /groups/{groupId}/practices | 401 | UNAUTHENTICATED |
 | POST /groups/{groupId}/practices | 403 | PRACTICE_FORBIDDEN |
+| POST /groups/{groupId}/practices | 404 | PROBLEM_NOT_FOUND |
 | PUT /groups/{groupId}/practices/{practiceId} | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, PRACTICE_INVALID_END_DATE |
 | PUT /groups/{groupId}/practices/{practiceId} | 401 | UNAUTHENTICATED |
 | PUT /groups/{groupId}/practices/{practiceId} | 404 | PRACTICE_NOT_FOUND |
@@ -235,7 +256,7 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | PUT /groups/{groupId}/practices/{practiceId} | 409 | PRACTICE_ALREADY_ENDED |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 400 | INVALID_FIELD, MALFORMED_REQUEST, INVALID_PATH_VARIABLE, DUPLICATE_PROBLEM_IN_REQUEST |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 401 | UNAUTHENTICATED |
-| POST /groups/{groupId}/practices/{practiceId}/problems | 404 | PRACTICE_NOT_FOUND |
+| POST /groups/{groupId}/practices/{practiceId}/problems | 404 | PRACTICE_NOT_FOUND, PROBLEM_NOT_FOUND |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 403 | PRACTICE_FORBIDDEN |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PRACTICE_ALREADY_ENDED |
 | POST /groups/{groupId}/practices/{practiceId}/problems | 409 | PROBLEM_ALREADY_IN_PRACTICE |
@@ -248,6 +269,8 @@ All API errors use the following JSON structure. `fieldErrors` is included only 
 | DELETE /groups/{groupId}/practices/{practiceId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/practices/{practiceId} | 403 | PRACTICE_FORBIDDEN |
 | DELETE /groups/{groupId}/practices/{practiceId} | 404 | PRACTICE_NOT_FOUND |
+
+Practice create/add requests use the same compatibility rule: choose one non-empty input list, and every `problemIds` UUID or deprecated `problems` identity must already exist. Missing references return `PROBLEM_NOT_FOUND` without creating or updating global problem metadata.
 
 ## Solution
 

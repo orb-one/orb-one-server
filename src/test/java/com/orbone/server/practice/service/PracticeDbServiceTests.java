@@ -19,13 +19,18 @@ import com.orbone.server.practice.entity.Practice;
 import com.orbone.server.practice.entity.PracticeItem;
 import com.orbone.server.practice.repository.PracticeItemRepository;
 import com.orbone.server.practice.repository.PracticeRepository;
+import com.orbone.server.problem.ProblemProvider;
+import com.orbone.server.problem.dto.ProblemRequest;
+import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemCatalogService;
+import com.orbone.server.problem.service.ProblemReferenceResolver;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -42,17 +47,27 @@ class PracticeDbServiceTests {
   void createPracticeAllowsCurrentGroupMember() {
     UUID groupId = UUID.randomUUID();
     UUID creatorId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
     LocalDateTime endDate = LocalDateTime.now().plusDays(1);
+    ProblemResponse problem =
+        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
     when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
         .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
+    when(problemCatalogService.findAll(List.of(problemId))).thenReturn(List.of(problem));
 
     service()
         .createPractice(
             groupId,
             creatorId,
-            new PracticeCreateRequest("연습", endDate.minusHours(1), endDate, List.of()));
+            new PracticeCreateRequest("연습", endDate.minusHours(1), endDate, List.of(problemId)));
 
-    verify(practiceRepository).save(org.mockito.ArgumentMatchers.any(Practice.class));
+    ArgumentCaptor<Practice> practiceCaptor = ArgumentCaptor.forClass(Practice.class);
+    ArgumentCaptor<PracticeItem> itemCaptor = ArgumentCaptor.forClass(PracticeItem.class);
+    verify(practiceRepository).save(practiceCaptor.capture());
+    verify(problemCatalogService).findAll(List.of(problemId));
+    verify(practiceItemRepository).save(itemCaptor.capture());
+    assertThat(itemCaptor.getValue().getPracticeId()).isEqualTo(practiceCaptor.getValue().getId());
+    assertThat(itemCaptor.getValue().getProblemId()).isEqualTo(problemId);
   }
 
   @Test
@@ -73,6 +88,63 @@ class PracticeDbServiceTests {
         .isInstanceOf(PracticeForbiddenException.class);
 
     verify(practiceRepository, never()).save(org.mockito.ArgumentMatchers.any(Practice.class));
+    verifyNoInteractions(problemCatalogService, practiceItemRepository);
+  }
+
+  @Test
+  void createPracticeResolvesLegacyProblemWithoutCreatingCatalogData() {
+    UUID groupId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    LocalDateTime endDate = LocalDateTime.now().plusDays(1);
+    ProblemRequest legacyProblem =
+        new ProblemRequest(
+            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
+    ProblemResponse problem =
+        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
+    when(problemCatalogService.findExisting(legacyProblem)).thenReturn(problem);
+
+    service()
+        .createPractice(
+            groupId,
+            creatorId,
+            new PracticeCreateRequest(
+                "연습", endDate.minusHours(1), endDate, List.of(legacyProblem), null));
+
+    verify(problemCatalogService).findExisting(legacyProblem);
+    verify(practiceItemRepository)
+        .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
+  }
+
+  @Test
+  void createPracticeRejectsEqualOrReversedTimeRangeBeforeSaving() {
+    UUID groupId = UUID.randomUUID();
+    UUID creatorId = UUID.randomUUID();
+    LocalDateTime future = LocalDateTime.now().plusDays(1);
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
+        .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .createPractice(
+                        groupId,
+                        creatorId,
+                        new PracticeCreateRequest("같은 시각", future, future, List.of())))
+        .isInstanceOf(PracticeInvalidEndDateException.class);
+    assertThatThrownBy(
+            () ->
+                service()
+                    .createPractice(
+                        groupId,
+                        creatorId,
+                        new PracticeCreateRequest(
+                            "역전 시각", future.plusMinutes(1), future, List.of())))
+        .isInstanceOf(PracticeInvalidEndDateException.class);
+
+    verify(practiceRepository, never()).save(org.mockito.ArgumentMatchers.any());
     verifyNoInteractions(problemCatalogService, practiceItemRepository);
   }
 
@@ -374,16 +446,57 @@ class PracticeDbServiceTests {
     UUID groupId = UUID.randomUUID();
     UUID practiceId = UUID.randomUUID();
     UUID requesterId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    ProblemResponse problem =
+        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
     when(practiceRepository.findById(practiceId))
         .thenReturn(
             Optional.of(practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1))));
     when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
         .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(problemCatalogService.findAll(List.of(problemId))).thenReturn(List.of(problem));
 
     service()
-        .addProblems(groupId, practiceId, requesterId, new PracticeAddProblemsRequest(List.of()));
+        .addProblems(
+            groupId, practiceId, requesterId, new PracticeAddProblemsRequest(List.of(problemId)));
 
+    ArgumentCaptor<PracticeItem> itemCaptor = ArgumentCaptor.forClass(PracticeItem.class);
+    verify(problemCatalogService).findAll(List.of(problemId));
+    verify(practiceItemRepository).save(itemCaptor.capture());
+    assertThat(itemCaptor.getValue().getPracticeId()).isEqualTo(practiceId);
+    assertThat(itemCaptor.getValue().getProblemId()).isEqualTo(problemId);
     verify(practiceItemRepository).findAllByPracticeId(practiceId);
+  }
+
+  @Test
+  void addProblemsResolvesLegacyProblemWithoutCreatingCatalogData() {
+    UUID groupId = UUID.randomUUID();
+    UUID practiceId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    UUID problemId = UUID.randomUUID();
+    ProblemRequest legacyProblem =
+        new ProblemRequest(
+            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
+    ProblemResponse problem =
+        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
+    when(practiceRepository.findById(practiceId))
+        .thenReturn(
+            Optional.of(practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1))));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+    when(problemCatalogService.findExisting(legacyProblem)).thenReturn(problem);
+    when(practiceItemRepository.findAllByPracticeId(practiceId)).thenReturn(List.of());
+
+    service()
+        .addProblems(
+            groupId,
+            practiceId,
+            requesterId,
+            new PracticeAddProblemsRequest(List.of(legacyProblem), null));
+
+    verify(problemCatalogService).findExisting(legacyProblem);
+    verify(practiceItemRepository)
+        .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
   }
 
   @Test
@@ -404,6 +517,39 @@ class PracticeDbServiceTests {
             practiceId,
             requesterId,
             new PracticeUpdateRequest("수정", endDate.minusDays(1), endDate));
+  }
+
+  @Test
+  void updatePracticeRejectsEqualOrReversedTimeRange() {
+    UUID groupId = UUID.randomUUID();
+    UUID practiceId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    LocalDateTime future = LocalDateTime.now().plusDays(2);
+    Practice practice = practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1));
+    when(practiceRepository.findById(practiceId)).thenReturn(Optional.of(practice));
+    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
+        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
+
+    assertThatThrownBy(
+            () ->
+                service()
+                    .updatePractice(
+                        groupId,
+                        practiceId,
+                        requesterId,
+                        new PracticeUpdateRequest("같은 시각", future, future)))
+        .isInstanceOf(PracticeInvalidEndDateException.class);
+    assertThatThrownBy(
+            () ->
+                service()
+                    .updatePractice(
+                        groupId,
+                        practiceId,
+                        requesterId,
+                        new PracticeUpdateRequest("역전 시각", future.plusMinutes(1), future)))
+        .isInstanceOf(PracticeInvalidEndDateException.class);
+
+    assertThat(practice.getName()).isEqualTo("연습");
   }
 
   @Test
@@ -492,7 +638,11 @@ class PracticeDbServiceTests {
 
   private PracticeDbService service() {
     return new PracticeDbService(
-        practiceRepository, practiceItemRepository, problemCatalogService, groupMemberRepository);
+        practiceRepository,
+        practiceItemRepository,
+        problemCatalogService,
+        new ProblemReferenceResolver(problemCatalogService),
+        groupMemberRepository);
   }
 
   private Practice practice(UUID groupId, UUID creatorId, LocalDateTime endDate) {

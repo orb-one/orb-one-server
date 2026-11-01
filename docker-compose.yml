@@ -8,9 +8,11 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: db
       SERVER_PORT: 8083
+      MANAGEMENT_SERVER_PORT: 8084
       DB_URL: jdbc:mariadb://orbone-mariadb:3306/orbone
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
+      SPRING_FLYWAY_ENABLED: ${SPRING_FLYWAY_ENABLED:-true}
       APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173}
       APP_CORS_MAX_AGE_SECONDS: ${APP_CORS_MAX_AGE_SECONDS:-3600}
       APP_SECURITY_CSRF_ENABLED: ${APP_SECURITY_CSRF_ENABLED:-false}
@@ -77,6 +79,7 @@ services:
       RATE_LIMIT_GROUP_SENSITIVE_HOURLY_WINDOW: ${RATE_LIMIT_GROUP_SENSITIVE_HOURLY_WINDOW:-PT1H}
     ports:
       - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_HOST_PORT:-8083}:8083"
+      - "${MANAGEMENT_BIND_ADDRESS:-127.0.0.1}:${MANAGEMENT_HOST_PORT:-18083}:8084"
     volumes:
       - orbone_audit_logs:/var/log/orbone
     secrets:

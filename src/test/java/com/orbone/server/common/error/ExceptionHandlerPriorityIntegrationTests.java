@@ -68,7 +68,8 @@ class ExceptionHandlerPriorityIntegrationTests {
                           "provider": "BOJ",
                           "externalProblemId": "1000",
                           "name": "A+B",
-                          "url": "https://www.acmicpc.net/problem/1000"
+                          "url": "https://www.acmicpc.net/problem/1000",
+                          "difficulty": "BRONZE_5"
                         }
                       ]
                     }

@@ -1,4 +1,4 @@
-name: Deploy dev manually
+name: dev-deploy
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   deploy-dev:
-    name: Deploy dev to Jetson
+    name: Deploy dev to server
     if: github.ref == 'refs/heads/dev'
     runs-on: [self-hosted, linux, arm64, jetson]
     timeout-minutes: 20
@@ -29,8 +29,13 @@ jobs:
       - name: Build and deploy
         env:
           COMPOSE_PROJECT: orb-one-server
+          DEPLOY_DIR: ${{ vars.DEV_DEPLOY_DIR }}
           DEPLOY_ENV_FILE: ${{ vars.DEV_DEPLOY_ENV_FILE }}
         run: |
+          if [ -z "$DEPLOY_DIR" ]; then
+            echo "::error::DEV_DEPLOY_DIR repository variable is not configured."
+            exit 1
+          fi
           if [ -z "$DEPLOY_ENV_FILE" ]; then
             echo "::error::DEV_DEPLOY_ENV_FILE repository variable is not configured."
             exit 1
@@ -39,17 +44,41 @@ jobs:
           APP_HOST_PORT="$(sed -n 's/^APP_HOST_PORT=//p' "$DEPLOY_ENV_FILE" | tail -n 1)"
           test -n "$APP_HOST_PORT"
           case "$APP_HOST_PORT" in (*[!0-9]*) exit 1;; esac
+          MANAGEMENT_HOST_PORT="$(sed -n 's/^MANAGEMENT_HOST_PORT=//p' "$DEPLOY_ENV_FILE" | tail -n 1)"
+          test -n "$MANAGEMENT_HOST_PORT"
+          case "$MANAGEMENT_HOST_PORT" in (*[!0-9]*) exit 1;; esac
           bash ./mvnw clean package -DskipTests
+          mkdir -p "$DEPLOY_DIR"
+          if [ -L "$DEPLOY_DIR" ]; then
+            echo "::error::Refusing a symlinked development deployment directory."
+            exit 1
+          fi
+          rsync --archive --delete-delay \
+            --exclude='.git/' \
+            --exclude='.deployment-revision' \
+            --exclude='.env' \
+            --exclude='.env.docker' \
+            --exclude='.env.production.docker' \
+            --exclude='.secrets/' \
+            ./ "$DEPLOY_DIR/"
+          cd "$DEPLOY_DIR"
           docker compose \
+            -f "$DEPLOY_DIR/docker-compose.yml" \
             -p "$COMPOSE_PROJECT" \
             --env-file "$DEPLOY_ENV_FILE" \
             build --pull
           docker compose \
+            -f "$DEPLOY_DIR/docker-compose.yml" \
             -p "$COMPOSE_PROJECT" \
             --env-file "$DEPLOY_ENV_FILE" \
             up -d --remove-orphans
           for attempt in $(seq 1 20); do
-            if curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:${APP_HOST_PORT}/swagger-ui/index.html"; then
+            if curl --fail --silent --show-error --output /dev/null \
+                "http://127.0.0.1:${MANAGEMENT_HOST_PORT}/actuator/health/readiness" \
+              && curl --fail --silent --show-error --output /dev/null \
+                "http://127.0.0.1:${APP_HOST_PORT}/auth/csrf"; then
+              printf '%s\n' "$GITHUB_SHA" > .deployment-revision.tmp
+              mv .deployment-revision.tmp .deployment-revision
               exit 0
             fi
             echo "Waiting for server readiness (${attempt}/20)"

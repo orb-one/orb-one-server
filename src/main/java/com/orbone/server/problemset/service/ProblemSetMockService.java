@@ -2,13 +2,15 @@ package com.orbone.server.problemset.service;
 
 import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.problem.ProblemProvider;
-import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
+import com.orbone.server.problem.service.ProblemReferenceResolver;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateResponse;
 import com.orbone.server.problemset.dto.ProblemSetDetailResponse;
+import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
+import com.orbone.server.problemset.dto.ProblemSetProblemsPatchRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemRequest;
 import com.orbone.server.problemset.dto.ProblemSetReplaceProblemResponse;
 import com.orbone.server.problemset.dto.ProblemSetSummaryResponse;
@@ -27,19 +29,25 @@ import org.springframework.stereotype.Service;
 @Profile("mock")
 public class ProblemSetMockService implements ProblemSetService {
 
+  private final ProblemReferenceResolver problemReferenceResolver;
+
+  public ProblemSetMockService(ProblemReferenceResolver problemReferenceResolver) {
+    this.problemReferenceResolver = problemReferenceResolver;
+  }
+
   @Override
   public ProblemSetCreateResponse createProblemSet(
       UUID groupId, UUID creatorId, ProblemSetCreateRequest request) {
     // 실제 DB 버전(ProblemSetDbService)에서는:
     //   1. ProblemSet 엔티티를 생성 (group_id, name, created_by=creatorId).
-    //   2. 요청받은 problems 각각에 대해 ProblemSetItem을 함께 저장한다.
+    //   2. 요청받은 레거시 problems와 problemIds 각각에 대해 ProblemSetItem을 함께 저장한다.
     // mock 단계에서는 이 과정 없이 새 UUID만 발급해서 응답한다.
     UUID problemSetId = UUID.randomUUID();
     return new ProblemSetCreateResponse(
         problemSetId,
         groupId,
         request.name(),
-        toResponses(request.problems()),
+        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds()),
         creatorId,
         LocalDateTime.now());
   }
@@ -56,8 +64,20 @@ public class ProblemSetMockService implements ProblemSetService {
         problemSetId,
         groupId,
         request.name(),
-        toResponses(request.problems()),
+        problemReferenceResolver.resolveExisting(request.problems(), null),
         LocalDateTime.now());
+  }
+
+  @Override
+  public void updateProblemSetName(
+      UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetNamePatchRequest request) {
+    // mock profile은 저장 상태가 없으므로 성공 응답(204)을 위한 호출만 지원한다.
+  }
+
+  @Override
+  public void patchProblems(
+      UUID groupId, UUID problemSetId, UUID requesterId, ProblemSetProblemsPatchRequest request) {
+    // mock profile은 저장 상태가 없으므로 요청 검증 후 204 응답만 지원한다.
   }
 
   @Override
@@ -71,7 +91,10 @@ public class ProblemSetMockService implements ProblemSetService {
     //   3. 응답에는 추가 후 "전체" 문제 id 목록을 담아야 하는데, mock은 기존 목록을 모르므로
     //      이번에 요청받은 problems만 담아 반환한다 (실제 DB 버전과 달리 누적 목록이 아님에 주의).
     return new ProblemSetAddProblemsResponse(
-        problemSetId, groupId, toResponses(request.problems()), LocalDateTime.now());
+        problemSetId,
+        groupId,
+        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds()),
+        LocalDateTime.now());
   }
 
   @Override
@@ -146,9 +169,5 @@ public class ProblemSetMockService implements ProblemSetService {
         viewerId,
         LocalDateTime.now().minusDays(1),
         LocalDateTime.now());
-  }
-
-  private List<ProblemResponse> toResponses(List<ProblemRequest> problems) {
-    return problems.stream().map(ProblemResponse::from).toList();
   }
 }

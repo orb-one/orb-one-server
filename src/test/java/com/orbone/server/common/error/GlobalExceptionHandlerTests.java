@@ -32,6 +32,16 @@ class GlobalExceptionHandlerTests {
   }
 
   @Test
+  void mixedProblemReferenceFormatsReturnInvalidField() {
+    ResponseEntity<ErrorResponse> response =
+        globalExceptionHandler.handleInvalidProblemReferenceRequest();
+
+    assertThat(response.getStatusCode()).isEqualTo(ErrorCode.INVALID_FIELD.status());
+    assertThat(response.getBody()).isNotNull();
+    assertThat(response.getBody().code()).isEqualTo(ErrorCode.INVALID_FIELD);
+  }
+
+  @Test
   void rateLimitExceededReturnsRetryAfterHeader() {
     ResponseEntity<ErrorResponse> response =
         globalExceptionHandler.handleRateLimitExceeded(
@@ -41,5 +51,13 @@ class GlobalExceptionHandlerTests {
     assertThat(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("42");
     assertThat(response.getBody()).isNotNull();
     assertThat(response.getBody().code()).isEqualTo(ErrorCode.RATE_LIMITED);
+  }
+
+  @Test
+  void unacceptableResponseTypeReturnsEmptyNotAcceptableResponse() {
+    ResponseEntity<Void> response = globalExceptionHandler.handleMediaTypeNotAcceptable();
+
+    assertThat(response.getStatusCode().value()).isEqualTo(406);
+    assertThat(response.getBody()).isNull();
   }
 }

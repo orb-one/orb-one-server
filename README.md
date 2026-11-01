@@ -70,7 +70,8 @@ AI agent가 작업할 때는 [AGENTS.md](./AGENTS.md)의 팀 공통 규칙을 �
 
 Docker Compose로 Spring Boot 서버와 MariaDB 10.11을 함께 실행할 수 있습니다.
 Docker 실행은 `db` profile을 사용합니다. 기본 서버 포트는 `8083`이며
-`APP_HOST_PORT`로 호스트 포트를 변경할 수 있습니다.
+`APP_HOST_PORT`로 호스트 포트를 변경할 수 있습니다. Actuator 관리 포트는 호스트의
+loopback 주소에만 게시하며 `MANAGEMENT_HOST_PORT`로 개발·운영 포트를 분리합니다.
 
 ```bash
 ./mvnw clean package
@@ -125,16 +126,49 @@ Jetson에서는 동일한 Compose 파일을 서로 다른 project name과 환경
 
 | 환경 | Branch | Compose project | 환경 파일 | 배포 방식 |
 | --- | --- | --- | --- | --- |
-| Development | `dev` | `orb-one-server` | `.env.docker` | GitHub Actions 수동 실행 |
-| Production | `master` | `orb-one-production` | `.env.production.docker` | `master` push 후 자동 배포 |
+| Development | `dev` | `orb-one-server` | `DEV_DEPLOY_ENV_FILE`이 가리키는 호스트 파일 | GitHub Actions 수동 실행 |
+| Production | `master` | `orb-one-production` | `PRODUCTION_DEPLOY_ENV_FILE`이 가리키는 호스트 파일 | `master` push 후 자동 배포 |
 
-배포 runner의 환경 파일 위치는 저장소에 직접 기록하지 않습니다. GitHub Actions
-repository variable `DEV_DEPLOY_ENV_FILE`과 `PRODUCTION_DEPLOY_ENV_FILE`에 각각의
-절대 경로를 설정합니다.
+배포 runner의 호스트 경로는 저장소에 직접 기록하지 않습니다. GitHub Actions
+repository variable `DEV_DEPLOY_DIR`, `DEV_DEPLOY_ENV_FILE`,
+`PRODUCTION_DEPLOY_DIR`, `PRODUCTION_DEPLOY_ENV_FILE`,
+`PRODUCTION_DEPLOY_OVERRIDE_FILE`에 각각의 절대 경로를 설정합니다.
 
-두 환경 파일에는 서로 다른 `APP_HOST_PORT`, `DB_HOST_PORT`, DB credentials,
-`AUTH_JWT_SECRET`, CAPTCHA secret file을 설정해야 합니다. 운영 secret을 개발 환경과
-공유하지 않습니다.
+Jetson의 개발 및 운영 배포 소스는 서로 다른 디렉터리에 두고, 호스트 전용 환경파일과
+secret도 환경별 설정 디렉터리에 분리합니다. CD workflow는 Compose 기본 파일과
+운영 override 파일을 명시적으로 지정하므로 이전 실행 디렉터리나 `COMPOSE_FILE`
+환경변수에 의존하지 않습니다.
+
+두 환경 파일에는 서로 다른 `APP_HOST_PORT`, `MANAGEMENT_HOST_PORT`, `DB_HOST_PORT`,
+DB credentials, `AUTH_JWT_SECRET`, CAPTCHA secret file을 설정해야 합니다. 운영 secret을
+개발 환경과 공유하지 않습니다. 관리 포트는 loopback 바인딩을 유지하고 Cloudflare
+Tunnel ingress에는 연결하지 않습니다.
+
+운영 DB 계정은 역할별로 분리합니다. `orbone_prod`는 애플리케이션의 DML 전용 계정,
+`orb_migrate`는 명시적으로 실행하는 Flyway 전용 계정, `orb_admin`은 `orbone` schema
+관리 계정이며 MariaDB `root`는 초기화와 비상 복구에만 사용합니다. 운영 환경에서는
+`SPRING_FLYWAY_ENABLED=false`를 유지하므로 일반 애플리케이션 기동이 schema를
+변경하지 않습니다.
+
+최초 운영 DB 역할 구성 시 비밀번호를 shell history에 직접 적지 말고 환경 변수로
+일시 주입한 뒤 다음 스크립트를 실행합니다.
+
+```bash
+read -rsp "orb_admin password: " ORB_ADMIN_PASSWORD && echo
+read -rsp "orb_migrate password: " ORB_MIGRATE_PASSWORD && echo
+export ORB_ADMIN_PASSWORD ORB_MIGRATE_PASSWORD
+./scripts/bootstrap-production-db-roles.sh /absolute/path/to/.env.production.docker
+unset ORB_ADMIN_PASSWORD ORB_MIGRATE_PASSWORD
+```
+
+Flyway migration도 일반 서버 기동과 분리하여 실행합니다.
+
+```bash
+read -rsp "orb_migrate password: " ORB_MIGRATE_PASSWORD && echo
+export ORB_MIGRATE_PASSWORD
+./scripts/run-production-migrations.sh /absolute/path/to/.env.production.docker
+unset ORB_MIGRATE_PASSWORD
+```
 
 운영 환경파일은 `.env.production.docker.example`을 복사한 뒤 실제 운영 도메인과
 비밀값으로 교체합니다. 예시 포트 `8085`와 `3308`은 현재 개발 포트 `8083`과
@@ -152,19 +186,46 @@ API 주소가 아니라 브라우저가 실제로 접속하는 운영 프론트�
 개발 환경을 필요할 때만 켜고 끄는 명령은 다음과 같습니다.
 
 ```bash
-docker compose -p orb-one-server --env-file .env.docker stop
-docker compose -p orb-one-server --env-file .env.docker start
+bash scripts/dev-stack-control.sh off
+bash scripts/dev-stack-control.sh on
 ```
 
 개발 환경 컨테이너를 생성하거나 새 이미지로 갱신할 때는 GitHub Actions의
-`Deploy dev manually` workflow를 `dev` branch에서 실행합니다. 단순 `start`는 기존
+`dev-deploy` workflow (`.github/workflows/deploy-dev.yml`)를 `dev` branch에서 실행합니다. 단순 `start`는 기존
 이미지와 컨테이너를 다시 시작하며 source code를 갱신하지 않습니다.
+
+GitHub Actions의 `dev-on`과 `dev-off`도 `dev` branch에서 수동 실행합니다.
+두 workflow는 개발 Compose project `orb-one-server`의 기존 `orbone-server` 앱과
+`orbone-mariadb` DB 컨테이너를 함께 제어합니다. `dev-off`는 앱을 먼저 정상 종료한
+뒤 DB를 중지하며 컨테이너와 DB volume은 보존합니다. `dev-on`은 DB를 먼저 시작하고
+health check가 통과한 뒤 앱을 시작해 비공개 관리 포트의 DB readiness와 주 API 포트의
+응답을 함께 확인합니다.
+
+이미 전체 stack이 원하는 상태라면 재시작하지 않고 상태만 확인합니다. 기존
+컨테이너가 없거나 중복되어 대상을 특정할 수 없으면 제어를 거부하며, 컨테이너가
+없을 때는 먼저 `dev-deploy`를 실행해야 합니다. on/off는 build, pull, 컨테이너
+재생성 또는 별도 migration 명령을 실행하지 않습니다. 앱의 기존 시작 설정(Flyway
+등)은 그대로 적용됩니다. 세 workflow와 운영 배포는 같은 concurrency group을
+사용하므로 동시에 실행되지 않습니다. Actions runner와 Cloudflare Tunnel은 on/off
+대상에 포함되지 않습니다.
+
+새 수동 workflow는 GitHub 기본 branch인 `master`에도 반영된 뒤 Actions 메뉴에
+표시됩니다. 최초 도입 시에는 `dev` 검증 후 정식 release 절차로 `master`까지
+승격합니다.
 
 운영 환경은 다음 명령으로 별도 확인합니다.
 
 ```bash
-docker compose -p orb-one-production --env-file .env.production.docker ps
-docker compose -p orb-one-production --env-file .env.production.docker logs -f orbone-server
+docker compose \
+  -f "$PRODUCTION_DEPLOY_DIR/docker-compose.yml" \
+  -f "$PRODUCTION_DEPLOY_OVERRIDE_FILE" \
+  -p orb-one-production \
+  --env-file "$PRODUCTION_DEPLOY_ENV_FILE" ps
+docker compose \
+  -f "$PRODUCTION_DEPLOY_DIR/docker-compose.yml" \
+  -f "$PRODUCTION_DEPLOY_OVERRIDE_FILE" \
+  -p orb-one-production \
+  --env-file "$PRODUCTION_DEPLOY_ENV_FILE" logs -f orbone-server
 ```
 
 ## Project Structure
@@ -193,6 +254,7 @@ src/main/java/com/orbone/server/
 - `src/main/resources/application-db.properties`: DB profile 설정
 - `src/main/resources/db/migration/`: Flyway migration SQL
 - `docs/audit-log-operations.md`: 보안 감사 로그 보존·검색·점검 절차
+- `docs/secret-scanning.md`: Git 이력 민감정보 검사 및 탐지 대응 절차
 
 ## Environment Variables
 
@@ -243,6 +305,8 @@ OpenAPI JSON은 다음 주소에서 확인할 수 있습니다.
 ```txt
 http://localhost:8080/v3/api-docs
 ```
+
+모든 API 응답 형식은 `application/json`입니다. 클라이언트는 `Accept: application/json` 또는 `*/*`를 사용해야 합니다. JSON과 호환되지 않는 응답 형식을 요청하면 컨트롤러 실행 전에 본문 없는 `406 Not Acceptable` 응답을 반환합니다.
 
 ## API Status
 
@@ -312,15 +376,18 @@ http://localhost:8080/v3/api-docs
 | GET | `/groups/{groupId}/problem-sets/{problemSetId}` | 그룹 멤버가 문제집 상세 조회 | `access_token` Cookie | Mock / DB implemented |
 | POST | `/groups/{groupId}/problem-sets` | 문제집 생성 | `access_token` Cookie | Mock / DB implemented |
 | PUT | `/groups/{groupId}/problem-sets/{problemSetId}` | 문제집 이름과 문제 목록을 전체 교체 방식으로 수정 | `access_token` Cookie | Mock / DB implemented |
+| PATCH | `/groups/{groupId}/problem-sets/{problemSetId}` | 문제 목록을 유지하고 문제집 이름만 수정 | `access_token` Cookie | Mock / DB implemented |
 | POST | `/groups/{groupId}/problem-sets/{problemSetId}/problems` | 기존 문제집에 문제를 추가 | `access_token` Cookie | Mock / DB implemented |
+| PATCH | `/groups/{groupId}/problem-sets/{problemSetId}/problems` | 문제 연결 추가·삭제·교체를 원자적으로 일괄 반영 | `access_token` Cookie | Mock / DB implemented |
 | PATCH | `/groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}` | 문제집의 문제 UUID 교체 | `access_token` Cookie | Mock / DB implemented |
 | DELETE | `/groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}` | 문제집에서 문제 제거 | `access_token` Cookie | Mock / DB implemented |
 | DELETE | `/groups/{groupId}/problem-sets/{problemSetId}` | 생성자 또는 OWNER가 문제집과 연결 항목을 삭제 | `access_token` Cookie | Mock / DB implemented |
 
 문제집 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다.
 생성자·수정/문제 추가·삭제 요청자의 식별자는 요청 body나 path가 아닌 인증 principal에서 가져옵니다.
-문제 목록은 `problems` 배열로 전달하며, 각 항목은 `provider`, `externalProblemId`, `name`, `url`을 가집니다.
-DB profile의 서버는 UUID `problemId`를 생성하고, 동일한 `provider`와 `externalProblemId`는 하나의 문제로 재사용합니다.
+문제집 생성·추가의 권장 입력은 기존 전역 문제를 가리키는 `problemIds`입니다. 존재하지 않는 UUID는 404로 거부합니다.
+기존 프론트엔드 호환을 위해 `problems` 배열도 아직 허용하지만 deprecated 계약입니다. 이 레거시 입력은 종전처럼 `provider`와 `externalProblemId`로 문제를 조회하고 없으면 전역 카탈로그에 생성합니다. admin-only 카탈로그 정책으로의 전환은 프론트엔드 마이그레이션 뒤 별도 변경으로 남아 있습니다.
+기존 전체 교체 PUT도 그대로 유지되며, 이 PR에서 API 제거 또는 더 엄격한 레거시 입력 검증은 하지 않습니다.
 기존 전역 문제의 메타데이터는 그룹 API 요청으로 변경되지 않으며 관리자 API에서만 수정할 수 있습니다.
 mock profile은 상태를 저장하지 않으므로 각 요청에 독립적인 응답을 반환합니다.
 
@@ -337,6 +404,7 @@ mock profile은 상태를 저장하지 않으므로 각 요청에 독립적인 �
 | DELETE | `/groups/{groupId}/practices/{practiceId}` | 생성자 또는 OWNER가 연습과 연결 항목을 삭제 | `access_token` Cookie | Mock / DB implemented |
 
 연습 API는 access token Cookie 인증과 DB profile의 활성 사용자 검증을 요구합니다. 생성자·수정/문제 추가·삭제 요청자의 식별자는 요청 body나 path가 아닌 인증 principal에서 가져옵니다.
+연습 생성·문제 추가도 `problemIds`를 권장하며, 기존 `problems` 입력은 프론트엔드 호환을 위해 deprecated 상태로 유지합니다. 레거시 입력의 기존 전역 문제 조회·신규 생성 동작도 이번 변경에서는 유지됩니다.
 
 ### Solution
 
@@ -538,3 +606,7 @@ Java 코드 포맷과 소스 파일 기본 규칙은 Spotless와 `.editorconfig`
 
 기본 소스 파일 규칙은 UTF-8, LF, final newline, trailing whitespace 제거입니다.
 SQL 파일도 동일한 기본 규칙을 적용하며, 현재 `V1__create_auth_tables.sql`은 checksum 보호를 위해 포맷 대상에서 제외합니다.
+
+## License
+
+이 프로젝트는 [MIT License](LICENSE.md)에 따라 배포됩니다.

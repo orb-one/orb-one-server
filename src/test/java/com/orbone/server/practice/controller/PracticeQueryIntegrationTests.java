@@ -14,7 +14,7 @@ import com.orbone.server.practice.service.PracticeForbiddenException;
 import com.orbone.server.practice.service.PracticeNotFoundException;
 import com.orbone.server.practice.service.PracticeService;
 import jakarta.servlet.http.Cookie;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -47,17 +47,19 @@ class PracticeQueryIntegrationTests {
                     PRACTICE_ID,
                     GROUP_ID,
                     "최근 연습",
-                    LocalDateTime.of(2026, 8, 2, 0, 0),
-                    LocalDateTime.of(2026, 8, 9, 0, 0),
+                    Instant.parse("2026-08-02T00:00:00Z"),
+                    Instant.parse("2026-08-09T00:00:00Z"),
                     REQUESTER_ID,
-                    LocalDateTime.of(2026, 8, 1, 0, 0),
-                    LocalDateTime.of(2026, 8, 1, 0, 0))));
+                    Instant.parse("2026-08-01T00:00:00Z"),
+                    Instant.parse("2026-08-01T00:00:00Z"))));
 
     mockMvc
         .perform(getRequest())
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].practiceId").value(PRACTICE_ID.toString()))
-        .andExpect(jsonPath("$[0].title").value("최근 연습"));
+        .andExpect(jsonPath("$[0].title").value("최근 연습"))
+        .andExpect(jsonPath("$[0].startDate").value("2026-08-02T00:00:00Z"))
+        .andExpect(jsonPath("$[0].endDate").value("2026-08-09T00:00:00Z"));
 
     verify(practiceService).getPractices(GROUP_ID, REQUESTER_ID);
   }
@@ -70,18 +72,20 @@ class PracticeQueryIntegrationTests {
                 PRACTICE_ID,
                 GROUP_ID,
                 "연습",
-                LocalDateTime.of(2026, 8, 1, 0, 0),
-                LocalDateTime.of(2026, 8, 8, 0, 0),
+                Instant.parse("2026-08-01T00:00:00Z"),
+                Instant.parse("2026-08-08T00:00:00Z"),
                 List.of(),
                 REQUESTER_ID,
-                LocalDateTime.of(2026, 8, 1, 0, 0),
-                LocalDateTime.of(2026, 8, 1, 0, 0)));
+                Instant.parse("2026-08-01T00:00:00Z"),
+                Instant.parse("2026-08-01T00:00:00Z")));
 
     mockMvc
         .perform(getRequest(PRACTICE_ID))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.practiceId").value(PRACTICE_ID.toString()))
-        .andExpect(jsonPath("$.problems").isArray());
+        .andExpect(jsonPath("$.problems").isArray())
+        .andExpect(jsonPath("$.startDate").value("2026-08-01T00:00:00Z"))
+        .andExpect(jsonPath("$.endDate").value("2026-08-08T00:00:00Z"));
 
     verify(practiceService).getPractice(GROUP_ID, PRACTICE_ID, REQUESTER_ID);
   }

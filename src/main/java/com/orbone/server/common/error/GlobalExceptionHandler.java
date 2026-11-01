@@ -5,6 +5,7 @@ import com.orbone.server.common.audit.AbuseAuditType;
 import com.orbone.server.common.ratelimit.RateLimitExceededException;
 import com.orbone.server.problem.service.DuplicateProblemException;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
+import com.orbone.server.problem.service.InvalidProblemReferenceRequestException;
 import com.orbone.server.problem.service.ProblemNotFoundException;
 import com.orbone.server.solution.service.SolutionInvalidDraftTransitionException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,9 +18,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -103,9 +106,19 @@ public class GlobalExceptionHandler {
     return errorResponse(ErrorCode.UNSUPPORTED_MEDIA_TYPE);
   }
 
+  @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+  public ResponseEntity<Void> handleMediaTypeNotAcceptable() {
+    return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
+  }
+
   @ExceptionHandler(DuplicateProblemInRequestException.class)
   public ResponseEntity<ErrorResponse> handleDuplicateProblemInRequest() {
     return errorResponse(ErrorCode.DUPLICATE_PROBLEM_IN_REQUEST);
+  }
+
+  @ExceptionHandler(InvalidProblemReferenceRequestException.class)
+  public ResponseEntity<ErrorResponse> handleInvalidProblemReferenceRequest() {
+    return errorResponse(ErrorCode.INVALID_FIELD);
   }
 
   @ExceptionHandler(ProblemNotFoundException.class)

@@ -30,7 +30,7 @@ public record RateLimitProperties(
 
   public record ClientIp(boolean trustForwardedHeaders, @NotBlank String forwardedHeader) {}
 
-  public record Policy(@NotEmpty List<@Valid Window> limits) {
+  public record Policy(@Valid @NotEmpty List<Window> limits) {
 
     public Policy {
       limits = limits == null ? List.of() : List.copyOf(limits);

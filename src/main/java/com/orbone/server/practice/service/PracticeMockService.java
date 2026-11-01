@@ -8,13 +8,11 @@ import com.orbone.server.practice.dto.PracticeDetailResponse;
 import com.orbone.server.practice.dto.PracticeSummaryResponse;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateResponse;
-import com.orbone.server.problem.dto.ProblemRequest;
+import com.orbone.server.practice.time.PracticeTime;
 import com.orbone.server.problem.dto.ProblemResponse;
-import com.orbone.server.problem.service.DuplicateProblemInRequestException;
+import com.orbone.server.problem.service.ProblemReferenceResolver;
 import java.time.LocalDateTime;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -35,30 +33,36 @@ public class PracticeMockService implements PracticeService {
   private static final UUID MOCK_PROBLEM_ID =
       UUID.fromString("40000000-0000-0000-0000-000000000002");
 
+  private final ProblemReferenceResolver problemReferenceResolver;
+
+  public PracticeMockService(ProblemReferenceResolver problemReferenceResolver) {
+    this.problemReferenceResolver = problemReferenceResolver;
+  }
+
   @Override
   public List<PracticeSummaryResponse> getPractices(UUID groupId, UUID requesterId) {
-    LocalDateTime now = LocalDateTime.now();
+    LocalDateTime now = PracticeTime.nowUtc();
     return List.of(
         new PracticeSummaryResponse(
             MOCK_PRACTICE_ID,
             groupId,
             "연습 예시 (Mock)",
-            now.minusDays(1),
-            now.plusDays(6),
+            PracticeTime.utcToInstant(now.minusDays(1)),
+            PracticeTime.utcToInstant(now.plusDays(6)),
             requesterId,
-            now.minusDays(2),
-            now));
+            PracticeTime.utcToInstant(now.minusDays(2)),
+            PracticeTime.utcToInstant(now)));
   }
 
   @Override
   public PracticeDetailResponse getPractice(UUID groupId, UUID practiceId, UUID requesterId) {
-    LocalDateTime now = LocalDateTime.now();
+    LocalDateTime now = PracticeTime.nowUtc();
     return new PracticeDetailResponse(
         practiceId,
         groupId,
         "연습 예시 (Mock)",
-        now.minusDays(1),
-        now.plusDays(6),
+        PracticeTime.utcToInstant(now.minusDays(1)),
+        PracticeTime.utcToInstant(now.plusDays(6)),
         List.of(
             new ProblemResponse(
                 MOCK_PROBLEM_ID,
@@ -67,25 +71,25 @@ public class PracticeMockService implements PracticeService {
                 "A+B",
                 "https://www.acmicpc.net/problem/1000")),
         requesterId,
-        now.minusDays(2),
-        now);
+        PracticeTime.utcToInstant(now.minusDays(2)),
+        PracticeTime.utcToInstant(now));
   }
 
   @Override
   public PracticeCreateResponse createPractice(
       UUID groupId, UUID creatorId, PracticeCreateRequest request) {
-    validateEndDateNotInPast(request.endDate());
+    PracticeScheduleValidator.validate(request.startDate(), request.endDate());
 
     UUID practiceId = UUID.randomUUID();
     return new PracticeCreateResponse(
         practiceId,
         groupId,
         request.title(),
-        request.startDate(),
-        request.endDate(),
-        toResponses(request.problems()),
+        PracticeTime.utcToInstant(request.startDate()),
+        PracticeTime.utcToInstant(request.endDate()),
+        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds()),
         creatorId,
-        LocalDateTime.now());
+        PracticeTime.utcToInstant(PracticeTime.nowUtc()));
   }
 
   @Override
@@ -96,15 +100,15 @@ public class PracticeMockService implements PracticeService {
     //   2. requesterId가 현재 그룹 멤버가 아니면 PracticeForbiddenException
     //   3. 기존 연습이 이미 종료됐으면(Practice.isEnded()) PracticeAlreadyEndedException
     // mock 단계에서는 저장된 상태가 없어 이 검증들은 하지 않고, 입력값 검증만 한다.
-    validateEndDateNotInPast(request.endDate());
+    PracticeScheduleValidator.validate(request.startDate(), request.endDate());
 
     return new PracticeUpdateResponse(
         practiceId,
         groupId,
         request.title(),
-        request.startDate(),
-        request.endDate(),
-        LocalDateTime.now());
+        PracticeTime.utcToInstant(request.startDate()),
+        PracticeTime.utcToInstant(request.endDate()),
+        PracticeTime.utcToInstant(PracticeTime.nowUtc()));
   }
 
   @Override
@@ -114,16 +118,11 @@ public class PracticeMockService implements PracticeService {
     //   1. practiceId + groupId로 연습 조회, requesterId 확인, 종료 여부 확인
     //   2. 이미 등록된 문제인지 DB에서 확인 (하나라도 겹치면 ProblemAlreadyInPracticeException)
     // mock 단계에서는 "이번 요청 안에서의 중복"만 확인한다.
-    Set<ProblemKey> seen = new HashSet<>();
-    for (ProblemRequest problem : request.problems()) {
-      ProblemKey key = new ProblemKey(problem.provider(), problem.externalProblemId());
-      if (!seen.add(key)) {
-        throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다: " + key);
-      }
-    }
-
     return new PracticeAddProblemsResponse(
-        practiceId, groupId, toResponses(request.problems()), LocalDateTime.now());
+        practiceId,
+        groupId,
+        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds()),
+        PracticeTime.utcToInstant(PracticeTime.nowUtc()));
   }
 
   @Override
@@ -137,18 +136,5 @@ public class PracticeMockService implements PracticeService {
     // 실제 DB 버전에서는 연습의 그룹 소속과 요청자의 현재 멤버십을 확인한 뒤,
     // 생성자 또는 그룹 OWNER만 practice_item과 practice를 순서대로 삭제한다.
     // 종료된 연습도 삭제 가능하며, mock은 저장 상태가 없으므로 성공 응답(204)을 위한 호출만 지원한다.
-  }
-
-  private List<ProblemResponse> toResponses(List<ProblemRequest> problems) {
-    return problems.stream().map(ProblemResponse::from).toList();
-  }
-
-  private record ProblemKey(
-      com.orbone.server.problem.ProblemProvider provider, String externalProblemId) {}
-
-  private void validateEndDateNotInPast(LocalDateTime endDate) {
-    if (endDate.isBefore(LocalDateTime.now())) {
-      throw new PracticeInvalidEndDateException("종료 시각은 현재 시각보다 이후여야 합니다. endDate=" + endDate);
-    }
   }
 }

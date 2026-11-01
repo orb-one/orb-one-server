@@ -62,7 +62,8 @@ class SecurityConfigTests {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value("550e8400-e29b-41d4-a716-446655440000"))
         .andExpect(jsonPath("$.email").value("user@example.com"))
-        .andExpect(jsonPath("$.nickname").value("orbone-user"));
+        .andExpect(jsonPath("$.nickname").value("orbone-user"))
+        .andExpect(jsonPath("$.role").value("USER"));
   }
 
   @Test
@@ -162,7 +163,8 @@ class SecurityConfigTests {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value("550e8400-e29b-41d4-a716-446655440000"))
         .andExpect(jsonPath("$.email").value("user@example.com"))
-        .andExpect(jsonPath("$.nickname").value("updated-user"));
+        .andExpect(jsonPath("$.nickname").value("updated-user"))
+        .andExpect(jsonPath("$.role").value("USER"));
   }
 
   @Test

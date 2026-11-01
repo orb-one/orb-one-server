@@ -3,6 +3,7 @@ package com.orbone.server.user.controller;
 import com.orbone.server.auth.cookie.AuthCookieService;
 import com.orbone.server.auth.dto.MessageResponse;
 import com.orbone.server.auth.entity.UserAccount;
+import com.orbone.server.auth.entity.UserRole;
 import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.auth.service.PasswordChangeService;
 import com.orbone.server.common.error.ErrorResponse;
@@ -28,6 +29,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -38,7 +40,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/users")
+@RequestMapping(value = "/users", produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "User", description = "사용자 API")
 public class UserController {
 
@@ -46,7 +48,8 @@ public class UserController {
       new UserMeResponse(
           UUID.fromString("550e8400-e29b-41d4-a716-446655440000"),
           "user@example.com",
-          "orbone-user");
+          "orbone-user",
+          UserRole.USER);
 
   private final ObjectProvider<PasswordChangeService> passwordChangeServiceProvider;
   private final ObjectProvider<UserAccountRepository> userAccountRepositoryProvider;
@@ -136,7 +139,10 @@ public class UserController {
     if (userAccountRepository == null) {
       return ResponseEntity.ok(
           new UserMeResponse(
-              MOCK_USER_ME_RESPONSE.id(), MOCK_USER_ME_RESPONSE.email(), request.nickname()));
+              MOCK_USER_ME_RESPONSE.id(),
+              MOCK_USER_ME_RESPONSE.email(),
+              request.nickname(),
+              MOCK_USER_ME_RESPONSE.role()));
     }
 
     UserAccount userAccount =
@@ -213,6 +219,9 @@ public class UserController {
 
   private UserMeResponse toUserMeResponse(UserAccount userAccount) {
     return new UserMeResponse(
-        UUID.fromString(userAccount.getId()), userAccount.getUsername(), userAccount.getNickname());
+        UUID.fromString(userAccount.getId()),
+        userAccount.getUsername(),
+        userAccount.getNickname(),
+        userAccount.getRole());
   }
 }
