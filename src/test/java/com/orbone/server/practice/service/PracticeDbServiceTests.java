@@ -641,7 +641,7 @@ class PracticeDbServiceTests {
         practiceRepository,
         practiceItemRepository,
         problemCatalogService,
-        new ProblemReferenceResolver(problemCatalogService),
+        new ProblemReferenceResolver(problemCatalogService, false),
         groupMemberRepository);
   }
 

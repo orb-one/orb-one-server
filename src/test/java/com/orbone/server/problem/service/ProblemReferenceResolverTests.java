@@ -18,7 +18,7 @@ class ProblemReferenceResolverTests {
 
   private final ProblemCatalogService problemCatalogService = mock(ProblemCatalogService.class);
   private final ProblemReferenceResolver resolver =
-      new ProblemReferenceResolver(problemCatalogService);
+      new ProblemReferenceResolver(problemCatalogService, false);
 
   @Test
   void resolvesProblemIdsThroughCatalogLookup() {
@@ -46,6 +46,23 @@ class ProblemReferenceResolverTests {
 
     assertThat(result).containsExactly(problem);
     verify(problemCatalogService).findExisting(legacyProblem);
+  }
+
+  @Test
+  void createsUnknownLegacyIdentityOnlyWhenCompatibilitySwitchIsEnabled() {
+    ProblemReferenceResolver compatibilityResolver =
+        new ProblemReferenceResolver(problemCatalogService, true);
+    ProblemRequest legacyProblem =
+        new ProblemRequest(ProblemProvider.BOJ, "9999", "레거시 문제", "https://example.com/9999", null);
+    ProblemResponse problem =
+        new ProblemResponse(UUID.randomUUID(), ProblemProvider.BOJ, "9999", "레거시 문제", null);
+    when(problemCatalogService.resolveOrCreateLegacy(legacyProblem)).thenReturn(problem);
+
+    List<ProblemResponse> result =
+        compatibilityResolver.resolveExisting(List.of(legacyProblem), null);
+
+    assertThat(result).containsExactly(problem);
+    verify(problemCatalogService).resolveOrCreateLegacy(legacyProblem);
   }
 
   @Test

@@ -69,6 +69,26 @@ class ProblemCatalogServiceTests {
   }
 
   @Test
+  void resolveOrCreateLegacyCreatesMissingCatalogProblemWithLegacyMetadata() {
+    ProblemRequest request =
+        new ProblemRequest(
+            ProblemProvider.SWEA, "9999", "레거시 문제", "https://example.com/9999", "D3");
+    when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.SWEA, "9999"))
+        .thenReturn(Optional.empty());
+    when(problemRepository.saveAndFlush(org.mockito.ArgumentMatchers.any(Problem.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    ProblemResponse response = problemCatalogService.resolveOrCreateLegacy(request);
+
+    assertThat(response.provider()).isEqualTo(ProblemProvider.SWEA);
+    assertThat(response.externalProblemId()).isEqualTo("9999");
+    assertThat(response.name()).isEqualTo("레거시 문제");
+    assertThat(response.url()).isEqualTo("https://example.com/9999");
+    assertThat(response.difficulty()).isEqualTo("D3");
+    verify(problemRepository).saveAndFlush(org.mockito.ArgumentMatchers.any(Problem.class));
+  }
+
+  @Test
   void getProblemsUsesExternalProblemIdThenProviderAscendingOrder() {
     var problem =
         problem(UUID.randomUUID(), ProblemProvider.BOJ, "1000", "A+B", "https://example.com/1000");
