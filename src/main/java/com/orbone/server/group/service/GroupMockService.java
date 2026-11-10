@@ -77,19 +77,24 @@ public class GroupMockService implements GroupService {
   public GroupHomeResponse getGroupHome(UUID groupId, UUID requesterId) {
     // mock은 그룹별 멤버십 상태를 보관하지 않아 실제 DB profile의 멤버 권한 검증을 재현할 수 없다.
     // 요청받은 groupId를 그대로 응답에 담아 고정된 더미 데이터를 반환한다.
+    UUID ownerId = UUID.fromString("3f2504e0-4f89-11d3-9a0c-0305e82c3301");
+    boolean canViewFullEmail = ownerId.equals(requesterId);
     List<GroupMemberResponse> mockMembers =
         List.of(
             new GroupMemberResponse(
-                UUID.fromString("3f2504e0-4f89-11d3-9a0c-0305e82c3301"),
+                ownerId,
                 "algo_master",
+                GroupMemberEmailFormatter.format("owner@example.com", canViewFullEmail),
                 GroupRole.OWNER),
             new GroupMemberResponse(
                 UUID.fromString("7c9e6679-7425-40de-944b-e07fc1f90ae7"),
                 "coding_beaver",
+                GroupMemberEmailFormatter.format("beaver@example.com", canViewFullEmail),
                 GroupRole.MEMBER),
             new GroupMemberResponse(
                 UUID.fromString("e2a1a2e0-9c1a-4b1e-9a3b-2f6a1c9d5e11"),
                 "newbie_dev",
+                GroupMemberEmailFormatter.format("newbie@example.com", canViewFullEmail),
                 GroupRole.MEMBER));
 
     return new GroupHomeResponse(groupId, "알고리즘 스터디 1반 (Mock)", mockMembers);
