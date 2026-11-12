@@ -9,8 +9,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.orbone.server.auth.entity.UserAccount;
 import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.group.GroupRole;
+import com.orbone.server.group.dto.GroupHomeResponse;
 import com.orbone.server.group.dto.GroupLeaveResponse;
 import com.orbone.server.group.dto.GroupNameUpdateRequest;
 import com.orbone.server.group.dto.GroupNameUpdateResponse;
@@ -206,6 +208,70 @@ class GroupDbServiceTests {
         .isInstanceOf(GroupMembershipRequiredException.class);
 
     verify(groupMemberRepository, never()).findAllByGroupId(groupId);
+  }
+
+  @Test
+  void getGroupHomeReturnsFullMemberEmailsToOwnerWithSingleAccountLookup() {
+    UUID groupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    UUID memberId = UUID.randomUUID();
+    Group group = mock(Group.class);
+    List<GroupMember> members =
+        List.of(
+            new GroupMember(groupId, ownerId, GroupRole.OWNER),
+            new GroupMember(groupId, memberId, GroupRole.MEMBER));
+    List<String> accountIds = List.of(ownerId.toString(), memberId.toString());
+
+    when(group.getId()).thenReturn(groupId);
+    when(group.getName()).thenReturn("알고리즘 스터디");
+    when(group.getOwnerId()).thenReturn(ownerId);
+    when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
+    when(groupMemberRepository.existsByGroupIdAndUserId(groupId, ownerId)).thenReturn(true);
+    when(groupMemberRepository.findAllByGroupId(groupId)).thenReturn(members);
+    when(userAccountRepository.findAllById(accountIds))
+        .thenReturn(
+            List.of(
+                userAccount(ownerId, "owner@example.com", "소유자"),
+                userAccount(memberId, "member@example.com", "멤버")));
+
+    GroupHomeResponse response = service().getGroupHome(groupId, ownerId);
+
+    assertThat(response.members())
+        .extracting(member -> member.email())
+        .containsExactly("owner@example.com", "member@example.com");
+    verify(userAccountRepository).findAllById(accountIds);
+    verify(userAccountRepository, never()).findById(any());
+  }
+
+  @Test
+  void getGroupHomeReturnsMaskedMemberEmailsToMember() {
+    UUID groupId = UUID.randomUUID();
+    UUID ownerId = UUID.randomUUID();
+    UUID memberId = UUID.randomUUID();
+    Group group = mock(Group.class);
+    List<GroupMember> members =
+        List.of(
+            new GroupMember(groupId, ownerId, GroupRole.OWNER),
+            new GroupMember(groupId, memberId, GroupRole.MEMBER));
+    List<String> accountIds = List.of(ownerId.toString(), memberId.toString());
+
+    when(group.getId()).thenReturn(groupId);
+    when(group.getName()).thenReturn("알고리즘 스터디");
+    when(group.getOwnerId()).thenReturn(ownerId);
+    when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
+    when(groupMemberRepository.existsByGroupIdAndUserId(groupId, memberId)).thenReturn(true);
+    when(groupMemberRepository.findAllByGroupId(groupId)).thenReturn(members);
+    when(userAccountRepository.findAllById(accountIds))
+        .thenReturn(
+            List.of(
+                userAccount(ownerId, "owner@example.com", "소유자"),
+                userAccount(memberId, "m@example.com", "멤버")));
+
+    GroupHomeResponse response = service().getGroupHome(groupId, memberId);
+
+    assertThat(response.members())
+        .extracting(member -> member.email())
+        .containsExactly("ow***@example.com", "m***@example.com");
   }
 
   @Test
@@ -558,5 +624,10 @@ class GroupDbServiceTests {
         problemSetItemRepository,
         practiceRepository,
         practiceItemRepository);
+  }
+
+  private UserAccount userAccount(UUID id, String email, String nickname) {
+    LocalDateTime now = LocalDateTime.now();
+    return new UserAccount(id.toString(), email, nickname, "password", now, now);
   }
 }

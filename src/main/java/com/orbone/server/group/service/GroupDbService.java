@@ -26,8 +26,11 @@ import com.orbone.server.problemset.entity.ProblemSet;
 import com.orbone.server.problemset.repository.ProblemSetItemRepository;
 import com.orbone.server.problemset.repository.ProblemSetRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -155,13 +158,25 @@ public class GroupDbService implements GroupService {
     }
 
     List<GroupMember> members = groupMemberRepository.findAllByGroupId(groupId);
+    Map<String, UserAccount> accountsById =
+        userAccountRepository
+            .findAllById(members.stream().map(member -> member.getUserId().toString()).toList())
+            .stream()
+            .collect(Collectors.toMap(UserAccount::getId, Function.identity()));
+    boolean canViewFullEmail = group.getOwnerId().equals(requesterId);
 
     List<GroupMemberResponse> memberResponses =
         members.stream()
             .map(
-                member ->
-                    new GroupMemberResponse(
-                        member.getUserId(), resolveNickname(member.getUserId()), member.getRole()))
+                member -> {
+                  UserAccount account = accountsById.get(member.getUserId().toString());
+                  return new GroupMemberResponse(
+                      member.getUserId(),
+                      account == null ? member.getUserId().toString() : account.getNickname(),
+                      GroupMemberEmailFormatter.format(
+                          account == null ? null : account.getUsername(), canViewFullEmail),
+                      member.getRole());
+                })
             .toList();
 
     return new GroupHomeResponse(group.getId(), group.getName(), memberResponses);

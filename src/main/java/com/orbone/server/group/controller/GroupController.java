@@ -171,7 +171,10 @@ public class GroupController {
    * @param groupId 조회할 그룹의 ID (UUID)
    * @return 그룹 홈 정보
    */
-  @Operation(summary = "그룹 홈 정보 조회", description = "현재 그룹 멤버의 그룹 기본 정보와 멤버 목록을 조회한다.")
+  @Operation(
+      summary = "그룹 홈 정보 조회",
+      description =
+          "현재 그룹 멤버의 그룹 기본 정보와 멤버 목록을 조회한다. " + "OWNER에게는 전체 이메일, MEMBER에게는 마스킹된 이메일을 반환한다.")
   @ApiResponses({
     @ApiResponse(
         responseCode = "200",
