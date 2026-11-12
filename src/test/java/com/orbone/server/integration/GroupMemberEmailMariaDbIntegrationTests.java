@@ -1,6 +1,7 @@
 package com.orbone.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.orbone.server.auth.entity.UserAccount;
 import com.orbone.server.auth.repository.UserAccountRepository;
@@ -38,11 +39,13 @@ class GroupMemberEmailMariaDbIntegrationTests extends MariaDbIntegrationTest {
     GroupHomeResponse memberResponse = groupService.getGroupHome(groupId, memberId);
 
     assertThat(ownerResponse.members())
-        .extracting(member -> member.email())
-        .containsExactly("owner@example.com", "member@example.com");
+        .extracting(member -> member.userId(), member -> member.email())
+        .containsExactlyInAnyOrder(
+            tuple(ownerId, "owner@example.com"), tuple(memberId, "member@example.com"));
     assertThat(memberResponse.members())
-        .extracting(member -> member.email())
-        .containsExactly("ow***@example.com", "me***@example.com");
+        .extracting(member -> member.userId(), member -> member.email())
+        .containsExactlyInAnyOrder(
+            tuple(ownerId, "ow***@example.com"), tuple(memberId, "me***@example.com"));
   }
 
   private UserAccount userAccount(UUID id, String email, String nickname) {
