@@ -11,6 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.orbone.server.auth.jwt.JwtProvider;
 import com.orbone.server.common.dto.PageResponse;
+import com.orbone.server.group.GroupRole;
+import com.orbone.server.group.dto.GroupHomeResponse;
+import com.orbone.server.group.dto.GroupMemberResponse;
 import com.orbone.server.group.service.GroupAlreadyJoinedException;
 import com.orbone.server.group.service.GroupMemberNotFoundException;
 import com.orbone.server.group.service.GroupMembershipRequiredException;
@@ -89,6 +92,27 @@ class GroupMembershipErrorIntegrationTests {
         .andExpect(jsonPath("$.code").value("GROUP_MEMBERSHIP_REQUIRED"))
         .andExpect(jsonPath("$.timestamp").isNotEmpty())
         .andExpect(jsonPath("$.requestId").isNotEmpty());
+  }
+
+  @Test
+  void getGroupHomeIncludesMemberEmailDisplayValue() throws Exception {
+    UUID memberId = UUID.fromString("70000000-0000-0000-0000-000000000003");
+    when(groupService.getGroupHome(GROUP_ID, USER_ID))
+        .thenReturn(
+            new GroupHomeResponse(
+                GROUP_ID,
+                "알고리즘 스터디",
+                List.of(
+                    new GroupMemberResponse(
+                        memberId, "멤버", "me***@example.com", GroupRole.MEMBER))));
+
+    mockMvc
+        .perform(get("/groups/{groupId}", GROUP_ID).cookie(accessTokenCookie()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.members[0].userId").value(memberId.toString()))
+        .andExpect(jsonPath("$.members[0].nickname").value("멤버"))
+        .andExpect(jsonPath("$.members[0].email").value("me***@example.com"))
+        .andExpect(jsonPath("$.members[0].role").value("MEMBER"));
   }
 
   @Test
