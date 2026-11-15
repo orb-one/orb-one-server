@@ -8,7 +8,7 @@ Java 17, Spring Boot 기반 backend 프로젝트입니다.
 ## 기술 스택
 
 - Java 17
-- Spring Boot 3.5.14
+- Spring Boot 3.5.16
   - Spring Web
   - Spring Security
   - Spring Data JPA
