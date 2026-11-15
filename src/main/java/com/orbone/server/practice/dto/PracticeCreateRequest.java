@@ -31,12 +31,12 @@ public record PracticeCreateRequest(
         @Schema(description = "연습 이름", example = "3주차 DP 특훈")
         String title,
     @NotNull(message = "시작 시각은 필수입니다.")
-        @Schema(description = "연습 시작 시각", example = "2026-07-20T00:00:00+09:00")
+        @Schema(description = "오프셋이 포함된 ISO-8601 연습 시작 시각", example = "2026-07-20T00:00:00+09:00")
         @JsonDeserialize(using = PracticeUtcDateTimeDeserializer.class)
         LocalDateTime startDate,
     @NotNull(message = "종료 시각은 필수입니다.")
         @Schema(
-            description = "연습 종료 시각 (시작 시각과 현재 시각보다 이후여야 함)",
+            description = "오프셋이 포함된 ISO-8601 연습 종료 시각 (시작 시각과 현재 시각보다 이후여야 함)",
             example = "2026-07-28T00:00:00+09:00")
         @JsonDeserialize(using = PracticeUtcDateTimeDeserializer.class)
         LocalDateTime endDate,

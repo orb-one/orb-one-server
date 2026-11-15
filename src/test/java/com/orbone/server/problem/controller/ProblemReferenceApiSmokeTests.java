@@ -231,8 +231,8 @@ class ProblemReferenceApiSmokeTests {
                 .cookie(accessCookie())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
-                    "{\"title\":\"연습\",\"startDate\":\"2030-01-01T09:00:00\","
-                        + "\"endDate\":\"2030-01-01T10:00:00\",\"problemIds\":[\""
+                    "{\"title\":\"연습\",\"startDate\":\"2030-01-01T09:00:00+09:00\","
+                        + "\"endDate\":\"2030-01-01T10:00:00+09:00\",\"problemIds\":[\""
                         + problemId
                         + "\"]}"))
         .andExpect(status().isCreated());
@@ -258,8 +258,8 @@ class ProblemReferenceApiSmokeTests {
                 .cookie(accessCookie())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
-                    "{\"title\":\"연습\",\"startDate\":\"2030-01-01T09:00:00\","
-                        + "\"endDate\":\"2030-01-01T10:00:00\",\"problems\":["
+                    "{\"title\":\"연습\",\"startDate\":\"2030-01-01T09:00:00+09:00\","
+                        + "\"endDate\":\"2030-01-01T10:00:00+09:00\",\"problems\":["
                         + legacyProblemJson()
                         + "]}"))
         .andExpect(status().isCreated());
@@ -326,8 +326,8 @@ class ProblemReferenceApiSmokeTests {
   void practiceCreationRejectsTwoNonEmptyProblemInputs() throws Exception {
     assertMixedInputRejected(
         post("/groups/{groupId}/practices", GROUP_ID),
-        "\"title\":\"연습\",\"startDate\":\"2030-01-01T09:00:00\","
-            + "\"endDate\":\"2030-01-01T10:00:00\",");
+        "\"title\":\"연습\",\"startDate\":\"2030-01-01T09:00:00+09:00\","
+            + "\"endDate\":\"2030-01-01T10:00:00+09:00\",");
   }
 
   @Test
