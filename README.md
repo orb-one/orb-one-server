@@ -132,11 +132,12 @@ Jetson에서는 동일한 Compose 파일을 서로 다른 project name과 환경
 배포 호스트, SSH 계정과 호스트 경로는 저장소에 직접 기록하지 않습니다. GitHub
 `development` Environment secret `DEV_TAILSCALE_HOST`, `DEV_SSH_USER`,
 `DEV_SSH_PORT`, `DEV_SSH_PRIVATE_KEY`, `DEV_SSH_KNOWN_HOSTS`,
-`DEV_DEPLOY_DIR`, `DEV_DEPLOY_ENV_FILE`과 GHCR 읽기 전용 자격 증명을 사용합니다.
+`DEV_DEPLOY_DIR`, `DEV_DEPLOY_ENV_FILE`을 사용합니다.
 Tailscale OAuth 자격 증명도 같은 Environment secret으로 관리하고 ACL tag만
 `DEV_TAILSCALE_TAGS` Environment variable에 설정합니다. 실제 값은 workflow, 문서 및
-실행 로그에 출력하지 않습니다. `GHCR_DEPLOY_TOKEN`은 `read:packages`로 제한하고,
-배포 중 임시 Docker 설정에만 저장한 뒤 image pull 직후 삭제합니다.
+실행 로그에 출력하지 않습니다. GHCR 인증에는 별도 장기 PAT 대신 해당 workflow의
+짧은 수명 `GITHUB_TOKEN`을 `packages: read`로 제한하여 사용하고, 원격에서는 실행별
+임시 Docker 설정에만 저장한 뒤 image pull 직후 삭제합니다.
 
 기존 self-hosted 배포에서 사용하는 repository variable
 `DEV_DEPLOY_DIR`, `DEV_DEPLOY_ENV_FILE`,
