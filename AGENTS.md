@@ -27,7 +27,7 @@
 ## Project
 
 - Java 17
-- Spring Boot 3.5.14
+- Spring Boot 3.5.16
 - MariaDB 10.11
 - Flyway
 - Default profile: `mock`

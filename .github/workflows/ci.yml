@@ -39,6 +39,14 @@ jobs:
       - name: Verify
         run: ./mvnw verify
 
+      - name: Build pinned runtime image
+        run: docker build --pull --tag orb-one-server:ci .
+
+      - name: Verify runtime Java version
+        run: |
+          docker run --rm --entrypoint java orb-one-server:ci -version 2>&1 \
+            | grep -Fq 'Temurin-17.0.21+9'
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v6
