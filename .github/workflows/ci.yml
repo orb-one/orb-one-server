@@ -56,6 +56,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  publish-image:
+    name: Publish verified ARM64 image
+    if: github.event_name == 'push'
+    needs: verify
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+
   deploy-production:
     name: Deploy production to Jetson
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
