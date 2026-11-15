@@ -2,13 +2,18 @@ name: dev-off
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - chore/ORBONE-198-hosted-dev-control-validation
 
 permissions:
   contents: read
 
 jobs:
   dev-off:
-    if: github.ref == 'refs/heads/dev'
+    if: >-
+      github.ref == 'refs/heads/dev' ||
+      github.ref == 'refs/heads/chore/ORBONE-198-hosted-dev-control-validation'
     uses: ./.github/workflows/dev-control.yml
     with:
       action: off
