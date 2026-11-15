@@ -1,0 +1,84 @@
+name: Reusable hosted dev control
+
+on:
+  workflow_call:
+    inputs:
+      action:
+        description: Existing development stack action
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  control-dev:
+    name: Turn dev ${{ inputs.action }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: development
+    permissions:
+      contents: read
+    concurrency:
+      group: jetson-orbone-deploy
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout control script
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Validate control configuration
+        env:
+          DEV_ACTION: ${{ inputs.action }}
+          DEV_TAILSCALE_HOST: ${{ secrets.DEV_TAILSCALE_HOST }}
+          DEV_SSH_USER: ${{ secrets.DEV_SSH_USER }}
+          DEV_SSH_PORT: ${{ secrets.DEV_SSH_PORT }}
+          DEV_TAILSCALE_TAGS: ${{ vars.DEV_TAILSCALE_TAGS }}
+        run: |
+          set -euo pipefail
+          [[ "$DEV_ACTION" == on || "$DEV_ACTION" == off ]]
+          [[ "$DEV_TAILSCALE_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
+          [[ "$DEV_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$DEV_SSH_PORT" =~ ^[0-9]{1,5}$ ]]
+          ((10#$DEV_SSH_PORT >= 1 && 10#$DEV_SSH_PORT <= 65535))
+          [[ "$DEV_TAILSCALE_TAGS" =~ ^tag:[A-Za-z0-9,:_-]+$ ]]
+
+      - name: Connect to deployment tailnet
+        uses: tailscale/github-action@99a8333667fff04fdd6cffb46dfd409f8329a7bf # v4.3.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: ${{ vars.DEV_TAILSCALE_TAGS }}
+
+      - name: Configure SSH trust
+        env:
+          DEV_SSH_PRIVATE_KEY: ${{ secrets.DEV_SSH_PRIVATE_KEY }}
+          DEV_SSH_KNOWN_HOSTS: ${{ secrets.DEV_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DEV_SSH_PRIVATE_KEY" || -z "$DEV_SSH_KNOWN_HOSTS" ]]; then
+            echo "::error::Development SSH credentials are not configured."
+            exit 1
+          fi
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEV_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$DEV_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+
+      - name: Control existing development stack
+        env:
+          DEV_ACTION: ${{ inputs.action }}
+          DEV_TAILSCALE_HOST: ${{ secrets.DEV_TAILSCALE_HOST }}
+          DEV_SSH_USER: ${{ secrets.DEV_SSH_USER }}
+          DEV_SSH_PORT: ${{ secrets.DEV_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          ssh_options=(
+            -p "$DEV_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o ConnectTimeout=10
+          )
+          ssh "${ssh_options[@]}" "$DEV_SSH_USER@$DEV_TAILSCALE_HOST" \
+            "bash -s -- '$DEV_ACTION'" < scripts/dev-stack-control.sh
+
+      - name: Remove local SSH credentials
+        if: always()
+        run: rm -f -- "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"

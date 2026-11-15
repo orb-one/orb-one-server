@@ -210,19 +210,19 @@ GitHub 자격 증명을 복사하지 않으며, 기존 환경파일과 DB volume
 갱신하지 않습니다.
 
 GitHub Actions의 `dev-on`과 `dev-off`도 `dev` branch에서 수동 실행합니다.
-두 workflow는 개발 Compose project `orb-one-server`의 기존 `orbone-server` 앱과
-`orbone-mariadb` DB 컨테이너를 함께 제어합니다. `dev-off`는 앱을 먼저 정상 종료한
-뒤 DB를 중지하며 컨테이너와 DB volume은 보존합니다. `dev-on`은 DB를 먼저 시작하고
-health check가 통과한 뒤 앱을 시작해 비공개 관리 포트의 DB readiness와 주 API 포트의
-응답을 함께 확인합니다.
+두 workflow는 GitHub-hosted runner에서 Tailscale과 SSH를 통해 개발 Compose project
+`orb-one-server`의 기존 `orbone-server` 앱과 `orbone-mariadb` DB 컨테이너를 함께
+제어합니다. `dev-off`는 앱을 먼저 정상 종료한 뒤 DB를 중지하며 컨테이너와 DB volume은
+보존합니다. `dev-on`은 DB를 먼저 시작하고 health check가 통과한 뒤 앱을 시작해
+비공개 관리 포트의 DB readiness와 주 API 포트의 응답을 함께 확인합니다.
 
 이미 전체 stack이 원하는 상태라면 재시작하지 않고 상태만 확인합니다. 기존
 컨테이너가 없거나 중복되어 대상을 특정할 수 없으면 제어를 거부하며, 컨테이너가
 없을 때는 먼저 `dev-deploy`를 실행해야 합니다. on/off는 build, pull, 컨테이너
 재생성 또는 별도 migration 명령을 실행하지 않습니다. 앱의 기존 시작 설정(Flyway
 등)은 그대로 적용됩니다. 세 workflow와 운영 배포는 같은 concurrency group을
-사용하므로 동시에 실행되지 않습니다. Actions runner와 Cloudflare Tunnel은 on/off
-대상에 포함되지 않습니다.
+사용하므로 동시에 실행되지 않습니다. GitHub-hosted runner의 Tailscale 연결과 SSH
+자격 증명은 실행마다 정리하며 Cloudflare Tunnel은 on/off 대상에 포함되지 않습니다.
 
 새 수동 workflow는 GitHub 기본 branch인 `master`에도 반영된 뒤 Actions 메뉴에
 표시됩니다. 최초 도입 시에는 `dev` 검증 후 정식 release 절차로 `master`까지
