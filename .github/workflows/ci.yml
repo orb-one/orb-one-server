@@ -33,6 +33,9 @@ jobs:
       - name: Grant Maven wrapper execute permission
         run: chmod +x ./mvnw
 
+      - name: Verify deployment rollback
+        run: bash scripts/test-deploy-image.sh
+
       - name: Check formatting
         run: ./mvnw spotless:check
 
