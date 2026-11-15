@@ -163,6 +163,6 @@ dev_stack_control() {
   start_application "$app" "$app_state" "$app_port" "$management_port"
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+if [[ "${BASH_SOURCE[0]:-$0}" == "$0" ]]; then
   dev_stack_control "$@"
 fi
