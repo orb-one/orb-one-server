@@ -1,0 +1,169 @@
+name: dev-deploy-hosted
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish-image:
+    name: Publish dev ARM64 image
+    if: github.ref == 'refs/heads/dev'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+
+  deploy-dev:
+    name: Deploy dev over Tailscale
+    needs: publish-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: development
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: jetson-orbone-deploy
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout deployment files
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Validate deployment configuration
+        env:
+          IMAGE_NAME: ${{ needs.publish-image.outputs.image }}
+          IMAGE_DIGEST: ${{ needs.publish-image.outputs.digest }}
+          DEV_TAILSCALE_HOST: ${{ secrets.DEV_TAILSCALE_HOST }}
+          DEV_SSH_USER: ${{ secrets.DEV_SSH_USER }}
+          DEV_SSH_PORT: ${{ secrets.DEV_SSH_PORT }}
+          DEV_DEPLOY_DIR: ${{ secrets.DEV_DEPLOY_DIR }}
+          DEV_DEPLOY_ENV_FILE: ${{ secrets.DEV_DEPLOY_ENV_FILE }}
+          GHCR_DEPLOY_USERNAME: ${{ github.actor }}
+          DEV_TAILSCALE_TAGS: ${{ vars.DEV_TAILSCALE_TAGS }}
+        run: |
+          set -euo pipefail
+          required=(
+            IMAGE_NAME IMAGE_DIGEST DEV_TAILSCALE_HOST DEV_SSH_USER DEV_SSH_PORT
+            DEV_DEPLOY_DIR DEV_DEPLOY_ENV_FILE GHCR_DEPLOY_USERNAME DEV_TAILSCALE_TAGS
+          )
+          for name in "${required[@]}"; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Required development deployment configuration is missing: $name"
+              exit 1
+            fi
+          done
+          [[ "$IMAGE_NAME" =~ ^ghcr\.io/[a-z0-9._/-]+$ ]]
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$DEV_TAILSCALE_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
+          [[ "$DEV_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$DEV_SSH_PORT" =~ ^[0-9]{1,5}$ ]]
+          ((10#$DEV_SSH_PORT >= 1 && 10#$DEV_SSH_PORT <= 65535))
+          [[ "$DEV_DEPLOY_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]]
+          [[ "$DEV_DEPLOY_ENV_FILE" =~ ^/[A-Za-z0-9._/-]+$ ]]
+          [[ "$GHCR_DEPLOY_USERNAME" =~ ^[A-Za-z0-9_.-]+$ ]]
+          [[ "$DEV_TAILSCALE_TAGS" =~ ^tag:[A-Za-z0-9,:_-]+$ ]]
+
+      - name: Connect to deployment tailnet
+        uses: tailscale/github-action@99a8333667fff04fdd6cffb46dfd409f8329a7bf # v4.3.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: ${{ vars.DEV_TAILSCALE_TAGS }}
+
+      - name: Configure SSH trust
+        env:
+          DEV_SSH_PRIVATE_KEY: ${{ secrets.DEV_SSH_PRIVATE_KEY }}
+          DEV_SSH_KNOWN_HOSTS: ${{ secrets.DEV_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DEV_SSH_PRIVATE_KEY" || -z "$DEV_SSH_KNOWN_HOSTS" ]]; then
+            echo "::error::Development SSH credentials are not configured."
+            exit 1
+          fi
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEV_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$DEV_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+
+      - name: Transfer deployment files
+        env:
+          DEV_TAILSCALE_HOST: ${{ secrets.DEV_TAILSCALE_HOST }}
+          DEV_SSH_USER: ${{ secrets.DEV_SSH_USER }}
+          DEV_SSH_PORT: ${{ secrets.DEV_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          ssh_options=(
+            -p "$DEV_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o ConnectTimeout=10
+          )
+          stage=".cache/orbone-deploy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          ssh "${ssh_options[@]}" "$DEV_SSH_USER@$DEV_TAILSCALE_HOST" \
+            "install -d -m 700 '$stage' '$stage/docker-config'"
+          scp -P "$DEV_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o ConnectTimeout=10 \
+            docker-compose.yml docker-compose.image.yml scripts/deploy-image.sh \
+            "$DEV_SSH_USER@$DEV_TAILSCALE_HOST:$stage/"
+
+      - name: Authenticate deployment host to GHCR
+        env:
+          DEV_TAILSCALE_HOST: ${{ secrets.DEV_TAILSCALE_HOST }}
+          DEV_SSH_USER: ${{ secrets.DEV_SSH_USER }}
+          DEV_SSH_PORT: ${{ secrets.DEV_SSH_PORT }}
+          GHCR_DEPLOY_USERNAME: ${{ github.actor }}
+          GHCR_DEPLOY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$GHCR_DEPLOY_TOKEN" ]]; then
+            echo "::error::GHCR deployment token is not configured."
+            exit 1
+          fi
+          ssh_options=(
+            -p "$DEV_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o ConnectTimeout=10
+          )
+          stage=".cache/orbone-deploy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          printf '%s' "$GHCR_DEPLOY_TOKEN" \
+            | ssh "${ssh_options[@]}" "$DEV_SSH_USER@$DEV_TAILSCALE_HOST" \
+                "DOCKER_CONFIG=\"\$HOME/$stage/docker-config\" \
+                  docker login ghcr.io --username '$GHCR_DEPLOY_USERNAME' --password-stdin"
+
+      - name: Deploy immutable image
+        env:
+          DEV_TAILSCALE_HOST: ${{ secrets.DEV_TAILSCALE_HOST }}
+          DEV_SSH_USER: ${{ secrets.DEV_SSH_USER }}
+          DEV_SSH_PORT: ${{ secrets.DEV_SSH_PORT }}
+          DEV_DEPLOY_DIR: ${{ secrets.DEV_DEPLOY_DIR }}
+          DEV_DEPLOY_ENV_FILE: ${{ secrets.DEV_DEPLOY_ENV_FILE }}
+          IMAGE_NAME: ${{ needs.publish-image.outputs.image }}
+          IMAGE_DIGEST: ${{ needs.publish-image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          ssh_options=(
+            -p "$DEV_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o ConnectTimeout=10
+          )
+          stage=".cache/orbone-deploy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          image_ref="$IMAGE_NAME@$IMAGE_DIGEST"
+          ssh "${ssh_options[@]}" "$DEV_SSH_USER@$DEV_TAILSCALE_HOST" \
+            "bash '$stage/deploy-image.sh' \
+              '$DEV_DEPLOY_DIR' '$DEV_DEPLOY_ENV_FILE' '$image_ref' \
+              '$GITHUB_SHA' '$stage'"
+
+      - name: Remove temporary deployment credentials
+        if: always()
+        continue-on-error: true
+        env:
+          DEV_TAILSCALE_HOST: ${{ secrets.DEV_TAILSCALE_HOST }}
+          DEV_SSH_USER: ${{ secrets.DEV_SSH_USER }}
+          DEV_SSH_PORT: ${{ secrets.DEV_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          [[ "$DEV_TAILSCALE_HOST" =~ ^[A-Za-z0-9.-]+$ ]] || exit 0
+          [[ "$DEV_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] || exit 0
+          [[ "$DEV_SSH_PORT" =~ ^[0-9]{1,5}$ ]] || exit 0
+          stage=".cache/orbone-deploy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          ssh -p "$DEV_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o ConnectTimeout=10 "$DEV_SSH_USER@$DEV_TAILSCALE_HOST" \
+            "rm -rf -- '$stage'"

@@ -33,6 +33,9 @@ jobs:
       - name: Grant Maven wrapper execute permission
         run: chmod +x ./mvnw
 
+      - name: Verify deployment rollback
+        run: bash scripts/test-deploy-image.sh
+
       - name: Check formatting
         run: ./mvnw spotless:check
 
@@ -55,6 +58,15 @@ jobs:
           path: target/surefire-reports
           if-no-files-found: ignore
           retention-days: 7
+
+  publish-image:
+    name: Publish verified ARM64 image
+    if: github.event_name == 'push'
+    needs: verify
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
 
   deploy-production:
     name: Deploy production to Jetson

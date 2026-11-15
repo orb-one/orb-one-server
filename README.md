@@ -129,8 +129,18 @@ Jetson에서는 동일한 Compose 파일을 서로 다른 project name과 환경
 | Development | `dev` | `orb-one-server` | `DEV_DEPLOY_ENV_FILE`이 가리키는 호스트 파일 | GitHub Actions 수동 실행 |
 | Production | `master` | `orb-one-production` | `PRODUCTION_DEPLOY_ENV_FILE`이 가리키는 호스트 파일 | `master` push 후 자동 배포 |
 
-배포 runner의 호스트 경로는 저장소에 직접 기록하지 않습니다. GitHub Actions
-repository variable `DEV_DEPLOY_DIR`, `DEV_DEPLOY_ENV_FILE`,
+배포 호스트, SSH 계정과 호스트 경로는 저장소에 직접 기록하지 않습니다. GitHub
+`development` Environment secret `DEV_TAILSCALE_HOST`, `DEV_SSH_USER`,
+`DEV_SSH_PORT`, `DEV_SSH_PRIVATE_KEY`, `DEV_SSH_KNOWN_HOSTS`,
+`DEV_DEPLOY_DIR`, `DEV_DEPLOY_ENV_FILE`을 사용합니다.
+Tailscale OAuth 자격 증명도 같은 Environment secret으로 관리하고 ACL tag만
+`DEV_TAILSCALE_TAGS` Environment variable에 설정합니다. 실제 값은 workflow, 문서 및
+실행 로그에 출력하지 않습니다. GHCR 인증에는 별도 장기 PAT 대신 해당 workflow의
+짧은 수명 `GITHUB_TOKEN`을 `packages: read`로 제한하여 사용하고, 원격에서는 실행별
+임시 Docker 설정에만 저장한 뒤 image pull 직후 삭제합니다.
+
+기존 self-hosted 배포에서 사용하는 repository variable
+`DEV_DEPLOY_DIR`, `DEV_DEPLOY_ENV_FILE`,
 `PRODUCTION_DEPLOY_DIR`, `PRODUCTION_DEPLOY_ENV_FILE`,
 `PRODUCTION_DEPLOY_OVERRIDE_FILE`에 각각의 절대 경로를 설정합니다.
 
@@ -191,8 +201,13 @@ bash scripts/dev-stack-control.sh on
 ```
 
 개발 환경 컨테이너를 생성하거나 새 이미지로 갱신할 때는 GitHub Actions의
-`dev-deploy` workflow (`.github/workflows/deploy-dev.yml`)를 `dev` branch에서 실행합니다. 단순 `start`는 기존
-이미지와 컨테이너를 다시 시작하며 source code를 갱신하지 않습니다.
+`dev-deploy-hosted` workflow (`.github/workflows/deploy-dev-hosted.yml`)를 `dev`
+branch에서 실행합니다. GitHub-hosted runner가 검증된 ARM64 이미지를 GHCR에 게시한
+뒤 Tailscale과 SSH를 통해 immutable digest를 배포합니다. 원격 서버에는 source code나
+GitHub 자격 증명을 복사하지 않으며, 기존 환경파일과 DB volume은 교체하지 않습니다.
+전환 실기 검증이 끝날 때까지 기존 `dev-deploy` self-hosted workflow는 fallback으로
+유지합니다. 단순 `start`는 기존 이미지와 컨테이너를 다시 시작하며 source code를
+갱신하지 않습니다.
 
 GitHub Actions의 `dev-on`과 `dev-off`도 `dev` branch에서 수동 실행합니다.
 두 workflow는 개발 Compose project `orb-one-server`의 기존 `orbone-server` 앱과
