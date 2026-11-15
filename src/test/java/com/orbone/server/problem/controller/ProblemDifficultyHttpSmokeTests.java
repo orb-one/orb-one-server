@@ -6,7 +6,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.orbone.server.auth.jwt.JwtProvider;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -49,8 +50,8 @@ class ProblemDifficultyHttpSmokeTests {
     request.putArray("problems").add(problem);
     request.put("name", "난이도 문제집");
     request.put("title", "난이도 연습");
-    request.put("startDate", LocalDateTime.now().plusDays(1).toString());
-    request.put("endDate", LocalDateTime.now().plusDays(2).toString());
+    request.put("startDate", OffsetDateTime.now(ZoneOffset.UTC).plusDays(1).toString());
+    request.put("endDate", OffsetDateTime.now(ZoneOffset.UTC).plusDays(2).toString());
 
     HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.APPLICATION_JSON);
