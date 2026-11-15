@@ -1,0 +1,3 @@
+services:
+  orbone-server:
+    image: ${ORBONE_SERVER_IMAGE:?ORBONE_SERVER_IMAGE must be an immutable image reference}
