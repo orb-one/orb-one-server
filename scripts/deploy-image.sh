@@ -22,10 +22,44 @@ validate_port() {
   fi
 }
 
+wait_until_ready() {
+  local app_port=$1 management_port=$2 attempt
+
+  for attempt in $(seq 1 20); do
+    if curl --fail --silent --show-error --output /dev/null \
+        --connect-timeout 2 --max-time 5 \
+        "http://127.0.0.1:${management_port}/actuator/health/readiness" \
+      && curl --fail --silent --show-error --output /dev/null \
+        --connect-timeout 2 --max-time 5 \
+        "http://127.0.0.1:${app_port}/auth/csrf"; then
+      return 0
+    fi
+    if ((attempt < 20)); then sleep 3; fi
+  done
+
+  return 1
+}
+
+restore_previous_image() {
+  local previous_image=$1 deploy_dir=$2 env_file=$3
+  local app_port=$4 management_port=$5
+
+  [[ -n "$previous_image" ]] || return 1
+  printf 'Restoring previous deployment image.\n' >&2
+  ORBONE_SERVER_IMAGE="$previous_image" docker compose \
+    -f "$deploy_dir/docker-compose.yml" \
+    -f "$deploy_dir/docker-compose.image.yml" \
+    -p "$COMPOSE_PROJECT" \
+    --env-file "$env_file" \
+    up -d --no-build --remove-orphans orbone-server \
+    || return 1
+  wait_until_ready "$app_port" "$management_port"
+}
+
 deploy_image() {
   local deploy_dir=${1:-} env_file=${2:-} image_ref=${3:-}
   local revision=${4:-} stage=${5:-}
-  local app_port management_port attempt stage_dir docker_config
+  local app_port management_port previous_image stage_dir docker_config
 
   [[ "$deploy_dir" =~ ^/[A-Za-z0-9._/-]+$ ]] \
     || { fail 'Deployment directory is invalid.'; return 1; }
@@ -57,6 +91,12 @@ deploy_image() {
   mkdir -p "$deploy_dir"
   [[ ! -L "$deploy_dir" ]] \
     || { fail 'Refusing a symlinked deployment directory.'; return 1; }
+  previous_image=
+  if [[ -f "$deploy_dir/.deployment-image" ]]; then
+    previous_image=$(<"$deploy_dir/.deployment-image")
+    [[ "$previous_image" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]] \
+      || { fail 'Recorded deployment image is invalid.'; return 1; }
+  fi
   install -m 600 "$stage_dir/docker-compose.yml" "$deploy_dir/docker-compose.yml"
   install -m 600 "$stage_dir/docker-compose.image.yml" \
     "$deploy_dir/docker-compose.image.yml"
@@ -75,29 +115,42 @@ deploy_image() {
     --env-file "$env_file" \
     pull orbone-server
   rm -rf -- "$stage_dir"
-  ORBONE_SERVER_IMAGE="$image_ref" docker compose \
-    -f "$deploy_dir/docker-compose.yml" \
-    -f "$deploy_dir/docker-compose.image.yml" \
-    -p "$COMPOSE_PROJECT" \
-    --env-file "$env_file" \
-    up -d --no-build --remove-orphans
-
-  for attempt in $(seq 1 20); do
-    if curl --fail --silent --show-error --output /dev/null \
-        --connect-timeout 2 --max-time 5 \
-        "http://127.0.0.1:${management_port}/actuator/health/readiness" \
-      && curl --fail --silent --show-error --output /dev/null \
-        --connect-timeout 2 --max-time 5 \
-        "http://127.0.0.1:${app_port}/auth/csrf"; then
-      printf '%s\n' "$revision" > .deployment-revision.tmp
-      mv .deployment-revision.tmp .deployment-revision
-      printf '%s\n' "$image_ref" > .deployment-image.tmp
-      mv .deployment-image.tmp .deployment-image
-      printf 'Development deployment is ready.\n'
-      return 0
+  if ! ORBONE_SERVER_IMAGE="$image_ref" docker compose \
+      -f "$deploy_dir/docker-compose.yml" \
+      -f "$deploy_dir/docker-compose.image.yml" \
+      -p "$COMPOSE_PROJECT" \
+      --env-file "$env_file" \
+      up -d --no-build --remove-orphans; then
+    if restore_previous_image \
+        "$previous_image" "$deploy_dir" "$env_file" \
+        "$app_port" "$management_port"; then
+      fail 'New deployment failed to start; previous image was restored.'
+      return 1
     fi
-    if ((attempt < 20)); then sleep 3; fi
-  done
+    fail 'New deployment failed to start and no healthy rollback was available.'
+    return 1
+  fi
+
+  if wait_until_ready "$app_port" "$management_port"; then
+    printf '%s\n' "$revision" > .deployment-revision.tmp
+    mv .deployment-revision.tmp .deployment-revision
+    printf '%s\n' "$image_ref" > .deployment-image.tmp
+    mv .deployment-image.tmp .deployment-image
+    printf 'Development deployment is ready.\n'
+    return 0
+  fi
+
+  if [[ -n "$previous_image" ]]; then
+    printf 'New deployment failed readiness.\n' >&2
+    if restore_previous_image \
+        "$previous_image" "$deploy_dir" "$env_file" \
+        "$app_port" "$management_port"; then
+      fail 'New deployment failed readiness; previous image was restored.'
+      return 1
+    fi
+    fail 'New deployment and automatic rollback both failed readiness.'
+    return 1
+  fi
 
   fail 'Development server did not become ready within 60 seconds.'
 }
