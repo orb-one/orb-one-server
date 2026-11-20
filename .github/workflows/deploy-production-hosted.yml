@@ -1,0 +1,213 @@
+name: production-deploy-hosted
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions: {}
+
+jobs:
+  validate-release:
+    name: Validate production release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout release
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Validate release tag and source
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_TYPE" == tag ]]
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git fetch --no-tags origin master
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+          chmod +x ./mvnw
+          project_version=$(./mvnw help:evaluate \
+            -Dexpression=project.version -q -DforceStdout)
+          [[ "$GITHUB_REF_NAME" == "v${project_version}" ]]
+
+  publish-image:
+    name: Publish production ARM64 image
+    needs: validate-release
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+
+  deploy-production:
+    name: Deploy production over Tailscale
+    needs: publish-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: jetson-orbone-deploy
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout deployment files
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Validate deployment configuration
+        env:
+          PRODUCTION_HOSTED_DEPLOY_ENABLED: ${{ vars.PRODUCTION_HOSTED_DEPLOY_ENABLED }}
+          IMAGE_NAME: ${{ needs.publish-image.outputs.image }}
+          IMAGE_DIGEST: ${{ needs.publish-image.outputs.digest }}
+          PRODUCTION_TAILSCALE_HOST: ${{ secrets.PRODUCTION_TAILSCALE_HOST }}
+          PRODUCTION_SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}
+          PRODUCTION_SSH_PORT: ${{ secrets.PRODUCTION_SSH_PORT }}
+          PRODUCTION_DEPLOY_DIR: ${{ secrets.PRODUCTION_DEPLOY_DIR }}
+          PRODUCTION_DEPLOY_ENV_FILE: ${{ secrets.PRODUCTION_DEPLOY_ENV_FILE }}
+          GHCR_DEPLOY_USERNAME: ${{ github.actor }}
+          PRODUCTION_TAILSCALE_TAGS: ${{ vars.PRODUCTION_TAILSCALE_TAGS }}
+        run: |
+          set -euo pipefail
+          [[ "$PRODUCTION_HOSTED_DEPLOY_ENABLED" == true ]]
+          required=(
+            IMAGE_NAME IMAGE_DIGEST PRODUCTION_TAILSCALE_HOST
+            PRODUCTION_SSH_USER PRODUCTION_SSH_PORT PRODUCTION_DEPLOY_DIR
+            PRODUCTION_DEPLOY_ENV_FILE GHCR_DEPLOY_USERNAME
+            PRODUCTION_TAILSCALE_TAGS
+          )
+          for name in "${required[@]}"; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Required production deployment configuration is missing: $name"
+              exit 1
+            fi
+          done
+          [[ "$IMAGE_NAME" =~ ^ghcr\.io/[a-z0-9._/-]+$ ]]
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$PRODUCTION_TAILSCALE_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
+          [[ "$PRODUCTION_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$PRODUCTION_SSH_PORT" =~ ^[0-9]{1,5}$ ]]
+          ((10#$PRODUCTION_SSH_PORT >= 1 && 10#$PRODUCTION_SSH_PORT <= 65535))
+          [[ "$PRODUCTION_DEPLOY_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]]
+          [[ "$PRODUCTION_DEPLOY_ENV_FILE" =~ ^/[A-Za-z0-9._/-]+$ ]]
+          [[ "$GHCR_DEPLOY_USERNAME" =~ ^[A-Za-z0-9_.-]+$ ]]
+          [[ "$PRODUCTION_TAILSCALE_TAGS" =~ ^tag:[A-Za-z0-9,:_-]+$ ]]
+
+      - name: Connect to deployment tailnet
+        uses: tailscale/github-action@99a8333667fff04fdd6cffb46dfd409f8329a7bf # v4.3.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: ${{ vars.PRODUCTION_TAILSCALE_TAGS }}
+
+      - name: Configure SSH trust
+        env:
+          PRODUCTION_SSH_PRIVATE_KEY: ${{ secrets.PRODUCTION_SSH_PRIVATE_KEY }}
+          PRODUCTION_SSH_KNOWN_HOSTS: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$PRODUCTION_SSH_PRIVATE_KEY" \
+              || -z "$PRODUCTION_SSH_KNOWN_HOSTS" ]]; then
+            echo "::error::Production SSH credentials are not configured."
+            exit 1
+          fi
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$PRODUCTION_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$PRODUCTION_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+
+      - name: Transfer deployment files
+        env:
+          PRODUCTION_TAILSCALE_HOST: ${{ secrets.PRODUCTION_TAILSCALE_HOST }}
+          PRODUCTION_SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}
+          PRODUCTION_SSH_PORT: ${{ secrets.PRODUCTION_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          ssh_options=(
+            -p "$PRODUCTION_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o ConnectTimeout=10
+          )
+          stage=".cache/orbone-deploy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          ssh "${ssh_options[@]}" \
+            "$PRODUCTION_SSH_USER@$PRODUCTION_TAILSCALE_HOST" \
+            "install -d -m 700 '$stage' '$stage/docker-config'"
+          scp -P "$PRODUCTION_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o ConnectTimeout=10 \
+            docker-compose.yml docker-compose.image.yml scripts/deploy-image.sh \
+            "$PRODUCTION_SSH_USER@$PRODUCTION_TAILSCALE_HOST:$stage/"
+
+      - name: Authenticate deployment host to GHCR
+        env:
+          PRODUCTION_TAILSCALE_HOST: ${{ secrets.PRODUCTION_TAILSCALE_HOST }}
+          PRODUCTION_SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}
+          PRODUCTION_SSH_PORT: ${{ secrets.PRODUCTION_SSH_PORT }}
+          GHCR_DEPLOY_USERNAME: ${{ github.actor }}
+          GHCR_DEPLOY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$GHCR_DEPLOY_TOKEN" ]]; then
+            echo "::error::GHCR deployment token is not configured."
+            exit 1
+          fi
+          ssh_options=(
+            -p "$PRODUCTION_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o ConnectTimeout=10
+          )
+          stage=".cache/orbone-deploy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          printf '%s' "$GHCR_DEPLOY_TOKEN" \
+            | ssh "${ssh_options[@]}" \
+                "$PRODUCTION_SSH_USER@$PRODUCTION_TAILSCALE_HOST" \
+                "DOCKER_CONFIG=\"\$HOME/$stage/docker-config\" \
+                  docker login ghcr.io --username '$GHCR_DEPLOY_USERNAME' \
+                  --password-stdin"
+
+      - name: Deploy immutable image
+        env:
+          PRODUCTION_TAILSCALE_HOST: ${{ secrets.PRODUCTION_TAILSCALE_HOST }}
+          PRODUCTION_SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}
+          PRODUCTION_SSH_PORT: ${{ secrets.PRODUCTION_SSH_PORT }}
+          PRODUCTION_DEPLOY_DIR: ${{ secrets.PRODUCTION_DEPLOY_DIR }}
+          PRODUCTION_DEPLOY_ENV_FILE: ${{ secrets.PRODUCTION_DEPLOY_ENV_FILE }}
+          IMAGE_NAME: ${{ needs.publish-image.outputs.image }}
+          IMAGE_DIGEST: ${{ needs.publish-image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          ssh_options=(
+            -p "$PRODUCTION_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o ConnectTimeout=10
+          )
+          stage=".cache/orbone-deploy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          image_ref="$IMAGE_NAME@$IMAGE_DIGEST"
+          ssh "${ssh_options[@]}" \
+            "$PRODUCTION_SSH_USER@$PRODUCTION_TAILSCALE_HOST" \
+            "bash '$stage/deploy-image.sh' \
+              '$PRODUCTION_DEPLOY_DIR' '$PRODUCTION_DEPLOY_ENV_FILE' \
+              '$image_ref' '$GITHUB_SHA' '$stage' production"
+
+      - name: Remove temporary deployment credentials
+        if: always()
+        continue-on-error: true
+        env:
+          PRODUCTION_TAILSCALE_HOST: ${{ secrets.PRODUCTION_TAILSCALE_HOST }}
+          PRODUCTION_SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}
+          PRODUCTION_SSH_PORT: ${{ secrets.PRODUCTION_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          [[ "$PRODUCTION_TAILSCALE_HOST" =~ ^[A-Za-z0-9.-]+$ ]] || exit 0
+          [[ "$PRODUCTION_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] || exit 0
+          [[ "$PRODUCTION_SSH_PORT" =~ ^[0-9]{1,5}$ ]] || exit 0
+          stage=".cache/orbone-deploy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          ssh -p "$PRODUCTION_SSH_PORT" -o BatchMode=yes \
+            -o IdentitiesOnly=yes -o ConnectTimeout=10 \
+            "$PRODUCTION_SSH_USER@$PRODUCTION_TAILSCALE_HOST" \
+            "rm -rf -- '$stage'"
