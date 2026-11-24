@@ -1,10 +1,13 @@
-FROM eclipse-temurin:17.0.21_9-jre@sha256:0b6521287f850ec1c4b31c9074c5a1ae1d67c5922c3fefd21065c7c32e244d4a
+ARG ORBONE_RUNTIME_IMAGE=eclipse-temurin:17.0.21_9-jre@sha256:0b6521287f850ec1c4b31c9074c5a1ae1d67c5922c3fefd21065c7c32e244d4a
+FROM ${ORBONE_RUNTIME_IMAGE}
 
-# CVE-2026-91403: Temurin 17.0.21+9 contains the vendor-corrected trust store.
-# Fail the build instead of silently mutating the vendor trust store if an
+ARG ORBONE_JAVA_RUNTIME_VERSION=Temurin-17.0.21+9
+
+# CVE-2026-91403: verify both the default and explicitly supplied runtimes.
+# Fail the build instead of silently mutating the trust store if an
 # affected alias reappears in the pinned multi-platform image.
 RUN set -eu; \
-    java -version 2>&1 | grep -Fq '17.0.21'; \
+    java -version 2>&1 | grep -Fq "$ORBONE_JAVA_RUNTIME_VERSION"; \
     for alias in \
       "emsigneccrootcag3 [jdk]" \
       "cn_emsign_ecc_root_ca__g3,o_emudhra_technologies_limited,ou_emsign_pki,c_in [jdk]" \
