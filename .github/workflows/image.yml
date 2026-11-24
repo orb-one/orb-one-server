@@ -101,6 +101,7 @@ jobs:
             docker pull --platform linux/arm64 "$image_ref"
           fi
           [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image_ref")" == linux/arm64 ]]
-          docker run --rm --platform linux/arm64 --entrypoint java \
-            "$image_ref" -version 2>&1 \
-            | grep -Fq "$ARM64_RUNTIME_VERSION"
+          runtime_version=$(docker run --rm --platform linux/arm64 --entrypoint java \
+            "$image_ref" -version 2>&1)
+          printf '%s\n' "$runtime_version"
+          grep -Fq -- "$ARM64_RUNTIME_VERSION" <<< "$runtime_version"
