@@ -1,0 +1,25 @@
+name: Server Image PR
+
+on:
+  pull_request:
+    branches:
+      - master
+      - dev
+    paths:
+      - .github/workflows/image-pr.yml
+      - .github/workflows/image.yml
+      - Dockerfile
+      - pom.xml
+      - .mvn/**
+      - mvnw
+      - src/**
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Verify ARM64 image without publishing
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/image.yml
