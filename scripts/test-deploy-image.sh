@@ -223,11 +223,14 @@ test_production_uses_isolated_compose_project() {
 
   [[ "$output" == *'Production deployment is ready.'* ]]
   grep -Fq -- '-p orb-one-production' "$DOCKER_LOG"
+  grep -Fq -- 'up -d --no-build --no-deps orbone-server' "$DOCKER_LOG"
+  if grep -Fq -- '--remove-orphans' "$DOCKER_LOG"; then return 1; fi
 }
 
 test_production_bootstraps_rollback_from_current_container() {
-  local temp_dir deploy_dir env_file stage stage_dir output
+  local temp_dir deploy_dir env_file stage stage_dir output status
   local new_image new_revision current_image
+  local fail_new_image=${1:-false}
 
   temp_dir=$(mktemp -d)
   trap 'rm -rf -- "$temp_dir"' RETURN
@@ -253,20 +256,33 @@ test_production_bootstraps_rollback_from_current_container() {
     case "$*" in
       'ps -aq '*) printf 'current-container\n' ;;
       'inspect --format {{.Image}} current-container') printf '%s\n' "$current_image" ;;
-      *) printf '%s|%s\n' "${ORBONE_SERVER_IMAGE:-}" "$*" >> "$DOCKER_LOG" ;;
+      *)
+        printf '%s|%s\n' "${ORBONE_SERVER_IMAGE:-}" "$*" >> "$DOCKER_LOG"
+        if [[ "$fail_new_image" == true && "${ORBONE_SERVER_IMAGE:-}" == "$new_image" && "$*" == *' up '* ]]; then
+          return 1
+        fi
+        ;;
     esac
   }
 
   curl() { return 0; }
   sleep() { :; }
 
+  status=0
   output=$(deploy_image \
     "$deploy_dir" "$env_file" "$new_image" "$new_revision" "$stage" \
-    production 2>&1)
+    production 2>&1) || status=$?
 
   [[ "$output" == *'Using the current container image as the initial rollback target.'* ]]
-  [[ "$output" == *'Production deployment is ready.'* ]]
-  [[ "$(<"$deploy_dir/.deployment-image")" == "$new_image" ]]
+  if [[ "$fail_new_image" == true ]]; then
+    [[ "$status" -ne 0 && "$output" == *'previous image was restored.'* ]]
+    [[ ! -e "$deploy_dir/.deployment-image" ]]
+    grep -F -- "$current_image|compose" "$DOCKER_LOG" | grep -F -- 'up -d --no-build --no-deps orbone-server' >/dev/null
+    if grep -Fq -- '--remove-orphans' "$DOCKER_LOG"; then return 1; fi
+  else
+    [[ "$status" -eq 0 && "$output" == *'Production deployment is ready.'* ]]
+    [[ "$(<"$deploy_dir/.deployment-image")" == "$new_image" ]]
+  fi
 }
 
 test_success_records_new_image
@@ -275,4 +291,5 @@ test_start_failure_restores_previous_image
 test_production_requires_flyway_disabled
 test_production_uses_isolated_compose_project
 test_production_bootstraps_rollback_from_current_container
+test_production_bootstraps_rollback_from_current_container true
 printf 'deploy-image rollback tests passed.\n'

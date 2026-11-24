@@ -65,13 +65,17 @@ restore_previous_image() {
   local app_port=$4 management_port=$5 compose_project=$6
 
   [[ -n "$previous_image" ]] || return 1
+  local -a up_args=(up -d --no-build --remove-orphans orbone-server)
+  if [[ "$compose_project" == "$PRODUCTION_COMPOSE_PROJECT" ]]; then
+    up_args=(up -d --no-build --no-deps orbone-server)
+  fi
   printf 'Restoring previous deployment image.\n' >&2
   ORBONE_SERVER_IMAGE="$previous_image" docker compose \
     -f "$deploy_dir/docker-compose.yml" \
     -f "$deploy_dir/docker-compose.image.yml" \
     -p "$compose_project" \
     --env-file "$env_file" \
-    up -d --no-build --remove-orphans orbone-server \
+    "${up_args[@]}" \
     || return 1
   wait_until_ready "$app_port" "$management_port"
 }
@@ -81,6 +85,7 @@ deploy_image() {
   local revision=${4:-} stage=${5:-} environment_name=${6:-development}
   local app_port management_port previous_image stage_dir docker_config
   local compose_project flyway_enabled display_name
+  local -a up_args=(up -d --no-build --remove-orphans)
 
   [[ "$deploy_dir" =~ ^/[A-Za-z0-9._/-]+$ ]] \
     || { fail 'Deployment directory is invalid.'; return 1; }
@@ -101,6 +106,7 @@ deploy_image() {
     production)
       compose_project=$PRODUCTION_COMPOSE_PROJECT
       display_name=Production
+      up_args=(up -d --no-build --no-deps orbone-server)
       ;;
     *)
       fail 'Deployment environment must be development or production.'
@@ -170,7 +176,7 @@ deploy_image() {
       -f "$deploy_dir/docker-compose.image.yml" \
       -p "$compose_project" \
       --env-file "$env_file" \
-      up -d --no-build --remove-orphans; then
+      "${up_args[@]}"; then
     if restore_previous_image \
         "$previous_image" "$deploy_dir" "$env_file" \
         "$app_port" "$management_port" "$compose_project"; then
