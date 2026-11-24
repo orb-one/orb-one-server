@@ -72,7 +72,10 @@ jobs:
 
   deploy-production:
     name: Deploy production to Jetson
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    # Keep the legacy path opt-in until the hosted production cutover is verified.
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/master' &&
+      vars.PRODUCTION_LEGACY_DEPLOY_ENABLED == 'true'
     needs: verify
     runs-on: [self-hosted, linux, arm64, jetson]
     timeout-minutes: 20
