@@ -1,4 +1,4 @@
-name: dev-deploy-hosted
+name: dev-deploy
 
 on:
   workflow_dispatch:

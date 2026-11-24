@@ -1,6 +1,7 @@
 name: production-deploy-hosted
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - 'v*.*.*'
@@ -10,6 +11,7 @@ permissions: {}
 jobs:
   validate-release:
     name: Validate production release
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -49,8 +51,14 @@ jobs:
     uses: ./.github/workflows/image.yml
 
   deploy-production:
-    name: Deploy production over Tailscale
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Check production connectivity' || 'Deploy production over Tailscale' }}
     needs: publish-image
+    if: >-
+      ${{ !cancelled() && (
+        (github.event_name == 'push' && needs.publish-image.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' &&
+          needs.publish-image.result == 'skipped')
+      ) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
@@ -63,6 +71,7 @@ jobs:
 
     steps:
       - name: Checkout deployment files
+        if: github.event_name == 'push'
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Validate deployment configuration
@@ -79,28 +88,30 @@ jobs:
           PRODUCTION_TAILSCALE_TAGS: ${{ vars.PRODUCTION_TAILSCALE_TAGS }}
         run: |
           set -euo pipefail
-          [[ "$PRODUCTION_HOSTED_DEPLOY_ENABLED" == true ]]
           required=(
-            IMAGE_NAME IMAGE_DIGEST PRODUCTION_TAILSCALE_HOST
+            PRODUCTION_TAILSCALE_HOST
             PRODUCTION_SSH_USER PRODUCTION_SSH_PORT PRODUCTION_DEPLOY_DIR
-            PRODUCTION_DEPLOY_ENV_FILE GHCR_DEPLOY_USERNAME
-            PRODUCTION_TAILSCALE_TAGS
+            PRODUCTION_DEPLOY_ENV_FILE PRODUCTION_TAILSCALE_TAGS
           )
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$PRODUCTION_HOSTED_DEPLOY_ENABLED" == true ]]
+            required+=(IMAGE_NAME IMAGE_DIGEST GHCR_DEPLOY_USERNAME)
+            [[ "$IMAGE_NAME" =~ ^ghcr\.io/[a-z0-9._/-]+$ ]]
+            [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+            [[ "$GHCR_DEPLOY_USERNAME" =~ ^[A-Za-z0-9_.-]+$ ]]
+          fi
           for name in "${required[@]}"; do
             if [[ -z "${!name:-}" ]]; then
               echo "::error::Required production deployment configuration is missing: $name"
               exit 1
             fi
           done
-          [[ "$IMAGE_NAME" =~ ^ghcr\.io/[a-z0-9._/-]+$ ]]
-          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           [[ "$PRODUCTION_TAILSCALE_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
           [[ "$PRODUCTION_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
           [[ "$PRODUCTION_SSH_PORT" =~ ^[0-9]{1,5}$ ]]
           ((10#$PRODUCTION_SSH_PORT >= 1 && 10#$PRODUCTION_SSH_PORT <= 65535))
           [[ "$PRODUCTION_DEPLOY_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]]
           [[ "$PRODUCTION_DEPLOY_ENV_FILE" =~ ^/[A-Za-z0-9._/-]+$ ]]
-          [[ "$GHCR_DEPLOY_USERNAME" =~ ^[A-Za-z0-9_.-]+$ ]]
           [[ "$PRODUCTION_TAILSCALE_TAGS" =~ ^tag:[A-Za-z0-9,:_-]+$ ]]
 
       - name: Connect to deployment tailnet
@@ -126,7 +137,36 @@ jobs:
           printf '%s\n' "$PRODUCTION_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
 
+      - name: Check production connectivity without deploying
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          PRODUCTION_TAILSCALE_HOST: ${{ secrets.PRODUCTION_TAILSCALE_HOST }}
+          PRODUCTION_SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}
+          PRODUCTION_SSH_PORT: ${{ secrets.PRODUCTION_SSH_PORT }}
+          PRODUCTION_DEPLOY_DIR: ${{ secrets.PRODUCTION_DEPLOY_DIR }}
+          PRODUCTION_DEPLOY_ENV_FILE: ${{ secrets.PRODUCTION_DEPLOY_ENV_FILE }}
+        run: |
+          set -euo pipefail
+          ssh -p "$PRODUCTION_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
+            "$PRODUCTION_SSH_USER@$PRODUCTION_TAILSCALE_HOST" \
+            "bash -s -- '$PRODUCTION_DEPLOY_DIR' '$PRODUCTION_DEPLOY_ENV_FILE'" <<'CHECK'
+          set -euo pipefail
+          [[ -d "$1" && ! -L "$1" && -w "$1" && -r "$2" ]]
+          [[ "$(sed -n 's/^SPRING_FLYWAY_ENABLED=//p' "$2" | tail -n 1)" == false ]]
+          docker compose version >/dev/null
+          current_container=$(docker ps -q \
+            --filter 'label=com.docker.compose.project=orb-one-production' \
+            --filter 'label=com.docker.compose.service=orbone-server' \
+            --filter 'label=com.docker.compose.oneoff=False')
+          [[ -n "$current_container" && "$current_container" != *$'\n'* ]]
+          current_image=$(docker inspect --format '{{.Image}}' "$current_container")
+          docker image inspect "$current_image" >/dev/null
+          printf '%s\n' 'Production connectivity and current image verified.'
+          CHECK
+
       - name: Transfer deployment files
+        if: github.event_name == 'push'
         env:
           PRODUCTION_TAILSCALE_HOST: ${{ secrets.PRODUCTION_TAILSCALE_HOST }}
           PRODUCTION_SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}
@@ -135,18 +175,19 @@ jobs:
           set -euo pipefail
           ssh_options=(
             -p "$PRODUCTION_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes
-            -o ConnectTimeout=10
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=10
           )
           stage=".cache/orbone-deploy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           ssh "${ssh_options[@]}" \
             "$PRODUCTION_SSH_USER@$PRODUCTION_TAILSCALE_HOST" \
             "install -d -m 700 '$stage' '$stage/docker-config'"
           scp -P "$PRODUCTION_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes \
-            -o ConnectTimeout=10 \
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
             docker-compose.yml docker-compose.image.yml scripts/deploy-image.sh \
             "$PRODUCTION_SSH_USER@$PRODUCTION_TAILSCALE_HOST:$stage/"
 
       - name: Authenticate deployment host to GHCR
+        if: github.event_name == 'push'
         env:
           PRODUCTION_TAILSCALE_HOST: ${{ secrets.PRODUCTION_TAILSCALE_HOST }}
           PRODUCTION_SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}
@@ -161,7 +202,7 @@ jobs:
           fi
           ssh_options=(
             -p "$PRODUCTION_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes
-            -o ConnectTimeout=10
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=10
           )
           stage=".cache/orbone-deploy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           printf '%s' "$GHCR_DEPLOY_TOKEN" \
@@ -172,6 +213,7 @@ jobs:
                   --password-stdin"
 
       - name: Deploy immutable image
+        if: github.event_name == 'push'
         env:
           PRODUCTION_TAILSCALE_HOST: ${{ secrets.PRODUCTION_TAILSCALE_HOST }}
           PRODUCTION_SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}
@@ -184,7 +226,7 @@ jobs:
           set -euo pipefail
           ssh_options=(
             -p "$PRODUCTION_SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes
-            -o ConnectTimeout=10
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=10
           )
           stage=".cache/orbone-deploy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           image_ref="$IMAGE_NAME@$IMAGE_DIGEST"
@@ -195,7 +237,7 @@ jobs:
               '$image_ref' '$GITHUB_SHA' '$stage' production"
 
       - name: Remove temporary deployment credentials
-        if: always()
+        if: always() && github.event_name == 'push'
         continue-on-error: true
         env:
           PRODUCTION_TAILSCALE_HOST: ${{ secrets.PRODUCTION_TAILSCALE_HOST }}
@@ -208,6 +250,6 @@ jobs:
           [[ "$PRODUCTION_SSH_PORT" =~ ^[0-9]{1,5}$ ]] || exit 0
           stage=".cache/orbone-deploy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           ssh -p "$PRODUCTION_SSH_PORT" -o BatchMode=yes \
-            -o IdentitiesOnly=yes -o ConnectTimeout=10 \
+            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
             "$PRODUCTION_SSH_USER@$PRODUCTION_TAILSCALE_HOST" \
             "rm -rf -- '$stage'"

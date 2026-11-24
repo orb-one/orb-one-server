@@ -126,27 +126,22 @@ Jetson에서는 동일한 Compose 파일을 서로 다른 project name과 환경
 
 | 환경 | Branch | Compose project | 환경 파일 | 배포 방식 |
 | --- | --- | --- | --- | --- |
-| Development | `dev` | `orb-one-server` | `DEV_DEPLOY_ENV_FILE`이 가리키는 호스트 파일 | GitHub Actions 수동 실행 |
-| Production | `master` | `orb-one-production` | `PRODUCTION_DEPLOY_ENV_FILE`이 가리키는 호스트 파일 | `master` push 후 자동 배포 |
+| Development | `dev` | `orb-one-server` | `DEV_DEPLOY_ENV_FILE`이 가리키는 호스트 파일 | `dev-deploy` 수동 실행 |
+| Production | `master` | `orb-one-production` | `PRODUCTION_DEPLOY_ENV_FILE`이 가리키는 호스트 파일 | 허용된 `vX.Y.Z` 태그 push |
 
 배포 호스트, SSH 계정과 호스트 경로는 저장소에 직접 기록하지 않습니다. GitHub
-`development` Environment secret `DEV_TAILSCALE_HOST`, `DEV_SSH_USER`,
-`DEV_SSH_PORT`, `DEV_SSH_PRIVATE_KEY`, `DEV_SSH_KNOWN_HOSTS`,
-`DEV_DEPLOY_DIR`, `DEV_DEPLOY_ENV_FILE`을 사용합니다.
-Tailscale OAuth 자격 증명도 같은 Environment secret으로 관리하고 ACL tag만
-`DEV_TAILSCALE_TAGS` Environment variable에 설정합니다. 실제 값은 workflow, 문서 및
-실행 로그에 출력하지 않습니다. GHCR 인증에는 별도 장기 PAT 대신 해당 workflow의
-짧은 수명 `GITHUB_TOKEN`을 `packages: read`로 제한하여 사용하고, 원격에서는 실행별
-임시 Docker 설정에만 저장한 뒤 image pull 직후 삭제합니다.
-
-기존 self-hosted 배포에서 사용하는 repository variable
-`DEV_DEPLOY_DIR`, `DEV_DEPLOY_ENV_FILE`,
-`PRODUCTION_DEPLOY_DIR`, `PRODUCTION_DEPLOY_ENV_FILE`,
-`PRODUCTION_DEPLOY_OVERRIDE_FILE`에 각각의 절대 경로를 설정합니다.
+`development`와 `production` Environment에 각각 Tailscale OAuth 자격 증명
+(`TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`)과 접속·경로 secret을 등록합니다.
+접속·경로 secret은 환경에 따라 `DEV_` 또는 `PRODUCTION_`으로 시작하며, 접미사는
+`TAILSCALE_HOST`, `SSH_USER`, `SSH_PORT`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`,
+`DEPLOY_DIR`, `DEPLOY_ENV_FILE`입니다. 러너의 Tailscale 태그는 각각
+`DEV_TAILSCALE_TAGS`, `PRODUCTION_TAILSCALE_TAGS` Environment variable로 관리합니다.
+배포 단계의 GHCR 인증에는 `packages: read` 권한의 실행별 `GITHUB_TOKEN`을 사용합니다.
+원격의 임시 Docker 인증 설정은 이미지 pull 이후 정리합니다.
 
 Jetson의 개발 및 운영 배포 소스는 서로 다른 디렉터리에 두고, 호스트 전용 환경파일과
-secret도 환경별 설정 디렉터리에 분리합니다. CD workflow는 Compose 기본 파일과
-운영 override 파일을 명시적으로 지정하므로 이전 실행 디렉터리나 `COMPOSE_FILE`
+secret도 환경별 설정 디렉터리에 분리합니다. CD workflow는 `docker-compose.yml`과
+`docker-compose.image.yml`을 명시적으로 지정하므로 이전 실행 디렉터리나 `COMPOSE_FILE`
 환경변수에 의존하지 않습니다.
 
 두 환경 파일에는 서로 다른 `APP_HOST_PORT`, `MANAGEMENT_HOST_PORT`, `DB_HOST_PORT`,
@@ -183,15 +178,11 @@ unset ORB_MIGRATE_PASSWORD
 운영 환경파일은 `.env.production.docker.example`을 복사한 뒤 실제 운영 도메인과
 비밀값으로 교체합니다. 예시 포트 `8085`와 `3308`은 현재 개발 포트 `8083`과
 `3307`의 충돌을 피하기 위한 값이며 필요하면 변경할 수 있습니다. 운영 API 포트는
-loopback에만 bind하고 해당 포트를 `https://api.orb-one.cc` Cloudflare Tunnel
-ingress에 연결합니다. `APP_CORS_ALLOWED_ORIGINS`와 `CAPTCHA_ALLOWED_HOSTNAMES`에는
+loopback에만 bind하고 운영 API용 Cloudflare Tunnel ingress에 연결합니다.
+`APP_CORS_ALLOWED_ORIGINS`와 `CAPTCHA_ALLOWED_HOSTNAMES`에는
 API 주소가 아니라 브라우저가 실제로 접속하는 운영 프론트엔드 주소를 설정합니다.
 `APP_CORS_MAX_AGE_SECONDS`는 성공한 preflight의 브라우저 캐시 시간이며 기본값은
 `3600`초입니다.
-준비 단계에서는 `PRODUCTION_DEPLOY_ENABLED=false`를 유지합니다. 운영 DB, secret,
-도메인과 Tunnel 검증이 모두 끝난 뒤에만 값을 `true`로 바꾸면 이후 `master` push부터
-운영 자동 배포가 실행됩니다. 환경파일이 없거나 값이 `true`가 아니면 운영 배포는
-컨테이너를 변경하지 않고 안전하게 건너뜁니다.
 
 개발 환경을 필요할 때만 켜고 끄는 명령은 다음과 같습니다.
 
@@ -201,13 +192,11 @@ bash scripts/dev-stack-control.sh on
 ```
 
 개발 환경 컨테이너를 생성하거나 새 이미지로 갱신할 때는 GitHub Actions의
-`dev-deploy-hosted` workflow (`.github/workflows/deploy-dev-hosted.yml`)를 `dev`
+`dev-deploy` workflow (`.github/workflows/deploy-dev-hosted.yml`)를 `dev`
 branch에서 실행합니다. GitHub-hosted runner가 검증된 ARM64 이미지를 GHCR에 게시한
-뒤 Tailscale과 SSH를 통해 immutable digest를 배포합니다. 원격 서버에는 source code나
-GitHub 자격 증명을 복사하지 않으며, 기존 환경파일과 DB volume은 교체하지 않습니다.
-전환 실기 검증이 끝날 때까지 기존 `dev-deploy` self-hosted workflow는 fallback으로
-유지합니다. 단순 `start`는 기존 이미지와 컨테이너를 다시 시작하며 source code를
-갱신하지 않습니다.
+뒤 Tailscale과 SSH를 통해 이미지 digest로 배포합니다. 원격 서버에는 애플리케이션
+소스 코드를 복사하지 않으며 기존 환경파일과 DB volume은 교체하지 않습니다. 단순
+`start`는 기존 이미지와 컨테이너를 다시 시작하며 애플리케이션을 갱신하지 않습니다.
 
 GitHub Actions의 `dev-on`과 `dev-off`도 `dev` branch에서 수동 실행합니다.
 두 workflow는 GitHub-hosted runner에서 Tailscale과 SSH를 통해 개발 Compose project
@@ -228,20 +217,38 @@ GitHub Actions의 `dev-on`과 `dev-off`도 `dev` branch에서 수동 실행합�
 표시됩니다. 최초 도입 시에는 `dev` 검증 후 정식 release 절차로 `master`까지
 승격합니다.
 
-운영 환경은 다음 명령으로 별도 확인합니다.
+#### 운영 배포와 복구
+
+1. GitHub Actions의 `production-deploy-hosted`를 `master`에서 수동 실행합니다.
+   이 실행은 Tailscale·SSH, 운영 환경 파일, Flyway 비활성 및 현재 이미지 보존만
+   확인하며 이미지 게시나 컨테이너 교체를 하지 않습니다.
+2. 릴리스 커밋이 `master`에 포함되어 있는지, 태그 버전이 `pom.xml`의 버전과
+   일치하는지, 해당 태그가 `production` Environment에 허용돼 있는지 확인합니다.
+3. 배포를 승인한 뒤에만 `production` Environment variable
+   `PRODUCTION_HOSTED_DEPLOY_ENABLED`를 `true`로 설정하고 `vX.Y.Z` 태그를 push합니다.
+   `master` push만으로는 운영 앱을 교체하지 않습니다.
+4. 배포 기록의 커밋·이미지 digest와 실제 컨테이너를 대조하고, 내부 readiness와
+   공개 API 응답을 확인합니다. 운영 배포는 앱 컨테이너만 교체하므로 DB는 유지되지만,
+   단일 앱이 다시 준비될 때까지 공개 API가 잠시 응답하지 않을 수 있습니다.
+
+기동 또는 readiness 검증이 실패하면 직전 이미지로 앱만 자동 복구를 시도합니다.
+자동 복구가 실패했다면 이전에 보관한 이미지 또는 `docker image load -i`로 복원한
+백업의 이미지 ID를 확인한 뒤, 서버에서 다음과 같이 앱만 교체합니다. 실제 운영 경로와
+환경 파일은 호스트에서 확인해 쉘 변수로 지정합니다.
 
 ```bash
+docker image inspect "$ROLLBACK_IMAGE" >/dev/null &&
+ORBONE_SERVER_IMAGE="$ROLLBACK_IMAGE" \
 docker compose \
   -f "$PRODUCTION_DEPLOY_DIR/docker-compose.yml" \
-  -f "$PRODUCTION_DEPLOY_OVERRIDE_FILE" \
+  -f "$PRODUCTION_DEPLOY_DIR/docker-compose.image.yml" \
   -p orb-one-production \
-  --env-file "$PRODUCTION_DEPLOY_ENV_FILE" ps
-docker compose \
-  -f "$PRODUCTION_DEPLOY_DIR/docker-compose.yml" \
-  -f "$PRODUCTION_DEPLOY_OVERRIDE_FILE" \
-  -p orb-one-production \
-  --env-file "$PRODUCTION_DEPLOY_ENV_FILE" logs -f orbone-server
+  --env-file "$PRODUCTION_DEPLOY_ENV_FILE" up -d --no-build --no-deps orbone-server
 ```
+
+수동 복구 후에는 readiness와 공개 API를 다시 확인합니다. 실제 기동 이미지와
+`.deployment-image`·`.deployment-revision` 기록이 다르면 다음 배포 전에 복구 상태를
+확인하고 기록을 맞춥니다.
 
 ## Project Structure
 
