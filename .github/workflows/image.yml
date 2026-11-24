@@ -1,17 +1,6 @@
 name: Server Image
 
 on:
-  pull_request:
-    branches:
-      - master
-      - dev
-    paths:
-      - .github/workflows/image.yml
-      - Dockerfile
-      - pom.xml
-      - .mvn/**
-      - mvnw
-      - src/**
   workflow_call:
     outputs:
       image:
@@ -21,17 +10,16 @@ on:
         description: Published image digest
         value: ${{ jobs.build.outputs.digest }}
 
-permissions:
-  contents: read
+env:
+  # ORBONE-199: switch back to the official ARM64 image when available.
+  ARM64_RUNTIME_IMAGE: ghcr.io/orb-one/orb-one-openjdk-runtime@sha256:3ba0ca4027e04484904b4006d3e95ec47359411faf3da01d4797720ec1147fdd
+  ARM64_RUNTIME_VERSION: 17.0.21.1-internal+0-orbone-hotfix
 
 jobs:
   build:
     name: Build ARM64 image
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: write
     outputs:
       image: ${{ steps.image.outputs.name }}
       digest: ${{ steps.build.outputs.digest }}
@@ -65,7 +53,6 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
         uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4
         with:
           registry: ghcr.io
@@ -85,25 +72,36 @@ jobs:
         with:
           context: .
           platforms: linux/arm64
+          build-args: |
+            ORBONE_RUNTIME_IMAGE=${{ env.ARM64_RUNTIME_IMAGE }}
+            ORBONE_JAVA_RUNTIME_VERSION=${{ env.ARM64_RUNTIME_VERSION }}
           push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.metadata.outputs.tags }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: ${{ github.event_name == 'pull_request' && 'orb-one-server:arm64-ci' || steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          provenance: mode=max
-          sbom: true
+          provenance: ${{ github.event_name != 'pull_request' && 'mode=max' || 'false' }}
+          sbom: ${{ github.event_name != 'pull_request' }}
 
-      - name: Verify published runtime image
-        if: github.event_name != 'pull_request'
+      - name: Verify ARM64 runtime image
         env:
           IMAGE_NAME: ${{ steps.image.outputs.name }}
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-            echo "Invalid image digest: $IMAGE_DIGEST" >&2
-            exit 1
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            image_ref=orb-one-server:arm64-ci
+          else
+            if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "Invalid image digest: $IMAGE_DIGEST" >&2
+              exit 1
+            fi
+            image_ref="$IMAGE_NAME@$IMAGE_DIGEST"
+            docker pull --platform linux/arm64 "$image_ref"
           fi
-          docker pull --platform linux/arm64 "$IMAGE_NAME@$IMAGE_DIGEST"
-          docker run --rm --platform linux/arm64 --entrypoint java \
-            "$IMAGE_NAME@$IMAGE_DIGEST" -version 2>&1 \
-            | grep -Fq 'Temurin-17.0.21+9'
+          [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image_ref")" == linux/arm64 ]]
+          runtime_version=$(docker run --rm --platform linux/arm64 --entrypoint java \
+            "$image_ref" -version 2>&1)
+          printf '%s\n' "$runtime_version"
+          grep -Fq -- "$ARM64_RUNTIME_VERSION" <<< "$runtime_version"
