@@ -77,7 +77,11 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler(HttpMessageNotReadableException.class)
-  public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable() {
+  public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(
+      HttpMessageNotReadableException exception) {
+    if (exception.contains(InvalidProblemReferenceRequestException.class)) {
+      return errorResponse(ErrorCode.INVALID_FIELD);
+    }
     return errorResponse(ErrorCode.MALFORMED_REQUEST);
   }
 

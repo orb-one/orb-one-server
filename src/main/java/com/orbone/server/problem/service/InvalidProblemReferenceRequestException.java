@@ -1,6 +1,6 @@
 package com.orbone.server.problem.service;
 
-/** 서로 다른 문제 참조 형식을 한 요청에서 함께 사용했을 때 발생하는 예외. */
+/** UUID 기반 요청에 지원이 종료된 문제 메타데이터 필드가 들어왔을 때 발생하는 예외. */
 public class InvalidProblemReferenceRequestException extends RuntimeException {
 
   public InvalidProblemReferenceRequestException(String message) {

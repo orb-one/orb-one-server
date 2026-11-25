@@ -12,11 +12,9 @@ import com.orbone.server.group.GroupRole;
 import com.orbone.server.group.entity.GroupMember;
 import com.orbone.server.group.repository.GroupMemberRepository;
 import com.orbone.server.problem.ProblemProvider;
-import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemCatalogService;
 import com.orbone.server.problem.service.ProblemNotFoundException;
-import com.orbone.server.problem.service.ProblemReferenceResolver;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import com.orbone.server.problemset.dto.ProblemSetNamePatchRequest;
@@ -71,29 +69,6 @@ class ProblemSetDbServiceTests {
   }
 
   @Test
-  void createProblemSetResolvesLegacyProblemWithoutCreatingCatalogData() {
-    UUID groupId = UUID.randomUUID();
-    UUID creatorId = UUID.randomUUID();
-    UUID problemId = UUID.randomUUID();
-    ProblemRequest legacyProblem =
-        new ProblemRequest(
-            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
-    ProblemResponse problem =
-        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
-    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
-        .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
-    when(problemCatalogService.findExisting(legacyProblem)).thenReturn(problem);
-
-    service()
-        .createProblemSet(
-            groupId, creatorId, new ProblemSetCreateRequest("문제집", List.of(legacyProblem), null));
-
-    verify(problemCatalogService).findExisting(legacyProblem);
-    verify(problemSetItemRepository)
-        .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
-  }
-
-  @Test
   void createProblemSetRejectsNonMemberBeforeSaving() {
     UUID groupId = UUID.randomUUID();
     UUID creatorId = UUID.randomUUID();
@@ -125,7 +100,6 @@ class ProblemSetDbServiceTests {
 
     verify(problemSetItemRepository).deleteAllByProblemSetId(problemSetId);
     verify(problemSetRepository).delete(problemSet);
-    verify(problemCatalogService, never()).findExisting(org.mockito.ArgumentMatchers.any());
   }
 
   @Test
@@ -499,36 +473,6 @@ class ProblemSetDbServiceTests {
   }
 
   @Test
-  void addProblemsResolvesLegacyProblemWithoutCreatingCatalogData() {
-    UUID groupId = UUID.randomUUID();
-    UUID problemSetId = UUID.randomUUID();
-    UUID requesterId = UUID.randomUUID();
-    UUID problemId = UUID.randomUUID();
-    ProblemRequest legacyProblem =
-        new ProblemRequest(
-            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
-    ProblemResponse problem =
-        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
-    when(problemSetRepository.findById(problemSetId))
-        .thenReturn(Optional.of(problemSet(groupId, UUID.randomUUID())));
-    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
-        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
-    when(problemCatalogService.findExisting(legacyProblem)).thenReturn(problem);
-    when(problemSetItemRepository.findAllByProblemSetId(problemSetId)).thenReturn(List.of());
-
-    service()
-        .addProblems(
-            groupId,
-            problemSetId,
-            requesterId,
-            new ProblemSetAddProblemsRequest(List.of(legacyProblem), null));
-
-    verify(problemCatalogService).findExisting(legacyProblem);
-    verify(problemSetItemRepository)
-        .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
-  }
-
-  @Test
   void updateProblemSetAllowsCurrentMemberForAnotherMembersProblemSet() {
     UUID groupId = UUID.randomUUID();
     UUID problemSetId = UUID.randomUUID();
@@ -628,7 +572,6 @@ class ProblemSetDbServiceTests {
     assertThat(response.previousProblemId()).isEqualTo(currentProblemId);
     assertThat(response.problem()).isEqualTo(replacement);
     verify(problemSetItemRepository).saveAndFlush(item);
-    verify(problemCatalogService, never()).findExisting(org.mockito.ArgumentMatchers.any());
   }
 
   @Test
@@ -765,7 +708,6 @@ class ProblemSetDbServiceTests {
         problemSetRepository,
         problemSetItemRepository,
         problemCatalogService,
-        new ProblemReferenceResolver(problemCatalogService, false),
         groupMemberRepository);
   }
 

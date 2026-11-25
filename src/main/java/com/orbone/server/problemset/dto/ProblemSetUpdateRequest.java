@@ -1,14 +1,13 @@
 package com.orbone.server.problemset.dto;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.orbone.server.problem.dto.ProblemRequest;
+import com.orbone.server.problem.dto.UuidProblemReferenceRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * PUT /groups/{groupId}/problem-sets/{problemSetId} (문제집 수정) 요청 DTO.
@@ -25,14 +24,6 @@ public record ProblemSetUpdateRequest(
         @Size(max = 100, message = "문제집 이름은 100자를 넘을 수 없습니다.")
         @Schema(description = "수정할 문제집 이름")
         String name,
-    @NotEmpty(message = "문제는 최소 1개 이상이어야 합니다.")
-        @Valid
-        @Schema(description = "수정할 문제 목록 (기존 목록을 완전히 대체함)")
-        List<ProblemRequest> problems) {
-  @JsonCreator
-  public ProblemSetUpdateRequest(
-      @JsonProperty("name") String name, @JsonProperty("problems") List<ProblemRequest> problems) {
-    this.name = name;
-    this.problems = problems;
-  }
-}
+    @NotEmpty(message = "문제는 최소 1개 이상이어야 합니다.") @Schema(description = "전체 교체에 사용할 기존 전역 문제 UUID 목록")
+        List<@NotNull UUID> problemIds)
+    implements UuidProblemReferenceRequest {}

@@ -17,14 +17,4 @@ public record ProblemResponse(
       UUID problemId, ProblemProvider provider, String externalProblemId, String name, String url) {
     this(problemId, provider, externalProblemId, name, url, null);
   }
-
-  public static ProblemResponse from(ProblemRequest request) {
-    return new ProblemResponse(
-        UUID.randomUUID(),
-        request.provider(),
-        request.externalProblemId(),
-        request.name(),
-        request.url(),
-        request.difficulty());
-  }
 }

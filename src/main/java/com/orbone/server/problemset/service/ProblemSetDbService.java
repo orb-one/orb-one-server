@@ -7,7 +7,6 @@ import com.orbone.server.group.repository.GroupMemberRepository;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemCatalogService;
-import com.orbone.server.problem.service.ProblemReferenceResolver;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
@@ -44,19 +43,16 @@ public class ProblemSetDbService implements ProblemSetService {
   private final ProblemSetRepository problemSetRepository;
   private final ProblemSetItemRepository problemSetItemRepository;
   private final ProblemCatalogService problemCatalogService;
-  private final ProblemReferenceResolver problemReferenceResolver;
   private final GroupMemberRepository groupMemberRepository;
 
   public ProblemSetDbService(
       ProblemSetRepository problemSetRepository,
       ProblemSetItemRepository problemSetItemRepository,
       ProblemCatalogService problemCatalogService,
-      ProblemReferenceResolver problemReferenceResolver,
       GroupMemberRepository groupMemberRepository) {
     this.problemSetRepository = problemSetRepository;
     this.problemSetItemRepository = problemSetItemRepository;
     this.problemCatalogService = problemCatalogService;
-    this.problemReferenceResolver = problemReferenceResolver;
     this.groupMemberRepository = groupMemberRepository;
   }
 
@@ -69,8 +65,7 @@ public class ProblemSetDbService implements ProblemSetService {
     ProblemSet problemSet = new ProblemSet(groupId, request.name(), creatorId);
     problemSetRepository.save(problemSet);
 
-    List<ProblemResponse> problems =
-        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds());
+    List<ProblemResponse> problems = problemCatalogService.findAll(request.problemIds());
     saveProblemItems(problemSet.getId(), problems);
 
     return new ProblemSetCreateResponse(
@@ -92,8 +87,7 @@ public class ProblemSetDbService implements ProblemSetService {
     problemSet.updateName(request.name());
 
     problemSetItemRepository.deleteAllByProblemSetId(problemSetId);
-    List<ProblemResponse> problems =
-        problemReferenceResolver.resolveExisting(request.problems(), null);
+    List<ProblemResponse> problems = problemCatalogService.findAll(request.problemIds());
     saveProblemItems(problemSetId, problems);
 
     return new ProblemSetUpdateResponse(
@@ -173,8 +167,7 @@ public class ProblemSetDbService implements ProblemSetService {
     validateGroupMember(problemSet.getGroupId(), requesterId);
 
     // 요청받은 문제 id 중, 이미 문제집에 들어있는 것이 하나라도 있으면 요청 전체를 거부한다.
-    List<ProblemResponse> requestedProblems =
-        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds());
+    List<ProblemResponse> requestedProblems = problemCatalogService.findAll(request.problemIds());
     if (hasDuplicateProblemIds(requestedProblems)) {
       throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다.");
     }

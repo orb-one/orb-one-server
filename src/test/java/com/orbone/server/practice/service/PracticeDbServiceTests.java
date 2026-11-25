@@ -20,10 +20,8 @@ import com.orbone.server.practice.entity.PracticeItem;
 import com.orbone.server.practice.repository.PracticeItemRepository;
 import com.orbone.server.practice.repository.PracticeRepository;
 import com.orbone.server.problem.ProblemProvider;
-import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.ProblemCatalogService;
-import com.orbone.server.problem.service.ProblemReferenceResolver;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -89,33 +87,6 @@ class PracticeDbServiceTests {
 
     verify(practiceRepository, never()).save(org.mockito.ArgumentMatchers.any(Practice.class));
     verifyNoInteractions(problemCatalogService, practiceItemRepository);
-  }
-
-  @Test
-  void createPracticeResolvesLegacyProblemWithoutCreatingCatalogData() {
-    UUID groupId = UUID.randomUUID();
-    UUID creatorId = UUID.randomUUID();
-    UUID problemId = UUID.randomUUID();
-    LocalDateTime endDate = LocalDateTime.now().plusDays(1);
-    ProblemRequest legacyProblem =
-        new ProblemRequest(
-            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
-    ProblemResponse problem =
-        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
-    when(groupMemberRepository.findByGroupIdAndUserId(groupId, creatorId))
-        .thenReturn(Optional.of(new GroupMember(groupId, creatorId, GroupRole.MEMBER)));
-    when(problemCatalogService.findExisting(legacyProblem)).thenReturn(problem);
-
-    service()
-        .createPractice(
-            groupId,
-            creatorId,
-            new PracticeCreateRequest(
-                "연습", endDate.minusHours(1), endDate, List.of(legacyProblem), null));
-
-    verify(problemCatalogService).findExisting(legacyProblem);
-    verify(practiceItemRepository)
-        .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
   }
 
   @Test
@@ -469,37 +440,6 @@ class PracticeDbServiceTests {
   }
 
   @Test
-  void addProblemsResolvesLegacyProblemWithoutCreatingCatalogData() {
-    UUID groupId = UUID.randomUUID();
-    UUID practiceId = UUID.randomUUID();
-    UUID requesterId = UUID.randomUUID();
-    UUID problemId = UUID.randomUUID();
-    ProblemRequest legacyProblem =
-        new ProblemRequest(
-            ProblemProvider.BOJ, "1000", "A+B", "https://www.acmicpc.net/problem/1000", "BRONZE_5");
-    ProblemResponse problem =
-        new ProblemResponse(problemId, ProblemProvider.BOJ, "1000", "A+B", null);
-    when(practiceRepository.findById(practiceId))
-        .thenReturn(
-            Optional.of(practice(groupId, UUID.randomUUID(), LocalDateTime.now().plusDays(1))));
-    when(groupMemberRepository.findByGroupIdAndUserId(groupId, requesterId))
-        .thenReturn(Optional.of(new GroupMember(groupId, requesterId, GroupRole.MEMBER)));
-    when(problemCatalogService.findExisting(legacyProblem)).thenReturn(problem);
-    when(practiceItemRepository.findAllByPracticeId(practiceId)).thenReturn(List.of());
-
-    service()
-        .addProblems(
-            groupId,
-            practiceId,
-            requesterId,
-            new PracticeAddProblemsRequest(List.of(legacyProblem), null));
-
-    verify(problemCatalogService).findExisting(legacyProblem);
-    verify(practiceItemRepository)
-        .save(org.mockito.ArgumentMatchers.argThat(item -> item.getProblemId().equals(problemId)));
-  }
-
-  @Test
   void updatePracticeAllowsCurrentMemberForAnotherMembersPractice() {
     UUID groupId = UUID.randomUUID();
     UUID practiceId = UUID.randomUUID();
@@ -638,11 +578,7 @@ class PracticeDbServiceTests {
 
   private PracticeDbService service() {
     return new PracticeDbService(
-        practiceRepository,
-        practiceItemRepository,
-        problemCatalogService,
-        new ProblemReferenceResolver(problemCatalogService, false),
-        groupMemberRepository);
+        practiceRepository, practiceItemRepository, problemCatalogService, groupMemberRepository);
   }
 
   private Practice practice(UUID groupId, UUID creatorId, LocalDateTime endDate) {
