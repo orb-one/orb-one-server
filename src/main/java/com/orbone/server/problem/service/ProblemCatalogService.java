@@ -3,7 +3,6 @@ package com.orbone.server.problem.service;
 import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.AdminProblemRequest;
 import com.orbone.server.problem.dto.ProblemListResponse;
-import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.entity.Problem;
 import com.orbone.server.problem.repository.ProblemRepository;
@@ -20,54 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("db")
-public class ProblemCatalogService
-    implements ProblemQueryService, ProblemAdminService, ProblemReferenceLookupService {
+public class ProblemCatalogService implements ProblemQueryService, ProblemAdminService {
 
   private final ProblemRepository problemRepository;
 
   public ProblemCatalogService(ProblemRepository problemRepository) {
     this.problemRepository = problemRepository;
-  }
-
-  /**
-   * Finds an existing global problem by its legacy catalog identity without creating or updating
-   * catalog data.
-   */
-  @Override
-  public ProblemResponse findExisting(ProblemRequest request) {
-    return problemRepository
-        .findByProviderAndExternalProblemId(request.provider(), request.externalProblemId())
-        .map(ProblemCatalogService::toResponse)
-        .orElseThrow(
-            () ->
-                new ProblemNotFoundException(
-                    "문제를 찾을 수 없습니다. provider="
-                        + request.provider()
-                        + ", externalProblemId="
-                        + request.externalProblemId()));
-  }
-
-  /**
-   * Resolves a legacy problem reference, creating a catalog row only while the temporary rollout
-   * switch is enabled by {@link ProblemReferenceResolver}.
-   */
-  @Override
-  @Transactional
-  public ProblemResponse resolveOrCreateLegacy(ProblemRequest request) {
-    Problem problem =
-        problemRepository
-            .findByProviderAndExternalProblemId(request.provider(), request.externalProblemId())
-            .orElseGet(
-                () ->
-                    problemRepository.saveAndFlush(
-                        new Problem(
-                            UUID.randomUUID(),
-                            request.provider(),
-                            request.externalProblemId(),
-                            request.name(),
-                            request.url(),
-                            request.difficulty())));
-    return toResponse(problem);
   }
 
   @Override
@@ -142,7 +99,6 @@ public class ProblemCatalogService
     return toResponse(findProblem(problemId));
   }
 
-  @Override
   public List<ProblemResponse> findAll(List<UUID> ids) {
     if (new HashSet<>(ids).size() != ids.size()) {
       throw new DuplicateProblemInRequestException("요청에 중복된 problemId가 포함되어 있습니다.");

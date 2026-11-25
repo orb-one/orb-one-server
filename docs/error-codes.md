@@ -222,11 +222,11 @@ All other API errors use the following JSON structure. `fieldErrors` is included
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 403 | PROBLEM_SET_FORBIDDEN |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
 
-### ORBONE-182 problem input compatibility
+### Problem reference input (ORBONE-184)
 
-- Problem-set create/add requests accept either the deprecated `problems` metadata list or the preferred `problemIds` UUID list. At least one list must be non-empty; two non-empty lists in one request return `INVALID_FIELD` (400). A null, omitted, or empty companion list is treated as absent for backward compatibility.
+- Problem-set create, replace (PUT), and add requests require a non-empty `problemIds` UUID list. The retired `problems` request field returns `INVALID_FIELD` (400).
 - `problemIds` only references existing global catalog entries. A missing referenced UUID returns `PROBLEM_NOT_FOUND` (404), and a duplicated UUID returns `DUPLICATE_PROBLEM_IN_REQUEST` (400).
-- Deprecated `problems` input looks up an existing global problem by `provider` and `externalProblemId`. Unknown identities return `PROBLEM_NOT_FOUND` (404); request metadata never creates a catalog row or changes existing metadata. The legacy whole-set PUT follows the same existing-only rule.
+- Linking a problem does not create or update global catalog metadata.
 - For the batch problem PATCH, an empty operation or any ID reused across add, remove, replacement-source, or replacement-target roles returns `INVALID_FIELD` (400). Missing remove/replacement-source links return `PROBLEM_NOT_IN_SET` (404); missing add/replacement targets return `PROBLEM_NOT_FOUND` (404); and targets already in the set return `PROBLEM_ALREADY_IN_SET` (409).
 
 ## Practice
@@ -270,7 +270,7 @@ All other API errors use the following JSON structure. `fieldErrors` is included
 | DELETE /groups/{groupId}/practices/{practiceId} | 403 | PRACTICE_FORBIDDEN |
 | DELETE /groups/{groupId}/practices/{practiceId} | 404 | PRACTICE_NOT_FOUND |
 
-Practice create/add requests use the same compatibility rule: choose one non-empty input list, and every `problemIds` UUID or deprecated `problems` identity must already exist. Missing references return `PROBLEM_NOT_FOUND` without creating or updating global problem metadata.
+Practice create/add requests also require a non-empty `problemIds` UUID list. An unknown UUID returns `PROBLEM_NOT_FOUND` (404) without changing the catalog.
 
 ## Solution
 

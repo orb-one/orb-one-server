@@ -10,7 +10,7 @@ import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateResponse;
 import com.orbone.server.practice.time.PracticeTime;
 import com.orbone.server.problem.dto.ProblemResponse;
-import com.orbone.server.problem.service.ProblemReferenceResolver;
+import com.orbone.server.problem.service.ProblemMockCatalogService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -33,10 +33,10 @@ public class PracticeMockService implements PracticeService {
   private static final UUID MOCK_PROBLEM_ID =
       UUID.fromString("40000000-0000-0000-0000-000000000002");
 
-  private final ProblemReferenceResolver problemReferenceResolver;
+  private final ProblemMockCatalogService problemMockCatalogService;
 
-  public PracticeMockService(ProblemReferenceResolver problemReferenceResolver) {
-    this.problemReferenceResolver = problemReferenceResolver;
+  public PracticeMockService(ProblemMockCatalogService problemMockCatalogService) {
+    this.problemMockCatalogService = problemMockCatalogService;
   }
 
   @Override
@@ -87,7 +87,7 @@ public class PracticeMockService implements PracticeService {
         request.title(),
         PracticeTime.utcToInstant(request.startDate()),
         PracticeTime.utcToInstant(request.endDate()),
-        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds()),
+        problemMockCatalogService.findAll(request.problemIds()),
         creatorId,
         PracticeTime.utcToInstant(PracticeTime.nowUtc()));
   }
@@ -121,7 +121,7 @@ public class PracticeMockService implements PracticeService {
     return new PracticeAddProblemsResponse(
         practiceId,
         groupId,
-        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds()),
+        problemMockCatalogService.findAll(request.problemIds()),
         PracticeTime.utcToInstant(PracticeTime.nowUtc()));
   }
 

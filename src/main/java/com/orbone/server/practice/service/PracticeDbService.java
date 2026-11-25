@@ -19,7 +19,6 @@ import com.orbone.server.practice.time.PracticeTime;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.service.DuplicateProblemInRequestException;
 import com.orbone.server.problem.service.ProblemCatalogService;
-import com.orbone.server.problem.service.ProblemReferenceResolver;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -38,19 +37,16 @@ public class PracticeDbService implements PracticeService {
   private final PracticeRepository practiceRepository;
   private final PracticeItemRepository practiceItemRepository;
   private final ProblemCatalogService problemCatalogService;
-  private final ProblemReferenceResolver problemReferenceResolver;
   private final GroupMemberRepository groupMemberRepository;
 
   public PracticeDbService(
       PracticeRepository practiceRepository,
       PracticeItemRepository practiceItemRepository,
       ProblemCatalogService problemCatalogService,
-      ProblemReferenceResolver problemReferenceResolver,
       GroupMemberRepository groupMemberRepository) {
     this.practiceRepository = practiceRepository;
     this.practiceItemRepository = practiceItemRepository;
     this.problemCatalogService = problemCatalogService;
-    this.problemReferenceResolver = problemReferenceResolver;
     this.groupMemberRepository = groupMemberRepository;
   }
 
@@ -99,8 +95,7 @@ public class PracticeDbService implements PracticeService {
         new Practice(groupId, request.title(), request.startDate(), request.endDate(), creatorId);
     practiceRepository.save(practice);
 
-    List<ProblemResponse> problems =
-        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds());
+    List<ProblemResponse> problems = problemCatalogService.findAll(request.problemIds());
     saveProblemItems(practice.getId(), problems);
 
     return new PracticeCreateResponse(
@@ -152,8 +147,7 @@ public class PracticeDbService implements PracticeService {
     }
 
     // 요청받은 문제 id 중 하나라도 이미 등록되어 있으면 요청 전체를 거부한다.
-    List<ProblemResponse> requestedProblems =
-        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds());
+    List<ProblemResponse> requestedProblems = problemCatalogService.findAll(request.problemIds());
     if (hasDuplicateProblemIds(requestedProblems)) {
       throw new DuplicateProblemInRequestException("요청 안에 같은 문제가 중복으로 들어있습니다.");
     }

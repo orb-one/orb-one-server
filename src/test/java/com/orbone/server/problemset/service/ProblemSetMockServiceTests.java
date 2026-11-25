@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.orbone.server.problem.service.ProblemMockCatalogService;
 import com.orbone.server.problem.service.ProblemNotFoundException;
-import com.orbone.server.problem.service.ProblemReferenceResolver;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
 import java.util.List;
 import java.util.UUID;
@@ -34,7 +33,6 @@ class ProblemSetMockServiceTests {
   }
 
   private ProblemSetMockService service() {
-    return new ProblemSetMockService(
-        new ProblemReferenceResolver(new ProblemMockCatalogService(), false));
+    return new ProblemSetMockService(new ProblemMockCatalogService());
   }
 }

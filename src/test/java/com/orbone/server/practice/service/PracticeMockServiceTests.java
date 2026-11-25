@@ -8,7 +8,6 @@ import com.orbone.server.practice.dto.PracticeCreateRequest;
 import com.orbone.server.practice.dto.PracticeUpdateRequest;
 import com.orbone.server.problem.service.ProblemMockCatalogService;
 import com.orbone.server.problem.service.ProblemNotFoundException;
-import com.orbone.server.problem.service.ProblemReferenceResolver;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -113,7 +112,6 @@ class PracticeMockServiceTests {
   }
 
   private PracticeMockService service() {
-    return new PracticeMockService(
-        new ProblemReferenceResolver(new ProblemMockCatalogService(), false));
+    return new PracticeMockService(new ProblemMockCatalogService());
   }
 }
