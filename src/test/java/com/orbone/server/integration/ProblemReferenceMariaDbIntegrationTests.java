@@ -16,7 +16,6 @@ import com.orbone.server.practice.repository.PracticeItemRepository;
 import com.orbone.server.practice.repository.PracticeRepository;
 import com.orbone.server.practice.service.PracticeService;
 import com.orbone.server.problem.ProblemProvider;
-import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.entity.Problem;
 import com.orbone.server.problem.repository.ProblemRepository;
 import com.orbone.server.problem.service.ProblemNotFoundException;
@@ -68,15 +67,13 @@ class ProblemReferenceMariaDbIntegrationTests extends MariaDbIntegrationTest {
   }
 
   @Test
-  void problemSetLegacyCreateLinksExistingProblemWithoutChangingCatalogMetadata() {
+  void problemSetCreateLinksExistingProblemWithoutChangingCatalogMetadata() {
     UUID groupId = registerGroupWithMember();
     Problem original = registerProblem("1000", "A+B", "https://www.acmicpc.net/problem/1000");
 
     var response =
         problemSetService.createProblemSet(
-            groupId,
-            MEMBER_ID,
-            new ProblemSetCreateRequest("레거시 문제집", List.of(forgedLegacy("1000")), null));
+            groupId, MEMBER_ID, new ProblemSetCreateRequest("UUID 문제집", List.of(original.getId())));
 
     assertThat(response.problems())
         .extracting(problem -> problem.problemId())
@@ -86,7 +83,7 @@ class ProblemReferenceMariaDbIntegrationTests extends MariaDbIntegrationTest {
   }
 
   @Test
-  void problemSetLegacyUpdateRollsBackNameAndConnectionsWhenReferenceIsMissing() {
+  void problemSetUpdateRollsBackNameAndConnectionsWhenReferenceIsMissing() {
     UUID groupId = registerGroupWithMember();
     Problem original = registerProblem("1000", "A+B", "https://www.acmicpc.net/problem/1000");
     var created =
@@ -99,7 +96,7 @@ class ProblemReferenceMariaDbIntegrationTests extends MariaDbIntegrationTest {
                     groupId,
                     created.problemSetId(),
                     MEMBER_ID,
-                    new ProblemSetUpdateRequest("바뀌면 안 됨", List.of(forgedLegacy("9999")))))
+                    new ProblemSetUpdateRequest("바뀌면 안 됨", List.of(UUID.randomUUID()))))
         .isInstanceOf(ProblemNotFoundException.class);
 
     assertThat(problemSetRepository.findById(created.problemSetId()).orElseThrow().getName())
@@ -136,7 +133,7 @@ class ProblemReferenceMariaDbIntegrationTests extends MariaDbIntegrationTest {
   }
 
   @Test
-  void practiceLegacyCreateLinksExistingProblemWithoutChangingCatalogMetadata() {
+  void practiceCreateLinksExistingProblemWithoutChangingCatalogMetadata() {
     UUID groupId = registerGroupWithMember();
     Problem original = registerProblem("1000", "A+B", "https://www.acmicpc.net/problem/1000");
     LocalDateTime start = LocalDateTime.now().plusHours(1);
@@ -146,7 +143,7 @@ class ProblemReferenceMariaDbIntegrationTests extends MariaDbIntegrationTest {
             groupId,
             MEMBER_ID,
             new PracticeCreateRequest(
-                "레거시 연습", start, start.plusHours(1), List.of(forgedLegacy("1000")), null));
+                "UUID 연습", start, start.plusHours(1), List.of(original.getId())));
 
     assertThat(response.problems())
         .extracting(problem -> problem.problemId())
@@ -156,7 +153,7 @@ class ProblemReferenceMariaDbIntegrationTests extends MariaDbIntegrationTest {
   }
 
   @Test
-  void practiceCreateRollsBackParentAndConnectionsWhenOneLegacyReferenceIsMissing() {
+  void practiceCreateRollsBackParentAndConnectionsWhenOneUuidIsMissing() {
     UUID groupId = registerGroupWithMember();
     Problem original = registerProblem("1000", "A+B", "https://www.acmicpc.net/problem/1000");
     LocalDateTime start = LocalDateTime.now().plusHours(1);
@@ -170,8 +167,7 @@ class ProblemReferenceMariaDbIntegrationTests extends MariaDbIntegrationTest {
                         "생기면 안 됨",
                         start,
                         start.plusHours(1),
-                        List.of(forgedLegacy("1000"), forgedLegacy("9999")),
-                        null)))
+                        List.of(original.getId(), UUID.randomUUID()))))
         .isInstanceOf(ProblemNotFoundException.class);
 
     assertThat(practiceRepository.count()).isZero();
@@ -220,15 +216,6 @@ class ProblemReferenceMariaDbIntegrationTests extends MariaDbIntegrationTest {
   private Problem registerProblem(String externalId, String name, String url) {
     return problemRepository.save(
         new Problem(UUID.randomUUID(), ProblemProvider.BOJ, externalId, name, url, "BRONZE_5"));
-  }
-
-  private ProblemRequest forgedLegacy(String externalId) {
-    return new ProblemRequest(
-        ProblemProvider.BOJ,
-        externalId,
-        "위조된 이름",
-        "https://example.com/forged/" + externalId,
-        "GOLD_1");
   }
 
   private void assertCatalogUnchanged(UUID problemId, String name, String url) {

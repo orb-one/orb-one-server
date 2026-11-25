@@ -63,15 +63,7 @@ class ExceptionHandlerPriorityIntegrationTests {
                     """
                     {
                       "name": "updated problem set",
-                      "problems": [
-                        {
-                          "provider": "BOJ",
-                          "externalProblemId": "1000",
-                          "name": "A+B",
-                          "url": "https://www.acmicpc.net/problem/1000",
-                          "difficulty": "BRONZE_5"
-                        }
-                      ]
+                      "problemIds": ["40000000-0000-0000-0000-000000000005"]
                     }
                     """))
         .andExpect(status().isForbidden())
