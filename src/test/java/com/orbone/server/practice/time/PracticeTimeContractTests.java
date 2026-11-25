@@ -1,6 +1,7 @@
 package com.orbone.server.practice.time;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orbone.server.practice.dto.PracticeCreateRequest;
@@ -50,20 +51,36 @@ class PracticeTimeContractTests {
   }
 
   @Test
-  void legacyOffsetlessInputIsTemporarilyInterpretedAsKst() throws Exception {
-    PracticeUpdateRequest request =
-        objectMapper.readValue(
-            """
-            {
-              "title": "레거시 연습",
-              "startDate": "2026-10-12T09:30",
-              "endDate": "2026-10-12T10:30"
-            }
-            """,
-            PracticeUpdateRequest.class);
+  void offsetlessCreateInputIsRejected() {
+    assertThatThrownBy(
+            () ->
+                objectMapper.readValue(
+                    """
+                    {
+                      "title": "무오프셋 연습",
+                      "startDate": "2026-10-12T09:30",
+                      "endDate": "2026-10-12T10:30",
+                      "problemIds": ["11111111-1111-4111-8111-111111111111"]
+                    }
+                    """,
+                    PracticeCreateRequest.class))
+        .hasMessageContaining("오프셋이 포함된 ISO-8601 형식");
+  }
 
-    assertThat(request.startDate()).isEqualTo(LocalDateTime.parse("2026-10-12T00:30:00"));
-    assertThat(request.endDate()).isEqualTo(LocalDateTime.parse("2026-10-12T01:30:00"));
+  @Test
+  void offsetlessUpdateInputIsRejected() {
+    assertThatThrownBy(
+            () ->
+                objectMapper.readValue(
+                    """
+                    {
+                      "title": "무오프셋 연습",
+                      "startDate": "2026-10-12T09:30",
+                      "endDate": "2026-10-12T10:30"
+                    }
+                    """,
+                    PracticeUpdateRequest.class))
+        .hasMessageContaining("오프셋이 포함된 ISO-8601 형식");
   }
 
   @Test
