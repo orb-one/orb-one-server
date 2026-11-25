@@ -38,6 +38,10 @@ jobs:
           bash scripts/test-deploy-image.sh
           bash scripts/test-dev-stack-control.sh
 
+      - name: Test production release tool
+        shell: pwsh
+        run: ./scripts/test-production-release.ps1
+
       - name: Check formatting
         run: ./mvnw spotless:check
 

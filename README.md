@@ -222,14 +222,28 @@ GitHub Actions의 `dev-on`과 `dev-off`도 `dev` branch에서 수동 실행합�
 1. GitHub Actions의 `production-deploy-hosted`를 `master`에서 수동 실행합니다.
    이 실행은 Tailscale·SSH, 운영 환경 파일, Flyway 비활성 및 현재 이미지 보존만
    확인하며 이미지 게시나 컨테이너 교체를 하지 않습니다.
-2. 릴리스 커밋이 `master`에 포함되어 있는지, 태그 버전이 `pom.xml`의 버전과
-   일치하는지, 해당 태그가 `production` Environment에 허용돼 있는지 확인합니다.
-3. 배포를 승인한 뒤에만 `production` Environment variable
-   `PRODUCTION_HOSTED_DEPLOY_ENABLED`를 `true`로 설정하고 `vX.Y.Z` 태그를 push합니다.
+2. 릴리스 코드·버전을 `master`에 반영하고 Server CI를 통과시킵니다. 관리자 권한의
+   GitHub CLI와 PowerShell 7에서 아래 명령으로 배포를 미리 확인합니다.
+3. 배포 승인 및 `PRODUCTION_HOSTED_DEPLOY_ENABLED=true` 확인 후 같은 명령에
+   `-Apply`를 붙입니다. 도구가 해당 태그 하나만 `production`에 허용하고 푸시합니다.
    `master` push만으로는 운영 앱을 교체하지 않습니다.
 4. 배포 기록의 커밋·이미지 digest와 실제 컨테이너를 대조하고, 내부 readiness와
    공개 API 응답을 확인합니다. 운영 배포는 앱 컨테이너만 교체하므로 DB는 유지되지만,
    단일 앱이 다시 준비될 때까지 공개 API가 잠시 응답하지 않을 수 있습니다.
+
+```powershell
+git fetch --no-tags origin master
+pwsh -File ./scripts/production-release.ps1 -Tag v0.3.10
+# 배포를 시작하려면 위 명령에 -Apply 추가
+```
+
+버전 하한(기본값: `0.3.5` 초과)과 차단할 정확한 태그 목록은
+[`production-release-policy.json`](scripts/production-release-policy.json)에 두고,
+도구는 최신 원격 `master`에 커밋된 정책을 읽습니다. 예를 들어 목록에
+`"v0.3.8"`을 추가하면 새 릴리스에서 해당 버전을 차단합니다. 이미 허용한 태그는
+정책 반영 후 `-Tag v0.3.8 -RevokeExcluded -Apply`로 해당 운영 허용 규칙만
+제거합니다. Git 태그와 다른 규칙은 유지되며 이미 시작된 배포는 중단하지 않습니다.
+태그 푸시가 실패하면 로컬 태그와 추가된 허용 규칙을 확인한 뒤 다시 실행합니다.
 
 기동 또는 readiness 검증이 실패하면 직전 이미지로 앱만 자동 복구를 시도합니다.
 자동 복구가 실패했다면 이전에 보관한 이미지 또는 `docker image load -i`로 복원한
