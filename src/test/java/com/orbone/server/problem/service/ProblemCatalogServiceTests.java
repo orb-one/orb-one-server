@@ -5,12 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.AdminProblemRequest;
-import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
 import com.orbone.server.problem.entity.Problem;
 import com.orbone.server.problem.repository.ProblemRepository;
@@ -28,65 +26,6 @@ class ProblemCatalogServiceTests {
   private final ProblemRepository problemRepository = mock(ProblemRepository.class);
   private final ProblemCatalogService problemCatalogService =
       new ProblemCatalogService(problemRepository);
-
-  @Test
-  void findExistingReturnsCatalogProblemWithoutWritingMetadata() {
-    UUID problemId = UUID.randomUUID();
-    ProblemRequest request =
-        new ProblemRequest(
-            ProblemProvider.BOJ, "1000", "변경 시도", "https://new.example.com", "GOLD_1");
-    var existing =
-        problem(problemId, ProblemProvider.BOJ, "1000", "기존 제목", "https://old.example.com");
-    when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.BOJ, "1000"))
-        .thenReturn(Optional.of(existing));
-
-    ProblemResponse response = problemCatalogService.findExisting(request);
-
-    assertThat(response)
-        .isEqualTo(
-            new ProblemResponse(
-                problemId, ProblemProvider.BOJ, "1000", "기존 제목", "https://old.example.com"));
-    verify(problemRepository).findByProviderAndExternalProblemId(ProblemProvider.BOJ, "1000");
-    verifyNoMoreInteractions(problemRepository);
-  }
-
-  @Test
-  void findExistingRejectsUnknownCatalogIdentityWithoutCreatingProblem() {
-    ProblemRequest request =
-        new ProblemRequest(
-            ProblemProvider.SWEA, "9999", "미등록 문제", "https://example.com/9999", "D3");
-    when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.SWEA, "9999"))
-        .thenReturn(Optional.empty());
-
-    org.assertj.core.api.Assertions.assertThatThrownBy(
-            () -> problemCatalogService.findExisting(request))
-        .isInstanceOf(ProblemNotFoundException.class)
-        .hasMessageContaining("SWEA")
-        .hasMessageContaining("9999");
-
-    verify(problemRepository).findByProviderAndExternalProblemId(ProblemProvider.SWEA, "9999");
-    verifyNoMoreInteractions(problemRepository);
-  }
-
-  @Test
-  void resolveOrCreateLegacyCreatesMissingCatalogProblemWithLegacyMetadata() {
-    ProblemRequest request =
-        new ProblemRequest(
-            ProblemProvider.SWEA, "9999", "레거시 문제", "https://example.com/9999", "D3");
-    when(problemRepository.findByProviderAndExternalProblemId(ProblemProvider.SWEA, "9999"))
-        .thenReturn(Optional.empty());
-    when(problemRepository.saveAndFlush(org.mockito.ArgumentMatchers.any(Problem.class)))
-        .thenAnswer(invocation -> invocation.getArgument(0));
-
-    ProblemResponse response = problemCatalogService.resolveOrCreateLegacy(request);
-
-    assertThat(response.provider()).isEqualTo(ProblemProvider.SWEA);
-    assertThat(response.externalProblemId()).isEqualTo("9999");
-    assertThat(response.name()).isEqualTo("레거시 문제");
-    assertThat(response.url()).isEqualTo("https://example.com/9999");
-    assertThat(response.difficulty()).isEqualTo("D3");
-    verify(problemRepository).saveAndFlush(org.mockito.ArgumentMatchers.any(Problem.class));
-  }
 
   @Test
   void getProblemsUsesExternalProblemIdThenProviderAscendingOrder() {

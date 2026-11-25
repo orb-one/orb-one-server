@@ -2,9 +2,7 @@ package com.orbone.server.problem.service;
 
 import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.ProblemListResponse;
-import com.orbone.server.problem.dto.ProblemRequest;
 import com.orbone.server.problem.dto.ProblemResponse;
-import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -16,8 +14,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Profile("mock")
-public class ProblemMockCatalogService
-    implements ProblemQueryService, ProblemReferenceLookupService {
+public class ProblemMockCatalogService implements ProblemQueryService {
 
   private static final List<ProblemResponse> PROBLEMS =
       List.of(
@@ -74,38 +71,6 @@ public class ProblemMockCatalogService
         .orElseThrow(() -> new ProblemNotFoundException("문제를 찾을 수 없습니다. problemId=" + problemId));
   }
 
-  @Override
-  public ProblemResponse findExisting(ProblemRequest request) {
-    return PROBLEMS.stream()
-        .filter(problem -> problem.provider() == request.provider())
-        .filter(problem -> problem.externalProblemId().equals(request.externalProblemId()))
-        .findFirst()
-        .orElseThrow(
-            () ->
-                new ProblemNotFoundException(
-                    "문제를 찾을 수 없습니다. provider="
-                        + request.provider()
-                        + ", externalProblemId="
-                        + request.externalProblemId()));
-  }
-
-  @Override
-  public ProblemResponse resolveOrCreateLegacy(ProblemRequest request) {
-    try {
-      return findExisting(request);
-    } catch (ProblemNotFoundException ignored) {
-      String identity = request.provider().name() + ":" + request.externalProblemId();
-      return new ProblemResponse(
-          UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8)),
-          request.provider(),
-          request.externalProblemId(),
-          request.name(),
-          request.url(),
-          request.difficulty());
-    }
-  }
-
-  @Override
   public List<ProblemResponse> findAll(List<UUID> ids) {
     if (new HashSet<>(ids).size() != ids.size()) {
       throw new DuplicateProblemInRequestException("요청에 중복된 problemId가 포함되어 있습니다.");

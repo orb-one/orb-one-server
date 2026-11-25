@@ -3,7 +3,7 @@ package com.orbone.server.problemset.service;
 import com.orbone.server.common.dto.PageResponse;
 import com.orbone.server.problem.ProblemProvider;
 import com.orbone.server.problem.dto.ProblemResponse;
-import com.orbone.server.problem.service.ProblemReferenceResolver;
+import com.orbone.server.problem.service.ProblemMockCatalogService;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsRequest;
 import com.orbone.server.problemset.dto.ProblemSetAddProblemsResponse;
 import com.orbone.server.problemset.dto.ProblemSetCreateRequest;
@@ -29,10 +29,10 @@ import org.springframework.stereotype.Service;
 @Profile("mock")
 public class ProblemSetMockService implements ProblemSetService {
 
-  private final ProblemReferenceResolver problemReferenceResolver;
+  private final ProblemMockCatalogService problemMockCatalogService;
 
-  public ProblemSetMockService(ProblemReferenceResolver problemReferenceResolver) {
-    this.problemReferenceResolver = problemReferenceResolver;
+  public ProblemSetMockService(ProblemMockCatalogService problemMockCatalogService) {
+    this.problemMockCatalogService = problemMockCatalogService;
   }
 
   @Override
@@ -40,14 +40,14 @@ public class ProblemSetMockService implements ProblemSetService {
       UUID groupId, UUID creatorId, ProblemSetCreateRequest request) {
     // 실제 DB 버전(ProblemSetDbService)에서는:
     //   1. ProblemSet 엔티티를 생성 (group_id, name, created_by=creatorId).
-    //   2. 요청받은 레거시 problems와 problemIds 각각에 대해 ProblemSetItem을 함께 저장한다.
+    //   2. 요청받은 problemIds 각각에 대해 ProblemSetItem을 함께 저장한다.
     // mock 단계에서는 이 과정 없이 새 UUID만 발급해서 응답한다.
     UUID problemSetId = UUID.randomUUID();
     return new ProblemSetCreateResponse(
         problemSetId,
         groupId,
         request.name(),
-        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds()),
+        problemMockCatalogService.findAll(request.problemIds()),
         creatorId,
         LocalDateTime.now());
   }
@@ -64,7 +64,7 @@ public class ProblemSetMockService implements ProblemSetService {
         problemSetId,
         groupId,
         request.name(),
-        problemReferenceResolver.resolveExisting(request.problems(), null),
+        problemMockCatalogService.findAll(request.problemIds()),
         LocalDateTime.now());
   }
 
@@ -93,7 +93,7 @@ public class ProblemSetMockService implements ProblemSetService {
     return new ProblemSetAddProblemsResponse(
         problemSetId,
         groupId,
-        problemReferenceResolver.resolveExisting(request.problems(), request.problemIds()),
+        problemMockCatalogService.findAll(request.problemIds()),
         LocalDateTime.now());
   }
 

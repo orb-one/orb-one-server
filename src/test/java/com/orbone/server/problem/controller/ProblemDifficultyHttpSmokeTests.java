@@ -32,22 +32,15 @@ class ProblemDifficultyHttpSmokeTests {
 
   @ParameterizedTest
   @CsvSource(
-      value = {"BOJ, 1000, BRONZE_5, BRONZE_5", "SWEA, 1204, D3, NULL"},
+      value = {
+        "10000000-0000-0000-0000-000000000001, BRONZE_5",
+        "10000000-0000-0000-0000-000000000002, NULL"
+      },
       nullValues = "NULL")
-  void returnsRegisteredDifficultyOverHttp(
-      String provider,
-      String externalProblemId,
-      String requestedDifficulty,
-      String registeredDifficulty) {
+  void returnsRegisteredDifficultyOverHttp(UUID problemId, String registeredDifficulty) {
     String groupPath = "/groups/" + UUID.randomUUID();
-    ObjectNode problem = objectMapper.createObjectNode();
-    problem.put("provider", provider);
-    problem.put("externalProblemId", externalProblemId);
-    problem.put("name", "난이도 스모크 테스트");
-    problem.put("difficulty", requestedDifficulty);
-
     ObjectNode request = objectMapper.createObjectNode();
-    request.putArray("problems").add(problem);
+    request.putArray("problemIds").add(problemId.toString());
     request.put("name", "난이도 문제집");
     request.put("title", "난이도 연습");
     request.put("startDate", OffsetDateTime.now(ZoneOffset.UTC).plusDays(1).toString());
@@ -77,32 +70,13 @@ class ProblemDifficultyHttpSmokeTests {
       assertThat(id).isNotBlank();
 
       ObjectNode addition = objectMapper.createObjectNode();
-      ObjectNode anotherProblem = problem.deepCopy();
-      addition.putArray("problems").add(anotherProblem);
+      addition.putArray("problemIds").add(problemId.toString());
       String addPath = groupPath + "/" + resource + "/" + id + "/problems";
       var added =
           client.postForEntity(addPath, new HttpEntity<>(addition, headers), JsonNode.class);
       assertThat(added.getStatusCode().value()).isEqualTo(200);
       assertThat(added.getBody()).isNotNull();
       assertRegisteredDifficulty(added.getBody(), registeredDifficulty);
-
-      anotherProblem.remove("difficulty");
-      creation.withArray("problems").removeAll().add(anotherProblem);
-      assertThat(
-              client
-                  .postForEntity(
-                      groupPath + "/" + resource,
-                      new HttpEntity<>(creation, headers),
-                      JsonNode.class)
-                  .getStatusCode()
-                  .value())
-          .isEqualTo(400);
-      assertThat(
-              client
-                  .postForEntity(addPath, new HttpEntity<>(addition, headers), JsonNode.class)
-                  .getStatusCode()
-                  .value())
-          .isEqualTo(400);
     }
   }
 
