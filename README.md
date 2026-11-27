@@ -414,6 +414,7 @@ http://localhost:8080/v3/api-docs
 | PUT | `/groups/{groupId}/problem-sets/{problemSetId}` | 문제집 이름과 문제 목록을 전체 교체 방식으로 수정 | `access_token` Cookie | Mock / DB implemented |
 | PATCH | `/groups/{groupId}/problem-sets/{problemSetId}` | 문제 목록을 유지하고 문제집 이름만 수정 | `access_token` Cookie | Mock / DB implemented |
 | POST | `/groups/{groupId}/problem-sets/{problemSetId}/problems` | 기존 문제집에 문제를 추가 | `access_token` Cookie | Mock / DB implemented |
+| GET | `/groups/{groupId}/problem-sets/{problemSetId}/problems/draw` | 문제집 전체에서 추첨 미리보기 | `access_token` Cookie + 그룹 멤버 | DB implemented |
 | PATCH | `/groups/{groupId}/problem-sets/{problemSetId}/problems` | 문제 연결 추가·삭제·교체를 원자적으로 일괄 반영 | `access_token` Cookie | Mock / DB implemented |
 | PATCH | `/groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}` | 문제집의 문제 UUID 교체 | `access_token` Cookie | Mock / DB implemented |
 | DELETE | `/groups/{groupId}/problem-sets/{problemSetId}/problems/{problemId}` | 문제집에서 문제 제거 | `access_token` Cookie | Mock / DB implemented |
@@ -424,6 +425,22 @@ http://localhost:8080/v3/api-docs
 문제집 생성·전체 수정·문제 추가 요청은 `problemIds`로 기존 전역 문제를 참조합니다. 미등록 UUID는 `404 PROBLEM_NOT_FOUND`, 지원이 종료된 `problems` 요청 필드는 `400 INVALID_FIELD`를 반환합니다. 응답의 `problems` 목록은 그대로 유지합니다.
 기존 전역 문제의 메타데이터는 그룹 API 요청으로 변경되지 않으며 관리자 API에서만 수정할 수 있습니다.
 mock profile은 상태를 저장하지 않으므로 각 요청에 독립적인 응답을 반환합니다.
+
+#### 문제집 문제 추첨 계약 (ORBONE-200)
+
+추첨 API는 그룹 소속과 연습 상태를 확인할 수 있는 `db` 프로필에서 제공됩니다.
+`count`(1~20)는 필수이며
+`provider`, `difficulty`, `practiceId`, `excludeProblemIds`는 선택입니다.
+`difficulty`를 지정할 때는 `provider`가 필요하고, 여러 UUID를 제외할 때는
+`excludeProblemIds` 쿼리 키를 반복합니다. `practiceId`를 지정하면 같은 그룹의 해당 연습에
+이미 등록된 문제도 후보에서 제외합니다.
+
+성공 시 `200 OK`와 `Cache-Control: no-store`를 반환합니다.
+응답의 `items`에는 문제집 전체 후보에서 중복 없이 뽑은 기존 `ProblemResponse`가
+정확히 `count`개 들어갑니다. 후보가 부족하면 `409 INSUFFICIENT_PROBLEM_CANDIDATES`를 반환합니다.
+수동 선택과 추첨 결과는 예약 없이 UUID만 모아 기존 연습 생성 또는 문제 추가 POST의
+`problemIds`로 확정합니다.
+요청·응답과 저장 예시는 [문제 추첨 연동 가이드](docs/problem-draw.md)를 참고하세요.
 
 ### Practice
 
