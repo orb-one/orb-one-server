@@ -233,6 +233,9 @@ class ProblemReferenceApiSmokeTests {
         .perform(get("/v3/api-docs"))
         .andExpect(status().isOk())
         .andExpect(
+            jsonPath("$.paths['/groups/{groupId}/problem-sets/{problemSetId}/problems/draw']")
+                .doesNotExist())
+        .andExpect(
             jsonPath("$.components.schemas.ProblemSetCreateRequest.properties.problems")
                 .doesNotExist())
         .andExpect(

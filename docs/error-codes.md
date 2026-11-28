@@ -181,6 +181,7 @@ All other API errors use the following JSON structure. `fieldErrors` is included
 | PROBLEM_SET_FORBIDDEN | 403 | 문제집에 대한 권한이 없습니다. | 생성·수정·문제 추가·교체·제거 요청자가 현재 그룹 멤버가 아니거나, 문제집 삭제 요청자가 현재 그룹 멤버인 생성자·그룹 OWNER가 아닌 경우 |
 | PROBLEM_ALREADY_IN_SET | 409 | 이미 문제집에 포함된 문제가 있습니다. | 문제 추가 또는 교체 요청의 대상 문제가 이미 문제집에 포함된 경우 |
 | PROBLEM_NOT_IN_SET | 404 | 문제집에 포함된 문제를 찾을 수 없습니다. | 교체하거나 제거하려는 문제가 해당 문제집에 포함되어 있지 않은 경우 |
+| INSUFFICIENT_PROBLEM_CANDIDATES | 409 | 조건에 맞는 문제가 부족합니다. | 문제 추첨 API에서 필터·제외 조건을 적용한 후보가 요청 개수보다 적은 경우 |
 
 ## Problem Set API Error Matrix
 
@@ -221,6 +222,18 @@ All other API errors use the following JSON structure. `fieldErrors` is included
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 401 | UNAUTHENTICATED |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 403 | PROBLEM_SET_FORBIDDEN |
 | DELETE /groups/{groupId}/problem-sets/{problemSetId} | 404 | PROBLEM_SET_NOT_FOUND |
+
+### Problem draw error contract (ORBONE-200)
+
+`GET /groups/{groupId}/problem-sets/{problemSetId}/problems/draw`
+
+| HTTP Status | Code |
+| --- | --- |
+| 400 | INVALID_FIELD, INVALID_PATH_VARIABLE |
+| 401 | UNAUTHENTICATED |
+| 403 | PROBLEM_SET_FORBIDDEN |
+| 404 | PROBLEM_SET_NOT_FOUND, PRACTICE_NOT_FOUND |
+| 409 | PRACTICE_ALREADY_ENDED, INSUFFICIENT_PROBLEM_CANDIDATES |
 
 ### Problem reference input (ORBONE-184)
 
