@@ -54,7 +54,7 @@ jobs:
       - name: Verify runtime Java version
         run: |
           docker run --rm --entrypoint java orb-one-server:ci -version 2>&1 \
-            | grep -Fq 'Temurin-17.0.21+9'
+            | grep -Fq 'Temurin-17.0.21.1+2'
 
       - name: Upload test reports
         if: failure()
