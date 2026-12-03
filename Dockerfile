@@ -1,7 +1,7 @@
-ARG ORBONE_RUNTIME_IMAGE=eclipse-temurin:17.0.21_9-jre@sha256:0b6521287f850ec1c4b31c9074c5a1ae1d67c5922c3fefd21065c7c32e244d4a
+ARG ORBONE_RUNTIME_IMAGE=eclipse-temurin:17.0.21.1_2-jre@sha256:ff21ed0524c0abda0820c67c897dea8d53cb0d25316200e46d641684d051e356
 FROM ${ORBONE_RUNTIME_IMAGE}
 
-ARG ORBONE_JAVA_RUNTIME_VERSION=Temurin-17.0.21+9
+ARG ORBONE_JAVA_RUNTIME_VERSION=Temurin-17.0.21.1+2
 
 # CVE-2026-91403: verify both the default and explicitly supplied runtimes.
 # Fail the build instead of silently mutating the trust store if an
