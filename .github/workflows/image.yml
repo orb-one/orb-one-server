@@ -11,9 +11,7 @@ on:
         value: ${{ jobs.build.outputs.digest }}
 
 env:
-  # ORBONE-199: switch back to the official ARM64 image when available.
-  ARM64_RUNTIME_IMAGE: ghcr.io/orb-one/orb-one-openjdk-runtime@sha256:3ba0ca4027e04484904b4006d3e95ec47359411faf3da01d4797720ec1147fdd
-  ARM64_RUNTIME_VERSION: 17.0.21.1-internal+0-orbone-hotfix
+  ARM64_RUNTIME_VERSION: Temurin-17.0.21.1+2
 
 jobs:
   build:
@@ -72,9 +70,6 @@ jobs:
         with:
           context: .
           platforms: linux/arm64
-          build-args: |
-            ORBONE_RUNTIME_IMAGE=${{ env.ARM64_RUNTIME_IMAGE }}
-            ORBONE_JAVA_RUNTIME_VERSION=${{ env.ARM64_RUNTIME_VERSION }}
           push: ${{ github.event_name != 'pull_request' }}
           load: ${{ github.event_name == 'pull_request' }}
           tags: ${{ github.event_name == 'pull_request' && 'orb-one-server:arm64-ci' || steps.metadata.outputs.tags }}
