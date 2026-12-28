@@ -1,9 +1,9 @@
 package com.orbone.server.problem.dto;
 
 import com.fasterxml.jackson.annotation.JsonSetter;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.orbone.server.problem.service.InvalidProblemReferenceRequestException;
 import io.swagger.v3.oas.annotations.media.Schema;
+import tools.jackson.databind.JsonNode;
 
 /** Rejects the retired metadata field while leaving unrelated JSON binding rules unchanged. */
 public interface UuidProblemReferenceRequest {

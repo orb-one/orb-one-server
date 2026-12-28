@@ -9,7 +9,7 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.containers.MariaDBContainer;
+import org.testcontainers.mariadb.MariaDBContainer;
 
 class PracticeScheduleTimezoneMigrationTests {
 
@@ -19,8 +19,8 @@ class PracticeScheduleTimezoneMigrationTests {
 
   @Test
   void convertsOnlyValidLegacyKstDateBoundariesToUtc() {
-    try (MariaDBContainer<?> mariaDb =
-        new MariaDBContainer<>("mariadb:10.11")
+    try (MariaDBContainer mariaDb =
+        new MariaDBContainer("mariadb:10.11")
             .withDatabaseName("orbone_migration_test")
             .withUsername("orbone")
             .withPassword("orbone-test-only")) {

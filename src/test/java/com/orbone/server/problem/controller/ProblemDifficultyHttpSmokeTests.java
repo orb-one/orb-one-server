@@ -2,9 +2,6 @@ package com.orbone.server.problem.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.orbone.server.auth.jwt.JwtProvider;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -12,21 +9,25 @@ import java.util.UUID;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Runs real HTTP requests against the local mock-profile server; no shared data is changed. */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = "management.server.port=0")
 @ActiveProfiles("mock")
+@AutoConfigureRestTestClient
 class ProblemDifficultyHttpSmokeTests {
 
-  @Autowired private TestRestTemplate client;
+  @Autowired private RestTestClient client;
   @Autowired private ObjectMapper objectMapper;
   @Autowired private JwtProvider jwtProvider;
 
@@ -59,25 +60,36 @@ class ProblemDifficultyHttpSmokeTests {
       } else {
         creation.remove("name");
       }
-      var created =
-          client.postForEntity(
-              groupPath + "/" + resource, new HttpEntity<>(creation, headers), JsonNode.class);
-      assertThat(created.getStatusCode().value()).isEqualTo(201);
-      assertThat(created.getBody()).isNotNull();
-      assertRegisteredDifficulty(created.getBody(), registeredDifficulty);
+      JsonNode created = postProblemRequest(groupPath + "/" + resource, headers, creation, 201);
+      assertRegisteredDifficulty(created, registeredDifficulty);
       String idField = resource.equals("problem-sets") ? "problemSetId" : "practiceId";
-      String id = created.getBody().path(idField).asText();
+      String id = created.path(idField).asText();
       assertThat(id).isNotBlank();
 
       ObjectNode addition = objectMapper.createObjectNode();
       addition.putArray("problemIds").add(problemId.toString());
       String addPath = groupPath + "/" + resource + "/" + id + "/problems";
-      var added =
-          client.postForEntity(addPath, new HttpEntity<>(addition, headers), JsonNode.class);
-      assertThat(added.getStatusCode().value()).isEqualTo(200);
-      assertThat(added.getBody()).isNotNull();
-      assertRegisteredDifficulty(added.getBody(), registeredDifficulty);
+      JsonNode added = postProblemRequest(addPath, headers, addition, 200);
+      assertRegisteredDifficulty(added, registeredDifficulty);
     }
+  }
+
+  private JsonNode postProblemRequest(
+      String path, HttpHeaders headers, ObjectNode body, int status) {
+    JsonNode response =
+        client
+            .post()
+            .uri(path)
+            .headers(requestHeaders -> requestHeaders.putAll(headers))
+            .body(body)
+            .exchange()
+            .expectStatus()
+            .isEqualTo(status)
+            .expectBody(JsonNode.class)
+            .returnResult()
+            .getResponseBody();
+    assertThat(response).isNotNull();
+    return response;
   }
 
   private void assertRegisteredDifficulty(JsonNode response, String registeredDifficulty) {

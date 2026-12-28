@@ -2,60 +2,66 @@ package com.orbone.server.management;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orbone.server.support.integration.MariaDbIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalManagementPort;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import tools.jackson.databind.JsonNode;
 
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = "management.server.port=0")
+@AutoConfigureRestTestClient
 class ManagementHealthEndpointTests extends MariaDbIntegrationTest {
 
   @LocalServerPort private int applicationPort;
   @LocalManagementPort private int managementPort;
 
-  @Autowired private TestRestTemplate client;
-  @Autowired private ObjectMapper objectMapper;
+  @Autowired private RestTestClient client;
 
   @Test
-  void readinessIncludesDatabaseWithoutExposingComponents() throws Exception {
-    ResponseEntity<String> response =
-        client.getForEntity(managementUrl("/actuator/health/readiness"), String.class);
-
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-    JsonNode body = objectMapper.readTree(response.getBody());
-    assertThat(body.path("status").asText()).isEqualTo("UP");
-    assertThat(body.has("components")).isFalse();
-    assertThat(body.has("details")).isFalse();
+  void readinessIncludesDatabaseWithoutExposingComponents() {
+    assertPublicProbe("/actuator/health/readiness");
   }
 
   @Test
-  void livenessDoesNotExposeComponents() throws Exception {
-    ResponseEntity<String> response =
-        client.getForEntity(managementUrl("/actuator/health/liveness"), String.class);
-
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-    JsonNode body = objectMapper.readTree(response.getBody());
-    assertThat(body.path("status").asText()).isEqualTo("UP");
-    assertThat(body.has("components")).isFalse();
-    assertThat(body.has("details")).isFalse();
+  void livenessDoesNotExposeComponents() {
+    assertPublicProbe("/actuator/health/liveness");
   }
 
   @Test
   void managementEndpointIsNotServedFromTheApplicationPort() {
-    ResponseEntity<String> response =
-        client.getForEntity(applicationUrl("/actuator/health/readiness"), String.class);
+    var response =
+        client
+            .get()
+            .uri(applicationUrl("/actuator/health/readiness"))
+            .exchange()
+            .expectBody(String.class)
+            .returnResult();
 
-    assertThat(response.getStatusCode().is2xxSuccessful()).isFalse();
-    assertThat(response.getBody()).doesNotContain("\"status\":\"UP\"");
+    assertThat(response.getStatus().is2xxSuccessful()).isFalse();
+    assertThat(response.getResponseBody()).doesNotContain("\"status\":\"UP\"");
+  }
+
+  private void assertPublicProbe(String path) {
+    JsonNode body =
+        client
+            .get()
+            .uri(managementUrl(path))
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody(JsonNode.class)
+            .returnResult()
+            .getResponseBody();
+    assertThat(body).isNotNull();
+    assertThat(body.path("status").asText()).isEqualTo("UP");
+    assertThat(body.has("components")).isFalse();
+    assertThat(body.has("details")).isFalse();
   }
 
   private String managementUrl(String path) {
