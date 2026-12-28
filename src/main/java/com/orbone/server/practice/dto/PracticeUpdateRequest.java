@@ -1,12 +1,12 @@
 package com.orbone.server.practice.dto;
 
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.orbone.server.practice.time.PracticeUtcDateTimeDeserializer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 /**
  * PUT /groups/{groupId}/practices/{practiceId} (연습 수정) 요청 DTO.

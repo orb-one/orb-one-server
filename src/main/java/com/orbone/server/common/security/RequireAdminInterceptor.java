@@ -1,6 +1,5 @@
 package com.orbone.server.common.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orbone.server.auth.repository.UserAccountRepository;
 import com.orbone.server.common.error.ErrorCode;
 import com.orbone.server.common.error.ErrorResponse;
@@ -14,6 +13,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class RequireAdminInterceptor implements HandlerInterceptor {

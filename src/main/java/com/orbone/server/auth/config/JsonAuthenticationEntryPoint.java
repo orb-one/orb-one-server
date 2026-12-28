@@ -1,6 +1,5 @@
 package com.orbone.server.auth.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orbone.server.common.error.ErrorCode;
 import com.orbone.server.common.error.ErrorResponse;
 import jakarta.servlet.ServletException;
@@ -13,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class JsonAuthenticationEntryPoint implements AuthenticationEntryPoint {

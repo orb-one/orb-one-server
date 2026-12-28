@@ -1,6 +1,5 @@
 package com.orbone.server.practice.dto;
 
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.orbone.server.practice.time.PracticeUtcDateTimeDeserializer;
 import com.orbone.server.problem.dto.UuidProblemReferenceRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -11,6 +10,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 /**
  * POST /groups/{groupId}/practices (연습 생성) 요청 DTO.
